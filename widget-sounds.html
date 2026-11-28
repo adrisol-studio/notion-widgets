@@ -174,6 +174,18 @@
     .ml-it .nm { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .err { font-size: 12px; color: var(--red); }
 
+    .tip { position: absolute; z-index: 90; max-width: min(260px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; }
+    .tip.show { opacity: 1; transform: none; }
+    .coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .coach button { border: none; background: var(--acc); color: #fff; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+    .help section { display: flex; flex-direction: column; gap: 6px; }
+    .help h3 { font-size: 13px; font-weight: 700; }
+    .help ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .help b { color: var(--text); font-weight: 600; }
+    .help .keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .help .keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line); vertical-align: top; }
+    .help .keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
     .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
     .toast button { border: none; background: none; color: var(--acc); font-weight: 700; font-size: 12px; cursor: pointer; }
@@ -208,17 +220,17 @@
       <span class="hd-title">Ambience</span>
       <button class="ib" id="gearBtn" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
       <span class="hd-sp"></span>
-      <span class="timer-chip" id="timerChip" hidden></span>
+      <span class="timer-chip" id="timerChip" data-tip="chip" hidden></span>
     </header>
 
     <main class="main" id="main">
       <div class="hero" id="hero">
-        <button class="play" id="playBtn" aria-label="Play"><svg viewBox="0 0 24 24" id="playIco"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button class="play" id="playBtn" aria-label="Play" data-tip="play"><svg viewBox="0 0 24 24" id="playIco"><path d="M8 5.5v13l11-6.5z"/></svg></button>
         <div class="h-mid">
           <div class="h-status" id="hStatus">Paused</div>
           <div class="h-sub" id="hSub"></div>
-          <div class="vol"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 010 6"/></svg><input type="range" id="master" min="0" max="100" step="1" aria-label="Master volume"></div>
-          <div class="timers" id="timers"><span class="t-lbl">Sleep timer</span></div>
+          <div class="vol" data-tip="master"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 010 6"/></svg><input type="range" id="master" min="0" max="100" step="1" aria-label="Master volume"></div>
+          <div class="timers" id="timers" data-tip="timers"><span class="t-lbl">Sleep timer</span></div>
         </div>
       </div>
 
@@ -233,7 +245,7 @@
 
     <!-- ===== Settings ===== -->
     <div class="panel" id="pSet" role="dialog" aria-label="Settings">
-      <div class="p-hd"><span>Settings</span><button class="ib" data-close title="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-hd"><span>Settings</span><button class="ib" id="helpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="p-body">
         <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
         <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
@@ -256,6 +268,45 @@
         <div><label class="lbl" for="saveName">Name</label><input class="in" id="saveName" maxlength="30" placeholder="e.g. Late-night study"></div>
         <div class="err" id="saveErr"></div>
         <div class="row"><button class="btn pri" id="saveGo">Save mix</button><button class="btn" data-close>Cancel</button></div>
+      </div>
+    </div>
+
+    <div class="tip" id="tip" role="tooltip"></div>
+    <div class="coach" id="coach" role="status"><span id="coachMsg"></span><button id="coachOk">Got it</button></div>
+
+    <!-- ===== How it works ===== -->
+    <div class="panel" id="pHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="p-hd"><span>How it works</span><button class="ib" id="helpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body help">
+        <p class="hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Making your mix</h3><ul>
+          <li><b>Tap a sound</b> to turn it on or off. Its <b>slider</b> sets how loud it is — moving the slider of a sound that is off turns it on.</li>
+          <li><b>▶</b> plays and pauses the whole mix (or press Space). With nothing on, Play starts a ready-made mix.</li>
+          <li>The <b>volume bar</b> next to ▶ sets the overall volume; each sound keeps its own level inside the mix.</li>
+        </ul></section>
+        <section><h3>The sounds</h3><ul>
+          <li><b>Rain</b>, <b>Thunder</b>, <b>Wind</b>, <b>Waves</b>, <b>Fire</b> and <b>Café</b> — nature and everyday backgrounds that cover distracting noise.</li>
+          <li><b>Brown noise</b> is deep and rumbly; <b>pink noise</b> is softer and even. Both are steady “noise colours” many people use to focus or sleep.</li>
+          <li>Every sound is made live in your browser — nothing is downloaded, so it works offline and never runs out.</li>
+        </ul></section>
+        <section><h3>Mixes</h3><ul>
+          <li>Ready-made mixes like <b>Rainy café</b> or <b>Deep focus</b> set several sounds at once. Tap one to play it.</li>
+          <li><b>+ Save mix</b> keeps the sounds you have on, with their volumes, under a name. Up to 20; delete them in Settings (with Undo).</li>
+        </ul></section>
+        <section><h3>Sleep timer</h3><ul>
+          <li>Pick 15 – 90 minutes: the mix keeps playing, then fades out gently and pauses. The time left shows at the top; <b>Off</b> cancels it.</li>
+        </ul></section>
+        <section><h3>Settings &amp; good to know</h3><ul>
+          <li><b>Gentle fades</b> or instant starts and stops, theme, accent colour and zoom.</li>
+          <li>On an iPhone, turn off the silent switch if you hear nothing. If the browser blocks sound, tap ▶ once more.</li>
+          <li>Your mix and saved mixes stay on this device; two open copies share them but play separately.</li>
+        </ul></section>
+        <section><h3>Keys</h3>
+        <table class="keys">
+          <tr><td>Space</td><td>Play / pause</td></tr>
+          <tr><td>Esc</td><td>Close Settings or this guide</td></tr>
+        </table></section>
+        <div><button class="link" id="helpReset">Show the one-time tips again</button></div>
       </div>
     </div>
 
@@ -534,7 +585,7 @@
     clearInterval(timerTick);
     if(min) timerTick=setInterval(timerStep,1000);
     timerStep(); renderTimers();
-    if(min) toast('Sleep timer: '+min+' min');
+    if(min&&!coach('timer','Sleep timer set: the sounds fade out gently and pause when it ends. The time left shows at the top.')) toast('Sleep timer: '+min+' min');
   }
   function timerStep(){
     const chip=$('timerChip');
@@ -564,7 +615,7 @@
 
   function buildGrid(){
     $('grid').innerHTML=SOUNDS.map(s=>`<div class="tile" data-id="${s.id}" style="--c:${s.c}">
-      <button class="t-top" data-act="toggle" aria-pressed="false" aria-label="${esc(s.name)}">
+      <button class="t-top" data-act="toggle" data-tip="sound" aria-pressed="false" aria-label="${esc(s.name)}">
         <span class="t-ic"><svg viewBox="0 0 24 24">${s.ic}</svg></span>
         <span class="t-name">${esc(s.name)}<span class="t-state">Off</span></span>
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -601,11 +652,11 @@
   function mixChip(m,i,custom){
     const dots=Object.keys(m.mix).map(id=>`<b style="--c:${BYID[id].c}"></b>`).join('');
     const cur=sameMix(m.mix,currentMix());
-    return `<button class="mix${cur?' cur':''}" data-mix="${custom?'c':'b'}${i}" aria-pressed="${cur}"><span class="dots">${dots}</span>${esc(m.name)}</button>`;
+    return `<button class="mix${cur?' cur':''}" data-tip="mix" data-mix="${custom?'c':'b'}${i}" aria-pressed="${cur}"><span class="dots">${dots}</span>${esc(m.name)}</button>`;
   }
   function renderMixes(){
     $('mixes').innerHTML=BUILTIN.map((m,i)=>mixChip(m,i,false)).join('')+SAVED.map((m,i)=>mixChip(m,i,true)).join('')
-      +`<button class="mix add" data-act="savemix">+ Save mix</button>`;
+      +`<button class="mix add" data-act="savemix" data-tip="mix">+ Save mix</button>`;
   }
   function renderFooter(){
     $('ft').innerHTML=!storageOK?'<button class="warn" data-act="nosave">⚠ This browser won\'t save your mix — it resets on reload</button>':'';
@@ -639,7 +690,7 @@
   $('ft').addEventListener('click',e=>{ if(e.target.closest('[data-act="nosave"]')) toast('Private mode or blocked storage — the sounds still play'); });
   /* Space toggles play (when not typing). */
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape') return closePanels();
+    if(e.key==='Escape') return $('pHelp').classList.contains('open')?closeHelp():closePanels();
     if(e.key===' '&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)&&!document.querySelector('.panel.open')){ e.preventDefault(); playing?pause():play(); }
   });
 
@@ -666,7 +717,7 @@
     const i=SAVED.findIndex(m=>m.name.toLowerCase()===name.toLowerCase());
     const entry={name,mix:currentMix()};
     if(i>=0) SAVED[i]=entry; else SAVED.push(entry);
-    save(); closePanels(); render(); toast(i>=0?'Updated “'+name+'”':'Saved “'+name+'”');
+    save(); closePanels(); render(); if(i>=0||!coach('saved','Saved — your mixes sit next to the ready-made ones. Tap one to play it; delete them in Settings ⚙.')) toast(i>=0?'Updated “'+name+'”':'Saved “'+name+'”');
   }
   $('saveGo').onclick=doSave;
   $('saveName').addEventListener('keydown',e=>{ if(e.key==='Enter') doSave(); });
@@ -749,11 +800,104 @@
   });
 
   /* ==========================================================================
+     10b. HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const SOUND_HELP={
+    rain:'Steady rainfall\nCovers background chatter — good for reading and writing',
+    thunder:'Distant thunder rolling now and then\nBest mixed with Rain for a storm',
+    wind:'Soft, gusting wind\nAdds movement under other sounds',
+    waves:'Waves rolling onto a beach\nSlow and rhythmic — calming for breaks or sleep',
+    fire:'A crackling fireplace\nWarm and cosy — great with Rain or Wind',
+    cafe:'The murmur of a busy café\nGentle buzz that helps some people focus, like working in public',
+    brown:'Brown noise — deep and rumbly, lower than white noise\nPopular for deep focus and blocking out noise',
+    pink:'Pink noise — softer and more even than white noise\nGood for masking voices and for sleep'
+  };
+  function tipText(el){
+    const k=el.dataset.tip;
+    if(k==='sound'){ const id=el.closest('.tile').dataset.id, m=MIX[id]; return SOUND_HELP[id]+'\n'+(m.on?'On · '+m.vol+'% — tap to turn off':'Tap to turn on')+' · the slider sets its volume'; }
+    if(k==='mix'){
+      const key=el.dataset.mix; if(!key) return 'Saves the sounds you have on, with their volumes, as your own mix';
+      const m=(key[0]==='b'?BUILTIN:SAVED)[+key.slice(1)]; if(!m) return '';
+      return (key[0]==='c'?'Your mix':'Ready-made mix')+': '+Object.keys(m.mix).map(id=>BYID[id].name+' '+m.mix[id]+'%').join(' · ')+'\nTap to play it';
+    }
+    if(k==='master') return 'Volume for the whole mix\nEach sound also has its own slider';
+    if(k==='timers') return 'Sleep timer: sounds fade out gently over the last few seconds, then pause\nOff cancels it';
+    if(k==='chip') return 'Time left on the sleep timer';
+    if(k==='play') return (playing?'Pause':'Play')+' (Space)'+(SOUNDS.some(s=>MIX[s.id].on)?'':'\nWith nothing on, Play starts “'+BUILTIN[0].name+'”');
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=$('tip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=$('app').getBoundingClientRect(), z=S.zoom/100, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The app may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=clampN(x,6,W-tw-6)+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; $('tip').classList.remove('show'); }
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!document.querySelector('.panel.open')?el:null; };
+  $('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  $('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  $('app').addEventListener('pointerdown',e=>{
+    hideTip();
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input')) return;     // sliders: no tip, just slide
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  $('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const endPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); } else clearTimeout(tipT); };
+  $('app').addEventListener('pointerup',endPress); $('app').addEventListener('pointercancel',endPress);
+  $('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['grid','mixes','timers','hero'].forEach(id=>$(id).addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true));
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='amb1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)) return false;
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    $('coachMsg').textContent=text; $('coach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(()=>$('coach').classList.remove('show'),autoHide);
+    return true;
+  }
+  $('coachOk').onclick=()=>{ clearTimeout(coach.t); $('coach').classList.remove('show'); };
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; $('pHelp').classList.add('open');
+    const body=$('pHelp').querySelector('.p-body');
+    setTimeout(()=>{ body.scrollTop=0; $('helpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ $('pHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  $('helpBtn').onclick=openHelp;
+  $('helpClose').onclick=closeHelp;
+  $('helpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+
+  /* ==========================================================================
      11. INIT
      ========================================================================== */
   load();
   try{ localStorage.setItem(KEY+'_probe','1'); localStorage.removeItem(KEY+'_probe'); }catch(e){ storageOK=false; }
   applyTheme(); buildGrid(); renderTimers(); render();
+  setTimeout(()=>coach('first','Tap sounds to mix them, set each one’s volume with its slider, or pick a ready-made mix. Point at anything (or long-press) to learn more.',12000),1500);
   </script>
 </body>
 </html>

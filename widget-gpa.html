@@ -213,6 +213,18 @@
     .scale-tbl span { font-size: 11px; padding: 4px 6px; border-radius: 6px; background: var(--card2); color: var(--sub); text-align: center; font-variant-numeric: tabular-nums; }
     .scale-tbl b { color: var(--text); }
 
+    .tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; }
+    .tip.show { opacity: 1; transform: none; }
+    .coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .coach button { border: none; background: var(--acc); color: #fff; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+    .help section { display: flex; flex-direction: column; gap: 6px; }
+    .help h3 { font-size: 13px; font-weight: 700; }
+    .help ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .help b { color: var(--text); font-weight: 600; }
+    .help .keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .help .keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line); vertical-align: top; }
+    .help .keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
     .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 10px; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
     .toast button { border: none; background: none; color: var(--acc); font-weight: 700; font-size: 12px; cursor: pointer; padding: 2px 4px; }
@@ -259,11 +271,11 @@
       <div class="hd-l">
         <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 3L1 9l11 6 9-4.9V17h2V9L12 3zm-6 9.2V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-3.8l-6 3.3-6-3.3z"/></svg></div>
         <span class="hd-title">GPA</span>
-        <div class="seg" id="viewSeg"><button data-v="overview"><span class="lg">Overview</span><span class="sh">Grades</span></button><button data-v="final"><span class="lg">Final exam</span><span class="sh">Final</span></button></div>
+        <div class="seg" id="viewSeg" data-tip="seg"><button data-v="overview"><span class="lg">Overview</span><span class="sh">Grades</span></button><button data-v="final"><span class="lg">Final exam</span><span class="sh">Final</span></button></div>
         <button class="ib" id="addSemBtn" title="Add a semester"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <button class="ib" id="gearBtn" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
       </div>
-      <span class="hd-scale" id="hdScale"></span>
+      <span class="hd-scale" id="hdScale" data-tip="scale"></span>
     </header>
 
     <main class="main" id="main"></main>
@@ -271,7 +283,7 @@
 
     <!-- ===== Settings ===== -->
     <div class="panel" id="pSet" role="dialog" aria-label="Settings">
-      <div class="p-hd"><span>Settings</span><button class="ib" data-close title="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-hd"><span>Settings</span><button class="ib" id="helpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="p-body">
         <div class="box">
           <label class="lbl" style="margin:0">Grading scale</label>
@@ -322,6 +334,47 @@
       <div class="p-body">
         <div class="hint">This page doesn't allow automatic copying. The text below is selected — press <b>Ctrl + C</b> (or <b>⌘ + C</b>), or long-press it on a phone and choose <b>Copy</b>.</div>
         <textarea class="ta" id="cpText" readonly spellcheck="false" style="min-height:200px"></textarea>
+      </div>
+    </div>
+
+    <div class="tip" id="tip" role="tooltip"></div>
+    <div class="coach" id="coach" role="status"><span id="coachMsg"></span><button id="coachOk">Got it</button></div>
+
+    <!-- ===== How it works ===== -->
+    <div class="panel" id="pHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="p-hd"><span>How it works</span><button class="ib" id="helpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body help">
+        <p class="hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Getting started</h3><ul>
+          <li><b>+</b> adds a semester; <b>+ Add course</b> adds a row. Type the course name, its <b>credits</b> and its <b>grade</b> — everything updates as you type.</li>
+          <li>Press <b>Enter</b> to jump to the next field; Enter on the last field adds another course.</li>
+          <li>Removed a course or semester by mistake? Tap <b>Undo</b> on the message that appears.</li>
+          <li>Just exploring? Settings → <b>Load sample grades</b>.</li>
+        </ul></section>
+        <section><h3>How your GPA is worked out</h3><ul>
+          <li>Each grade becomes points (on the 4.0 scale: A = 4.0, B+ = 3.3, …). Points are multiplied by the course's credits, added up, and divided by all graded credits — so a 4-credit course counts twice as much as a 2-credit one.</li>
+          <li>Courses on <b>In progress</b> don't count yet; <b>W</b> (withdrawn) never counts.</li>
+          <li>Each semester shows its own average (<b>SGPA</b> on the 10-point scale); the big number is your <b>cumulative</b> one across everything.</li>
+          <li>Already have a GPA from earlier years? Enter it with the credits it covers under <b>Earlier record</b> in Settings — it's blended in by credits.</li>
+          <li>Scales: <b>4.0 GPA</b> (A+ to F), <b>10-point CGPA</b> (O = 10 to F = 0, common in India) or <b>Percentage</b> (marks out of 100, weighted by credits). Grades don't convert between scales.</li>
+        </ul></section>
+        <section><h3>Target planner</h3><ul>
+          <li>Type the GPA you want and the credits you still have to take (or leave it to use your in-progress courses). It shows the average you need across them — and says so if you're already safe or if it isn't reachable.</li>
+        </ul></section>
+        <section><h3>Final exam calculator</h3><ul>
+          <li>For one course: your grade so far, how much the final is worth and the course grade you want. Needed = (want − so far × (1 − weight)) ÷ weight.</li>
+          <li>The table shows what you'd need for 90%, 80%, 70% and 60%.</li>
+        </ul></section>
+        <section><h3>Your data</h3><ul>
+          <li>Notion keeps widget data <b>per device</b>. To see the same grades on your phone and laptop, copy the <b>portable link</b> (Settings) and use it as the embed link.</li>
+          <li><b>Copy backup</b> / <b>Restore</b> save and bring back everything as text.</li>
+        </ul></section>
+        <section><h3>Keys</h3>
+        <table class="keys">
+          <tr><td>Enter</td><td>Next field / add a course</td></tr>
+          <tr><td>Esc</td><td>Close Settings or this guide</td></tr>
+        </table></section>
+        <div><button class="link" id="helpReset">Show the one-time tips again</button></div>
       </div>
     </div>
 
@@ -545,15 +598,15 @@
     let h=`<div class="hero">
       <div class="h-lbl">Cumulative ${esc(sc.short)}</div>
       <div class="h-row">
-        <div class="h-big"><span class="g-val" id="hVal">—</span><span class="g-max">${esc(maxLbl())}</span></div>
-        <div class="h-side" id="hSide"></div>
+        <div class="h-big" data-tip="gpa"><span class="g-val" id="hVal">—</span><span class="g-max">${esc(maxLbl())}</span></div>
+        <div class="h-side" id="hSide" data-tip="latest"></div>
       </div>
-      <div class="bar"><div class="bar-fill" id="hBar" style="width:${w.toFixed(1)}%"></div><div class="bar-tgt" id="hTgt" hidden title="Target"></div></div>
-      <div class="chips" id="hChips"></div>
+      <div class="bar" data-tip="bar"><div class="bar-fill" id="hBar" style="width:${w.toFixed(1)}%"></div><div class="bar-tgt" id="hTgt" hidden title="Target"></div></div>
+      <div class="chips" id="hChips" data-tip="chips"></div>
     </div>`;
 
     // Target planner
-    h+=`<div class="card"><div class="card-hd"><span class="card-t">🎯 Target ${esc(sc.short)}</span></div>
+    h+=`<div class="card"><div class="card-hd"><span class="card-t" data-tip="target">🎯 Target ${esc(sc.short)}</span></div>
       <div class="row-in">
         <div><label class="lbl" for="tTarget">Target ${esc(sc.short)}${sc.numeric?' %':''}</label><input class="in" id="tTarget" type="number" inputmode="decimal" step="${sc.numeric?'0.1':'0.01'}" min="0" max="${sc.max}" value="${esc(S.target)}" placeholder="e.g. ${sc.numeric?'80':S.scale==='10'?'8.5':'3.5'}"></div>
         <div><label class="lbl" for="tRem">Credits still to take</label><input class="in" id="tRem" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(S.remaining)}" placeholder=""></div>
@@ -586,11 +639,11 @@
       <div class="sem-hd">
         <button class="ib chev" data-act="toggle" aria-expanded="${sm.open}" title="${sm.open?'Collapse':'Expand'}">${ICON.chev}</button>
         <input class="sem-name" value="${esc(sm.name)}" maxlength="40" aria-label="Semester name">
-        <span class="sem-gpa" data-sg></span><span class="sem-cr" data-sc></span>
+        <span class="sem-gpa" data-sg data-tip="sgpa"></span><span class="sem-cr" data-sc data-tip="scr"></span>
         <button class="ib" data-act="delsem" title="Delete semester" aria-label="Delete semester">${ICON.trash}</button>
       </div>
       <div class="sem-body">
-        <div class="crs-hd"><span>Course</span><span>Credits</span><span>Grade</span><span></span></div>
+        <div class="crs-hd" data-tip="crshd"><span>Course</span><span>Credits</span><span>Grade</span><span></span></div>
         ${sm.courses.map(courseHtml).join('')}
         <button class="addc" data-act="addc">+ Add course</button>
       </div>
@@ -633,8 +686,8 @@
       const sm=D.sems.find(s=>s.id===el.dataset.sid); if(!sm) return;
       const tt=totals(sm.courses);
       const g=el.querySelector('[data-sg]');
-      if(tt.cr>0){ g.textContent=fmt(tt.gpa); g.className='sem-gpa'; g.title=semLabel(); }
-      else { g.textContent=tt.ip>0?'in progress':'—'; g.className='sem-gpa none'; g.title=''; }
+      if(tt.cr>0){ g.textContent=fmt(tt.gpa); g.className='sem-gpa'; }
+      else { g.textContent=tt.ip>0?'in progress':'—'; g.className='sem-gpa none'; }
       el.querySelector('[data-sc]').textContent=fmtCr(tt.cr+tt.ip)+' cr';
       // Flag grades that aren't on the current scale.
       el.querySelectorAll('.crs').forEach(row=>{
@@ -669,7 +722,7 @@
      7. FINAL-EXAM TAB
      ========================================================================== */
   function finalHtml(){
-    return `<div class="card"><div class="card-hd"><span class="card-t">📝 What do I need on the final?</span></div>
+    return `<div class="card"><div class="card-hd"><span class="card-t" data-tip="final">📝 What do I need on the final?</span></div>
       <div class="hint" style="margin-top:6px">For one course: your grade so far, how much the final counts, and the course grade you want.</div>
       <div class="row-in">
         <div><label class="lbl" for="fCur">Grade so far %</label><input class="in" id="fCur" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="${esc(S.fCur)}" placeholder="e.g. 82"></div>
@@ -680,7 +733,7 @@
         <div></div>
       </div>
       <div class="out" id="fOut"></div>
-      <table class="tbl" id="fTbl"></table></div>`;
+      <table class="tbl" id="fTbl" data-tip="ftbl"></table></div>`;
   }
   function needOnFinal(cur,w,t){ return (t-cur*(1-w))/w; }
   function updateFinal(){
@@ -719,7 +772,7 @@
     // outline, so it's clear it isn't being counted.
     const flag=(ok)=>t.classList.toggle('invalid',t.value!==''&&!ok);
     if(t.classList.contains('c-cr')){ const {c}=findCourse(t); if(c){ const n=num(t.value); c.credits=isFinite(n)&&n>=0&&n<=50?String(n):''; flag(c.credits!==''); } saveSoon(); updateNumbers(); return; }
-    if(t.classList.contains('c-gr')){ const {c}=findCourse(t); if(c){ c.grade=cleanGrade(t.value,scale()); if(t.tagName==='INPUT') flag(c.grade!==''); } saveSoon(); updateNumbers(); return; }
+    if(t.classList.contains('c-gr')){ const {c}=findCourse(t); if(c){ c.grade=cleanGrade(t.value,scale()); if(t.tagName==='INPUT') flag(c.grade!==''); if(c.grade&&c.grade!=='W') coach('graded','Courses left on “In progress” don’t count yet — your '+scale().short+' uses graded courses only, weighted by credits. Set a target above to plan ahead.'); } saveSoon(); updateNumbers(); return; }
     const map={tTarget:'target',tRem:'remaining',fCur:'fCur',fWeight:'fWeight',fTarget:'fTarget'};
     const lim={fCur:100,fWeight:100,fTarget:100,tRem:500};
     if(map[t.id]){ const n=num(t.value); const ok=isFinite(n)&&n>=0&&(!lim[t.id]||n<=lim[t.id])&&!(t.id==='fWeight'&&n===0); S[map[t.id]]=ok?String(n):''; flag(ok); saveSoon(); updateNumbers(); }
@@ -799,10 +852,10 @@
     returnFocus=null;
   }
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePanels(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if($('pHelp').classList.contains('open')) closeHelp(); else closePanels(); } });
   $('gearBtn').onclick=()=>openPanel('pSet');
   $('addSemBtn').onclick=addSemester;
-  $('viewSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; S.view=b.dataset.v; save(); render(); });
+  $('viewSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; S.view=b.dataset.v; save(); render(); if(S.view==='final') coach('final','Enter your grade so far, how much the final is worth and the grade you want — it shows the score you need, plus a table for other grades.'); });
 
   function tg(id,onPick){
     const el=$(id);
@@ -971,6 +1024,91 @@
   }
 
   /* ==========================================================================
+     9b. HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip, sc=scale(), o=overall(), sh=sc.short;
+    if(k==='gpa') return (sc.numeric?'Your average mark, weighted by credits':'Your cumulative '+sh+': every graded course counts in proportion to its credits')
+      +(o.priorCr>0?', together with your earlier record':'')+'\nCourses still “In progress” and W (withdrawn) don’t count';
+    if(k==='latest') return 'Your most recent semester with grades, and how much it moved your overall '+sh;
+    if(k==='bar') return 'How close you are to the top ('+(sc.numeric?'100%':sc.max)+')'+(isFinite(num(S.target))?'\nThe thin line marks your target':'');
+    if(k==='chips') return 'Graded credits count towards your '+sh+'\nIn progress = courses with no grade yet';
+    if(k==='target') return 'Type the '+sh+' you want and how many credits you still have to take\nIt shows the average you need across them';
+    if(k==='sgpa') return (sc.semShort||sh)+' for this semester only — its graded courses, weighted by credits';
+    if(k==='scr') return 'Credits in this semester (graded + in progress)';
+    if(k==='crshd') return sc.numeric?'Credits: how much each course weighs\nMarks: out of 100; leave empty while in progress (it won’t count)'
+      :'Credits: how much each course weighs\nGrade: pick a letter; “In progress” doesn’t count yet; W (withdrawn) never counts\nA red row has a grade that isn’t on the current scale';
+    if(k==='seg') return 'Overview: your '+sh+', semesters and target\nFinal exam: the score you need on a final';
+    if(k==='scale') return 'The grading scale in use — change it in Settings ⚙';
+    if(k==='final') return 'Needed on the final = (grade you want − grade so far × (1 − final’s weight)) ÷ final’s weight';
+    if(k==='ftbl') return 'What you’d need on the final for each course grade\nGreen = already there · red = not reachable';
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=$('tip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=$('app').getBoundingClientRect(), z=S.zoom/100, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=clampN(x,6,W-tw-6)+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; $('tip').classList.remove('show'); }
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!document.querySelector('.panel.open')?el:null; };
+  $('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  $('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  $('app').addEventListener('pointerdown',e=>{
+    hideTip();
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;   // typing / choosing comes first
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  $('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const endPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); } else clearTimeout(tipT); };
+  $('app').addEventListener('pointerup',endPress); $('app').addEventListener('pointercancel',endPress);
+  $('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['viewSeg','main'].forEach(id=>$(id).addEventListener('click',e=>{ if(tipByPress){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true));
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='gpa1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)) return false;
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    $('coachMsg').textContent=text; $('coach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(()=>$('coach').classList.remove('show'),autoHide);
+    return true;
+  }
+  $('coachOk').onclick=()=>{ clearTimeout(coach.t); $('coach').classList.remove('show'); };
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; $('pHelp').classList.add('open');
+    const body=$('pHelp').querySelector('.p-body');
+    setTimeout(()=>{ body.scrollTop=0; $('helpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ $('pHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  $('helpBtn').onclick=openHelp;
+  $('helpClose').onclick=closeHelp;
+  $('helpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+
+  /* ==========================================================================
      13. INIT
      ========================================================================== */
   // Same widget open twice: take the other copy's saves instead of overwriting them.
@@ -991,6 +1129,7 @@
   applyTheme();
   render();
   loadFromHash(hadLocal);
+  setTimeout(()=>coach('first','Add a semester and your courses — your '+scale().short+' updates as you type. Point at anything (or long-press) to see what it means.',12000),1500);
   </script>
 </body>
 </html>
