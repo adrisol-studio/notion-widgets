@@ -166,6 +166,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - Opens paused with your last mix ready (browsers only allow sound after a tap) and tells you if the browser blocked sound; a warning if the browser won't save your mix; two open copies share settings and saved mixes
   - **Adapts to the device** — 4 / 3 / 2 / 1 columns by width, bigger sliders and buttons on touch, keyboard friendly; accent colour, Auto / Dark / Light, zoom 70 – 140 %; `?instance=name` keeps several copies separate
   - On iPhone, the silent switch also mutes web audio — turn it off if you hear nothing
+  - **Explains itself** — point at a sound (what it is and what it’s good for), a mix (what’s in it), the volume or the sleep timer (or long-press on a phone) for a short tip; one-time notes the first time you open it, save a mix or set a timer; **? How it works** in Settings covers mixing, every sound, mixes, the sleep timer and the keys
 
 - `widget-breathe.html` — Guided breathing with a Notion-native base and its own calm mood: a glowing orb that grows as you breathe in, holds, and shrinks as you breathe out, with the phase and a countdown inside it and a ring that fills as the session goes on. Features:
   - **Patterns** — Box (4-4-4-4), 4-7-8, Calm (4-6), Coherent (5.5-5.5) and **Custom** (breathe in / hold / out / hold, half-second steps)
