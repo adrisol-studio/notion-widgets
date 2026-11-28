@@ -60,6 +60,11 @@
     /* container-type: size lets the orb size itself from both the width and
        the height of the embed (cqmin units). */
     .app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: size; container-name: app; }
+    /* Transparent: the Notion page shows through. The colour scheme must
+       match the page around the embed, or the browser paints the frame solid. */
+    html.clear, html.clear body { background: transparent; }
+    html.clear[data-theme="dark"] { color-scheme: dark; }
+    html.clear[data-theme="light"] { color-scheme: light; }
     button, [data-act] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     button:focus-visible, input:focus-visible { outline: 2px solid var(--c2); outline-offset: 2px; }
 
@@ -221,6 +226,8 @@
         <div><label class="lbl">Session length</label><div class="tg" id="sLen"></div></div>
         <div><label class="lbl">Orb colours</label><div class="pal" id="sPal"></div></div>
         <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+        <div><label class="lbl">Background</label><div class="tg" id="sBg"><button data-v="solid">Solid</button><button data-v="clear">Transparent</button></div>
+          <div class="hint" id="clearHint" hidden style="margin-top:6px">Transparent lets your Notion page show behind the orb. Set <b>Theme</b> to match Notion — Dark or Light (or Auto if Notion follows your device).</div></div>
         <div><label class="lbl">Soft tone on each phase</label><div class="tg" id="sSound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
         <div id="volWrap"><label class="lbl" for="sVol">Tone volume</label><div class="zr"><input type="range" id="sVol" min="5" max="100" step="5"><span id="sVolL"></span></div></div>
         <div id="vibWrap"><label class="lbl">Vibrate on each phase (phones)</label><div class="tg" id="sVib"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
@@ -261,7 +268,7 @@
      ========================================================================== */
   const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
   const KEY='brt1_'+INSTANCE;
-  const DEF={theme:'dark',pattern:'box',custom:[4,2,6,2],len:3,palette:'aurora',sound:'on',vol:40,vib:'on',count:'on',zoom:100};
+  const DEF={theme:'dark',bg:'solid',pattern:'box',custom:[4,2,6,2],len:3,palette:'aurora',sound:'on',vol:40,vib:'on',count:'on',zoom:100};
   let S={...DEF,custom:[...DEF.custom]};
   let HIST={};                 // 'YYYY-MM-DD' → seconds breathed
   let storageOK=true;
@@ -275,6 +282,7 @@
   function clean(p){
     const s=p&&p.s||{}, o={...DEF,custom:[...DEF.custom]};
     if(['auto','dark','light'].includes(s.theme)) o.theme=s.theme;
+    if(s.bg==='clear') o.bg='clear';
     if(PATTERNS[s.pattern]) o.pattern=s.pattern;
     if(Array.isArray(s.custom)&&s.custom.length===4){
       const c=[cleanSecs(s.custom[0],1),cleanSecs(s.custom[1],0),cleanSecs(s.custom[2],1),cleanSecs(s.custom[3],0)];
@@ -524,12 +532,14 @@
   }
   function applyTheme(){
     document.documentElement.setAttribute('data-theme',effectiveTheme());
+    document.documentElement.classList.toggle('clear',S.bg==='clear');
     const c=PALETTES[S.palette].c, r=document.documentElement.style;
     r.setProperty('--c1',c[0]); r.setProperty('--c2',c[1]); r.setProperty('--c3',c[2]);
     const ink=PALETTES[S.palette].ink; r.setProperty('--ink',ink); r.setProperty('--ink-sh',ink==='#fff'?'rgba(0,0,0,.25)':'rgba(255,255,255,.35)');
     $('app').style.zoom=S.zoom/100;
   }
   const setTheme=tg('sTheme',v=>{ S.theme=v; setTheme(v); save(); applyTheme(); });
+  const setBg=tg('sBg',v=>{ S.bg=v; setBg(v); $('clearHint').hidden=v!=='clear'; save(); applyTheme(); });
   const setSound=tg('sSound',v=>{ S.sound=v; setSound(v); $('volWrap').hidden=v!=='on'; save(); if(v==='on'){ ensureAudio(); setTimeout(()=>tone('in'),60); } });
   const setVib=tg('sVib',v=>{ S.vib=v; setVib(v); save(); if(v==='on'&&navigator.vibrate) try{ navigator.vibrate(40); }catch(e){} });
   const setCount=tg('sCount',v=>{ S.count=v; setCount(v); save(); $('count').classList.toggle('hide',v==='off'); });
@@ -557,7 +567,7 @@
     S.custom[i]=v; save(); renderChips(); if(S.pattern==='custom'&&state==='idle') showIdle();
   }));
   function prepSettings(){
-    setTheme(S.theme); setSound(S.sound); setVib(S.vib); setCount(S.count); setLen(S.len); drawPalettes();
+    setTheme(S.theme); setBg(S.bg); $('clearHint').hidden=S.bg!=='clear'; setSound(S.sound); setVib(S.vib); setCount(S.count); setLen(S.len); drawPalettes();
     ['cIn','cH1','cOut','cH2'].forEach((id,i)=>{ $(id).value=S.custom[i]; $(id).classList.remove('invalid'); });
     $('cErr').textContent='';
     $('volWrap').hidden=S.sound!=='on';

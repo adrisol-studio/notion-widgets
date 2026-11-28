@@ -173,7 +173,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Start / Pause / Resume / Reset** — pausing keeps your exact place; Space starts / pauses, R resets; pattern and length lock during a session
   - **Soft tone** on each phase (rising for in, falling for out, a quiet tick for holds) with its own volume, and an optional **phone vibration**
   - **Today** minutes and a **day streak** (days with at least 1 minute), kept on this device
-  - **Orb colours** — Aurora, Ocean, Sunset, Forest, Mono (dark text on the light orbs so the countdown stays readable); Auto / Dark / Light; zoom 70 – 140 %; hide the countdown numbers if you prefer
+  - **Orb colours** — Aurora, Ocean, Sunset, Forest, Mono (dark text on the light orbs so the countdown stays readable); Auto / Dark / Light; solid or **transparent** background (your Notion page shows through — set the theme to match Notion); zoom 70 – 140 %; hide the countdown numbers if you prefer
   - **Calm for everyone** — respects "reduce motion" (the orb brightens and dims instead of changing size); screen readers hear only the phase changes, not every second
   - **Adapts to the embed** — the orb sizes itself from both width and height; short embeds move the session length into Settings and drop the small line under the orb; touch-sized buttons; keyboard friendly; `?instance=name` keeps copies separate
 
