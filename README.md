@@ -20,6 +20,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
 | 🎧 Ambient Sounds | https://adrisol-studio.github.io/notion-widgets/widget-sounds.html |
 | 🫧 Breathe | https://adrisol-studio.github.io/notion-widgets/widget-breathe.html |
 | ❝ Daily Quote | https://adrisol-studio.github.io/notion-widgets/widget-quote.html |
+| 🕒 Clock | https://adrisol-studio.github.io/notion-widgets/widget-clock.html |
 
 ---
 
@@ -46,6 +47,8 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
 | Breathe | Compact | 360px | 300px |
 | Daily Quote | Banner | 600px | 260px |
 | Daily Quote | Small | 320px | 220px |
+| Clock | Banner | 600px | 240px |
+| Clock | Square (analog) | 320px | 340px |
 
 ---
 
@@ -181,3 +184,14 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Your own quotes** — add, edit, delete with undo, or **paste a list** ("Quote — Author" per line, or a CSV with a Quote,Author header such as the planner's quotes.csv); duplicates are skipped
   - **Looks** — Modern, Serif or Handwritten type; Plain, soft Glow or Card background; centred or left-aligned; accent colour; text size 70 – 140 %; Auto / Dark / Light
   - **Adapts to the embed** — text fits from tiny 260 × 160 boxes to wide banners; touch-sized buttons; keyboard friendly; two open copies share favourites and your quotes; `?instance=name` keeps copies separate
+
+- `widget-clock.html` — A minimalist clock with a Notion-native base and its own quiet mood: lots of space, thin type, one small accent. Out of the box it is just the time and the date; everything else is optional. Features:
+  - **Two faces** — **Digital** (thin numbers, inline 10:42 or **stacked**, optional seconds and blinking colon) and **Analog** (hairline hands; dots, lines, 12 · 3 · 6 · 9 or 1 – 12 markers; sweeping, ticking or no second hand; plain, ring or disc dial). Tap or press Enter on the clock to switch
+  - **Type** — Modern, Serif, Mono or Rounded in Thin, Light, Regular or Bold
+  - **Date** — full, short, numbers or day only, with an optional week number; 12 / 24 hour or automatic from your device
+  - **Greeting** — "Good morning / afternoon / evening / night", with your name if you like
+  - **More time zones** — up to 3 extra cities with optional labels, showing the time difference and "Tomorrow / Yesterday"; you can also set the main clock to another time zone
+  - **Day progress** — a thin line for the whole day or your own hours (e.g. 09:00 – 17:00 study hours, overnight ranges work too) with time left
+  - **Ambient colour** — the accent drifts through the day: dawn pink, morning gold, noon blue, sunset orange, night violet; or pick your own accent
+  - **Looks** — Auto / Dark / Light; solid, soft glow or **transparent** background (your Notion page shows through — set the theme to match Notion); size 70 – 140 %
+  - **Adapts to the embed** — the clock takes the largest size that fits; in very small embeds the extras step aside (time zones first, then the greeting, then the date) so the time always fits; touch-friendly; keyboard friendly; screen readers hear the time once a minute, not every second; respects "reduce motion"; two open copies stay in sync; `?instance=name` keeps copies separate
