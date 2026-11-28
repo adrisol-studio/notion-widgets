@@ -590,6 +590,10 @@
     r.setProperty('--input-bg',t.ib);
     r.setProperty('--input-border',t.ibr);
     r.setProperty('--page-bg',t.pb);
+    /* A see-through page only shows Notion behind it when this frame's
+       colour scheme matches Notion's (dark / light); otherwise the browser
+       paints the frame solid. So declare the scheme of the theme. */
+    r.colorScheme=t.pb==='transparent'?(t.pop==='pop-dark'?'dark':'light'):'';
     r.setProperty('--svc-accent',S.service==='youtube'?'#FF0000':'#1DB954');
     const p=document.getElementById('pop');
     p.classList.remove('pop-light','pop-dark');
