@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clock</title>
+
+  <!--
+    ============================================================================
+    CLOCK  —  self-contained minimalist clock widget for Notion (/embed)
+    ============================================================================
+    • Two faces, switchable in Settings (or by tapping the clock):
+        Digital — large, thin numbers; inline (10:42) or stacked (10 / 42);
+                  optional seconds and blinking colon; 12 / 24 hour.
+        Analog  — hairline hands, dots / lines / numbers, sweeping or ticking
+                  second hand, plain / ring / disc dial.
+    • Out of the box it is just the time and the date. Extras, all optional:
+      greeting (with your name), up to 3 more time zones, a day-progress line
+      (whole day or your own hours), and ambient colour that follows the time
+      of day (dawn → noon → dusk → night).
+    • Notion-native base (#191919 / white, Inter) with its own quiet mood:
+      lots of space, one small accent.
+    • The clock sizes itself to the embed; extras step aside in tiny embeds.
+    • Saved to localStorage ('clk1_<instance>').
+
+    SECTIONS
+      <style>   tokens · clock · digital · analog · extras · panel · phone
+      <body>    clock (greeting, face, date, zones, progress), settings
+      <script>  constants · state · time helpers · time zones · analog dial ·
+                drawing · ticking · fit · settings · init
+    ============================================================================
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=Instrument+Serif&family=JetBrains+Mono:wght@200;300;400;600&family=Quicksand:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===== Tokens ===== */
+    :root { --acc: #ff7a59; --z: 1; --fw: 200; --ff: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    [data-theme="dark"] {
+      --bg: #191919; --card: #202020; --card2: #262626; --card3: #303030;
+      --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.11);
+      --text: rgba(255,255,255,.92); --sub: rgba(255,255,255,.58); --faint: rgba(255,255,255,.34);
+      --red: #ff7369; --shadow: 0 12px 40px rgba(0,0,0,.5);
+    }
+    [data-theme="light"] {
+      --bg: #ffffff; --card: #ffffff; --card2: #f7f7f5; --card3: #ececea;
+      --line: rgba(55,53,47,.09); --line2: rgba(55,53,47,.16);
+      --text: #37352f; --sub: rgba(55,53,47,.62); --faint: rgba(55,53,47,.4);
+      --red: #d44c47; --shadow: 0 12px 40px rgba(15,15,15,.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, select { font-family: inherit; color: inherit; }
+    button, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, select:focus-visible, .sw-cu:focus-within { outline: 2px solid var(--acc); outline-offset: 2px; }
+    .app { position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size; container-name: app; background: var(--bg); transition: background-color .3s; }
+    .app.bg-glow { background:
+        radial-gradient(48% 46% at 50% 46%, color-mix(in srgb, var(--acc) 15%, transparent), transparent 75%),
+        radial-gradient(70% 60% at 50% 110%, color-mix(in srgb, var(--acc) 7%, transparent), transparent 70%),
+        var(--bg); }
+    /* Transparent: the Notion page shows through. The colour scheme must
+       match the page around the embed, or the browser paints the frame solid. */
+    html.clear, html.clear body, html.clear .app { background: transparent; }
+    html.clear[data-theme="dark"] { color-scheme: dark; }
+    html.clear[data-theme="light"] { color-scheme: light; }
+
+    /* ===== Gear (appears on hover / focus; always faintly on touch) ===== */
+    .ib { width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--sub); flex-shrink: 0; transition: background .12s, color .12s, opacity .2s; }
+    .ib:hover { background: var(--card2); color: var(--text); }
+    .ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .gear { position: absolute; top: 8px; right: 8px; z-index: 5; opacity: 0; }
+    .app:hover .gear, .gear:focus-visible { opacity: 1; }
+    @media (hover: none) { .gear { opacity: .45; } }
+
+    /* ===== Clock layout ===== */
+    .clock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: clamp(10px, 6cqmin, 36px) clamp(12px, 6cqmin, 40px); gap: clamp(2px, 1.8cqmin, 12px); }
+    .face { flex: 0 0 auto; min-height: 0; width: 100%; display: grid; place-items: center; position: relative; border-radius: 12px; outline: none; overflow: hidden; }
+    .face.tap { cursor: pointer; }
+    .face:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+    .face > * { grid-area: 1 / 1; }
+    .face.swap > * { animation: fadeIn .35s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(.98); } }
+    .app.face-digital .ana, .app.face-analog .dig { display: none; }
+
+    /* ===== Digital ===== */
+    .dig { font-family: var(--ff); font-weight: var(--fw); font-size: var(--fs, 80px); line-height: 1; letter-spacing: -.035em; color: var(--text);
+      display: flex; align-items: stretch; position: relative; white-space: nowrap; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1, 'case' 1; user-select: none; }
+    .hm { display: block; text-box: trim-both cap alphabetic; }
+    .co { transition: opacity .25s; }
+    .co.dim { opacity: .22; }
+    .tail { display: flex; flex-direction: column; justify-content: space-between; font-size: .27em; margin-left: .3em; letter-spacing: .01em; color: var(--sub); font-weight: 400; }
+    .tail span { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
+    .tail .ap { text-transform: uppercase; letter-spacing: .1em; font-size: .78em; font-weight: 500; }
+    .tail.only-ss { justify-content: flex-end; }
+    .tail[hidden] { display: none; }
+    .dig.stack .hm { display: flex; flex-direction: column; align-items: center; gap: .1em; }
+    .dig.stack .hm > span { display: block; text-box: trim-both cap alphabetic; line-height: 1; }
+    .dig.stack .hm > .co { display: none; }
+    .dig.stack .tail { position: absolute; left: 100%; bottom: 0; height: 2.6em; }
+    .f-serif .dig { letter-spacing: -.01em; font-feature-settings: normal; }
+    .f-mono .dig { letter-spacing: -.06em; }
+    .f-round .dig { letter-spacing: -.02em; }
+
+    /* ===== Analog ===== */
+    .ana { width: var(--d, 200px); height: var(--d, 200px); overflow: visible; }
+    .ana .dial { fill: none; stroke: none; }
+    .dial-ring .ana .dial { stroke: var(--line2); stroke-width: 1.1; }
+    .dial-disc .ana .dial { fill: var(--card2); stroke: var(--line); stroke-width: 1; }
+    .ana .mk { fill: var(--faint); }
+    .ana .mk.q { fill: var(--sub); }
+    .ana .tk { stroke: var(--faint); stroke-linecap: round; }
+    .ana .tk.q { stroke: var(--sub); }
+    .ana .num { fill: var(--text); font-family: var(--ff); font-weight: var(--fw); text-anchor: middle; font-variant-numeric: tabular-nums; }
+    .ana .hand { stroke: var(--text); stroke-linecap: round; }
+    .ana .h-h { stroke-width: 3.4; }
+    .ana .h-m { stroke-width: 2.1; }
+    .ana .h-s line { stroke: var(--acc); stroke-width: 1; stroke-linecap: round; }
+    .ana .h-s circle { fill: var(--acc); }
+    .ana .cap { fill: var(--text); }
+    .ana .pin { fill: var(--bg); }
+    .dial-disc .ana .pin { fill: var(--card2); }
+
+    /* ===== Extras ===== */
+    .greet, .date { flex-shrink: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+    .greet { font-size: calc(clamp(11px, 4.4cqmin, 19px) * var(--z)); color: var(--sub); font-weight: 400; letter-spacing: -.005em; }
+    .date { font-size: calc(clamp(11px, 4.8cqmin, 21px) * var(--z)); color: var(--sub); font-weight: 400; letter-spacing: -.005em; margin-top: clamp(2px, 1.6cqmin, 10px); }
+    .face-analog .date { margin-top: clamp(2px, 2.4cqmin, 14px); }
+    .date b { font-weight: 500; color: var(--text); }
+    .date .wk { color: var(--faint); }
+    .zones { flex-shrink: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px clamp(14px, 6cqmin, 34px); max-width: 100%; margin-top: clamp(0px, 1cqmin, 6px); }
+    .zn { display: flex; flex-direction: column; align-items: center; min-width: 0; line-height: 1.25; }
+    .zn .zl { font-size: calc(clamp(9.5px, 2.9cqmin, 12px) * var(--z)); color: var(--faint); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .zn .zt { font-size: calc(clamp(13px, 4.6cqmin, 20px) * var(--z)); color: var(--text); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    .zn .zt small { font-size: .62em; color: var(--sub); margin-left: 2px; text-transform: uppercase; letter-spacing: .06em; font-weight: 500; }
+    .zn .zd { font-size: calc(clamp(9.5px, 2.8cqmin, 11.5px) * var(--z)); color: var(--faint); white-space: nowrap; }
+    .prog { flex-shrink: 0; width: min(100%, calc(340px * var(--z))); display: flex; flex-direction: column; gap: 5px; margin-top: clamp(2px, 1.4cqmin, 8px); }
+    .bar { height: 3px; border-radius: 3px; background: var(--line2); overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 3px; transition: width .6s ease; }
+    .pt { display: flex; justify-content: space-between; gap: 10px; font-size: calc(clamp(9.5px, 2.9cqmin, 12px) * var(--z)); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pt span { overflow: hidden; text-overflow: ellipsis; }
+    .pt b { color: var(--sub); font-weight: 500; }
+    [hidden] { display: none !important; }
+
+    /* Extras step aside in small embeds so the time always has room. */
+    @container app (max-height: 270px) { .zones { display: none; } }
+    @container app (max-width: 250px) { .zones { display: none; } }
+    @container app (max-height: 215px) { .greet { display: none; } }
+    @container app (max-height: 150px) { .date, .prog { display: none; } }
+
+    /* ===== Settings panel ===== */
+    .panel { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: opacity .22s, transform .22s, visibility 0s linear .22s; }
+    .panel.open { opacity: 1; pointer-events: auto; transform: none; visibility: visible; transition-delay: 0s; }
+    .p-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .p-hd span { font-weight: 700; font-size: 14px; flex: 1; }
+    .p-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .lbl { font-size: 11.5px; font-weight: 500; color: var(--sub); margin-bottom: 6px; display: block; }
+    .box { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .box-t { font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .tg { display: flex; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 1px; }
+    .tg button { flex: 1 0 auto; border: none; background: none; padding: 6px 7px; font-size: 12px; font-weight: 500; border-radius: 6px; cursor: pointer; color: var(--sub); white-space: nowrap; }
+    .tg button.on { background: var(--card3); color: var(--text); font-weight: 600; }
+    .tg button:disabled { opacity: .4; cursor: default; }
+    #sFont button[data-v="serif"] { font-family: 'Instrument Serif', Georgia, serif; font-size: 14px; }
+    #sFont button[data-v="mono"] { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; }
+    #sFont button[data-v="round"] { font-family: 'Quicksand', sans-serif; font-size: 12.5px; }
+    .row { display: flex; gap: 10px 12px; flex-wrap: wrap; align-items: flex-end; }
+    .row > div { flex: 1 1 130px; min-width: 0; }
+    .sw-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .sw { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--c); }
+    .sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+    .sw-cu { position: relative; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #34d399, #22d3ee, #818cf8, #e879f9, #f87171); cursor: pointer; border: 2px solid transparent; }
+    .sw-cu.on { border-color: var(--text); }
+    .sw-cu input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; width: 40px; height: 40px; }
+    .sw-row.off { opacity: .35; pointer-events: none; }
+    .zr { display: flex; align-items: center; gap: 10px; }
+    .zr input { flex: 1; accent-color: var(--acc); }
+    .zr span { font-size: 12px; font-weight: 600; color: var(--sub); min-width: 38px; text-align: right; }
+    .in { width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--line2); border-radius: 6px; padding: 7px 9px; font-size: 13px; color: var(--text); outline: none; }
+    .in:focus { border-color: var(--acc); }
+    [data-theme="dark"] .in { color-scheme: dark; }
+    .zrow { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+    .btn { border: none; border-radius: 6px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; background: var(--card3); color: var(--text); white-space: nowrap; align-self: flex-start; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .link { background: none; border: none; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+    .hint { font-size: 12px; color: var(--faint); line-height: 1.5; }
+    .hint b { color: var(--sub); font-weight: 600; }
+    #pSet.is-analog .only-dig, #pSet.is-digital .only-ana { display: none; }
+
+    .toast { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .toast button { border: none; background: none; color: var(--acc); font-weight: 700; font-size: 12px; cursor: pointer; }
+
+    @media (pointer: coarse) {
+      .ib { width: 36px; height: 36px; }
+      .tg button { padding: 9px 8px; font-size: 13px; }
+      .in { font-size: 16px; padding: 8px 10px; }
+      .sw, .sw-cu { width: 30px; height: 30px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .face.swap > * { animation: none; }
+      .bar i, .co { transition: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app face-digital" id="app">
+    <button class="ib gear" id="gearBtn" title="Settings" aria-label="Clock settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+
+    <main class="clock" id="clock">
+      <div class="greet" id="greet" hidden></div>
+      <div class="face" id="face">
+        <div class="dig" id="dig" aria-hidden="true">
+          <span class="hm"><span id="hh">00</span><span class="co" id="co">:</span><span id="mm">00</span></span>
+          <span class="tail" id="tail" hidden><span class="ap" id="ap"></span><span class="ss" id="ss"></span></span>
+        </div>
+        <svg class="ana" id="ana" viewBox="-100 -100 200 200" aria-hidden="true">
+          <circle class="dial" r="97"/>
+          <g id="marks"></g>
+          <line class="hand h-h" id="hH" x1="0" y1="9" x2="0" y2="-48"/>
+          <line class="hand h-m" id="hM" x1="0" y1="11" x2="0" y2="-74"/>
+          <circle class="cap" id="cap" r="3.4"/>
+          <g class="h-s" id="hS"><line x1="0" y1="17" x2="0" y2="-83"/><circle r="3"/></g>
+          <circle class="pin" r="1.1"/>
+        </svg>
+      </div>
+      <div class="date" id="date"></div>
+      <div class="zones" id="zones" hidden></div>
+      <div class="prog" id="prog" hidden><div class="bar"><i id="pFill"></i></div><div class="pt"><span id="pL"></span><span id="pR"></span></div></div>
+    </main>
+
+    <!-- ===== Settings ===== -->
+    <div class="panel" id="pSet" role="dialog" aria-label="Clock settings">
+      <div class="p-hd"><span>Settings</span><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+        <div><label class="lbl">Clock face</label><div class="tg" id="sFace"><button data-v="digital">Digital</button><button data-v="analog">Analog</button></div></div>
+
+        <div class="box">
+          <div class="box-t">Look of the clock</div>
+          <div><label class="lbl">Font</label><div class="tg" id="sFont"><button data-v="modern">Modern</button><button data-v="serif">Serif</button><button data-v="mono">Mono</button><button data-v="round">Rounded</button></div></div>
+          <div><label class="lbl">Weight</label><div class="tg" id="sWeight"><button data-v="thin">Thin</button><button data-v="light">Light</button><button data-v="regular">Regular</button><button data-v="bold">Bold</button></div><div class="hint" id="wHint" hidden style="margin-top:6px">The serif font comes in one weight.</div></div>
+          <div class="row only-dig">
+            <div><label class="lbl">Layout</label><div class="tg" id="sLayout"><button data-v="inline">10:42</button><button data-v="stack">Stacked</button></div></div>
+            <div><label class="lbl">Seconds</label><div class="tg" id="sSecs"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+          </div>
+          <div class="only-dig"><label class="lbl">Colon</label><div class="tg" id="sBlink"><button data-v="0">Steady</button><button data-v="1">Blinks each second</button></div></div>
+          <div class="only-ana"><label class="lbl">Markers</label><div class="tg" id="sMarks"><button data-v="none">None</button><button data-v="dots">Dots</button><button data-v="lines">Lines</button><button data-v="quarter">12 · 3 · 6 · 9</button><button data-v="numbers">1 – 12</button></div></div>
+          <div class="row only-ana">
+            <div><label class="lbl">Second hand</label><div class="tg" id="sSec"><button data-v="off">Off</button><button data-v="tick">Tick</button><button data-v="sweep">Sweep</button></div></div>
+            <div><label class="lbl">Dial</label><div class="tg" id="sDial"><button data-v="plain">Plain</button><button data-v="ring">Ring</button><button data-v="disc">Disc</button></div></div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-t">Date &amp; time</div>
+          <div><label class="lbl">Date</label><div class="tg" id="sDate"><button data-v="full">Full</button><button data-v="short">Short</button><button data-v="numeric">Numbers</button><button data-v="day">Day</button><button data-v="none">None</button></div></div>
+          <div class="row">
+            <div><label class="lbl">Hours</label><div class="tg" id="sHours"><button data-v="auto">Auto</button><button data-v="12">12 h</button><button data-v="24">24 h</button></div></div>
+            <div><label class="lbl">Week number</label><div class="tg" id="sWeek"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+          </div>
+          <div><label class="lbl" for="sTz">Clock's time zone</label><select class="in" id="sTz"></select></div>
+        </div>
+
+        <div class="box">
+          <div class="box-t">Greeting</div>
+          <div class="tg" id="sGreet"><button data-v="0">Off</button><button data-v="1">On</button></div>
+          <div id="nameRow"><label class="lbl" for="sName">Your name (optional)</label><input class="in" id="sName" maxlength="30" placeholder="e.g. Alex" autocomplete="off"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-t">More time zones</div>
+          <div id="zList" style="display:flex;flex-direction:column;gap:8px"></div>
+          <button class="btn" id="zAdd">+ Add a time zone</button>
+          <div class="hint">Up to 3 — family abroad, a friend, an exam board. The label is optional.</div>
+        </div>
+
+        <div class="box">
+          <div class="box-t">Day progress</div>
+          <div class="tg" id="sProg"><button data-v="off">Off</button><button data-v="day">Whole day</button><button data-v="custom">My hours</button></div>
+          <div class="row" id="progRow">
+            <div><label class="lbl" for="sStart">From</label><input class="in" type="time" id="sStart"></div>
+            <div><label class="lbl" for="sEnd">To</label><input class="in" type="time" id="sEnd"></div>
+          </div>
+          <div id="progLbl"><label class="lbl" for="sPLabel">Label (optional)</label><input class="in" id="sPLabel" maxlength="24" placeholder="e.g. Study hours" autocomplete="off"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-t">Colour &amp; size</div>
+          <div class="row">
+            <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+            <div><label class="lbl">Background</label><div class="tg" id="sBg"><button data-v="plain">Solid</button><button data-v="glow">Glow</button><button data-v="clear">Transparent</button></div></div>
+          </div>
+          <div class="hint" id="clearHint" hidden>Transparent lets your Notion page show behind the clock. Set <b>Theme</b> to match Notion — Dark or Light (or Auto if Notion follows your device).</div>
+          <div><label class="lbl">Ambient colour</label><div class="tg" id="sAmb"><button data-v="0">Off</button><button data-v="1">Follows the time of day</button></div></div>
+          <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div><div class="hint" id="accHint" hidden style="margin-top:6px">Ambient colour is choosing the accent — dawn pinks, noon blue, sunset orange, night violet.</div></div>
+          <div><label class="lbl" for="sZoom">Size</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div></div>
+          <div><label class="lbl">Tap the clock to switch face</label><div class="tg" id="sTap"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+        </div>
+
+        <div class="hint">In very small embeds the extras step aside so the time always fits — make the embed taller to see time zones and the greeting.</div>
+        <div><button class="link" id="sReset">Reset all settings</button></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+  </div>
+
+  <script>
+  /* ==========================================================================
+     1. CONSTANTS
+     ========================================================================== */
+  const ACCENTS=['#ff7a59','#f2c35b','#4dab9a','#7aa2f7','#9a6dd7','#e255a1'];
+  const FONTS={
+    modern:"'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif",
+    serif:"'Instrument Serif', Georgia, 'Times New Roman', serif",
+    mono:"'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace",
+    round:"'Quicksand', 'Nunito', ui-rounded, sans-serif"
+  };
+  const WEIGHTS={thin:200,light:300,regular:400,bold:600};
+  /* Ambient colour through the day: [hour, colour]. */
+  const AMBIENT=[[0,'#7c83db'],[4.5,'#8f7fd6'],[6,'#e58fb0'],[7.5,'#ffa477'],[10,'#f2c35b'],[13,'#5fb8f0'],[16,'#64c7b0'],[18,'#ff8a5c'],[19.5,'#e0679a'],[21,'#9a7be0'],[24,'#7c83db']];
+  /* Used only if the browser can't list time zones itself. */
+  const TZ_FALLBACK=['UTC','Africa/Cairo','Africa/Johannesburg','Africa/Lagos','Africa/Nairobi','America/Anchorage','America/Bogota','America/Chicago','America/Denver','America/Halifax','America/Los_Angeles','America/Mexico_City','America/New_York','America/Phoenix','America/Sao_Paulo','America/Toronto','America/Vancouver','Asia/Bangkok','Asia/Dhaka','Asia/Dubai','Asia/Hong_Kong','Asia/Jakarta','Asia/Karachi','Asia/Kathmandu','Asia/Kolkata','Asia/Manila','Asia/Riyadh','Asia/Seoul','Asia/Shanghai','Asia/Singapore','Asia/Tehran','Asia/Tokyo','Atlantic/Reykjavik','Australia/Adelaide','Australia/Brisbane','Australia/Melbourne','Australia/Perth','Australia/Sydney','Europe/Amsterdam','Europe/Athens','Europe/Berlin','Europe/Dublin','Europe/Istanbul','Europe/Lisbon','Europe/London','Europe/Madrid','Europe/Moscow','Europe/Paris','Europe/Rome','Europe/Stockholm','Europe/Zurich','Pacific/Auckland','Pacific/Honolulu'];
+
+  /* ==========================================================================
+     2. STATE & PERSISTENCE
+     ========================================================================== */
+  const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
+  const KEY='clk1_'+INSTANCE;
+  const DEF={face:'digital',font:'modern',weight:'thin',layout:'inline',secs:false,blink:false,
+    marks:'dots',sec:'sweep',dial:'plain',
+    date:'full',hours:'auto',week:false,tz:'',
+    greet:false,name:'',zones:[],
+    prog:'off',pStart:'09:00',pEnd:'17:00',pLabel:'',
+    theme:'dark',bg:'plain',ambient:false,accent:'#ff7a59',zoom:100,tap:true};
+  let S=JSON.parse(JSON.stringify(DEF)), storageOK=true;
+
+  const $=id=>document.getElementById(id);
+  const _mq=window.matchMedia('(prefers-color-scheme: dark)');
+  const _rm=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function effectiveTheme(){ return S.theme==='auto'?(_mq.matches?'dark':'light'):S.theme; }
+  function isHex(c){ return /^#[0-9a-f]{6}$/i.test(c||''); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function clip(v,n){ return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,n); }
+  const isTime=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v||'');
+  const TZ_OK={};
+  function validTz(tz){
+    if(typeof tz!=='string'||!tz||tz.length>64) return false;
+    if(tz in TZ_OK) return TZ_OK[tz];
+    try{ new Intl.DateTimeFormat('en-US',{timeZone:tz}); return TZ_OK[tz]=true; }catch(e){ return TZ_OK[tz]=false; }
+  }
+
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); storageOK=true; }catch(e){ storageOK=false; } }
+  function clean(s){
+    s=s&&typeof s==='object'?s:{}; const o=JSON.parse(JSON.stringify(DEF));
+    const pick=(k,list)=>{ if(list.includes(s[k])) o[k]=s[k]; };
+    pick('face',['digital','analog']); pick('font',Object.keys(FONTS)); pick('weight',Object.keys(WEIGHTS));
+    pick('layout',['inline','stack']); pick('marks',['none','dots','lines','quarter','numbers']);
+    pick('sec',['off','tick','sweep']); pick('dial',['plain','ring','disc']);
+    pick('date',['full','short','numeric','day','none']); pick('hours',['auto','12','24']);
+    pick('prog',['off','day','custom']); pick('theme',['auto','dark','light']); pick('bg',['plain','glow','clear']);
+    ['secs','blink','week','greet','ambient','tap'].forEach(k=>{ if(typeof s[k]==='boolean') o[k]=s[k]; });
+    if(s.tz===''||validTz(s.tz)) o.tz=s.tz||'';
+    o.name=clip(s.name,30); o.pLabel=clip(s.pLabel,24);
+    if(isTime(s.pStart)) o.pStart=s.pStart; if(isTime(s.pEnd)) o.pEnd=s.pEnd;
+    if(isHex(s.accent)) o.accent=s.accent.toLowerCase();
+    const z=+s.zoom; if(z>=70&&z<=140) o.zoom=Math.round(z/5)*5;
+    o.zones=(Array.isArray(s.zones)?s.zones:[]).filter(x=>x&&validTz(x.tz)).slice(0,3).map(x=>({tz:x.tz,label:clip(x.label,24)}));
+    return o;
+  }
+  function load(){ try{ const raw=localStorage.getItem(KEY); if(raw) S=clean(JSON.parse(raw)); }catch(e){} }
+
+  /* ==========================================================================
+     3. TIME HELPERS
+     A time zone is handled as an offset in minutes from UTC; "wall" time is
+     then read from a Date shifted by that offset (so the sweeping hand needs
+     no Intl work per frame).
+     ========================================================================== */
+  const PARTS_FMT={};
+  function offsetOf(tz,now){
+    if(!tz) return -new Date(now).getTimezoneOffset();
+    let f=PARTS_FMT[tz];
+    if(!f) f=PARTS_FMT[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
+    const o={}; for(const p of f.formatToParts(new Date(now))) o[p.type]=p.value;
+    const asUTC=Date.UTC(+o.year,+o.month-1,+o.day,(+o.hour)%24,+o.minute,+o.second);
+    return Math.round((asUTC-Math.floor(now/1000)*1000)/60000);
+  }
+  function wall(off,now){
+    const w=new Date(now+off*60000);
+    return {y:w.getUTCFullYear(),mo:w.getUTCMonth()+1,d:w.getUTCDate(),h:w.getUTCHours(),mi:w.getUTCMinutes(),s:w.getUTCSeconds(),ms:w.getUTCMilliseconds(),wd:w.getUTCDay()};
+  }
+  const AUTO12=(()=>{ try{ return !/13/.test(new Intl.DateTimeFormat(undefined,{hour:'numeric'}).format(new Date(2020,0,1,13))); }catch(e){ return false; } })();
+  function use12(){ return S.hours==='12'||(S.hours==='auto'&&AUTO12); }
+  const pad=n=>String(n).padStart(2,'0');
+  function hm(p,small){
+    if(!use12()) return pad(p.h)+':'+pad(p.mi);
+    return (p.h%12||12)+':'+pad(p.mi)+(small?'<small>'+(p.h<12?'am':'pm')+'</small>':'');
+  }
+  function isoWeek(y,mo,d){
+    const t=new Date(Date.UTC(y,mo-1,d)); const day=t.getUTCDay()||7;
+    t.setUTCDate(t.getUTCDate()+4-day); const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));
+    return Math.ceil(((t-y0)/864e5+1)/7);
+  }
+  const DATE_FMT={};
+  function fmtDate(now,style){
+    const k=style+'|'+S.tz; let f=DATE_FMT[k];
+    if(!f){
+      const o={full:{weekday:'long',day:'numeric',month:'long'},short:{weekday:'short',day:'numeric',month:'short'},
+        numeric:{day:'2-digit',month:'2-digit',year:'numeric'},day:{weekday:'long'}}[style];
+      if(S.tz) o.timeZone=S.tz;
+      try{ f=DATE_FMT[k]=new Intl.DateTimeFormat(undefined,o); }catch(e){ f=DATE_FMT[k]=new Intl.DateTimeFormat('en-GB',o); }
+    }
+    return f.format(new Date(now));
+  }
+  function fmtDur(sec){ const m=Math.max(1,Math.ceil(sec/60)), h=Math.floor(m/60); return h?h+'h'+(m%60?' '+(m%60)+'m':''):m+'m'; }
+  function greeting(h){ return h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':h>=17&&h<22?'Good evening':'Good night'; }
+  function hexToRgb(h){ return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); }
+  function rgbToHex(c){ return '#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join(''); }
+  function mix(a,b,t){ const x=hexToRgb(a), y=hexToRgb(b); return rgbToHex(x.map((v,i)=>v+(y[i]-v)*t)); }
+  function ambientAt(hours){
+    for(let i=0;i<AMBIENT.length-1;i++){ const [h0,c0]=AMBIENT[i], [h1,c1]=AMBIENT[i+1];
+      if(hours>=h0&&hours<=h1) return mix(c0,c1,(hours-h0)/(h1-h0)); }
+    return AMBIENT[0][1];
+  }
+
+  /* ==========================================================================
+     4. TIME ZONE LIST (built once, the first time Settings opens)
+     ========================================================================== */
+  const DEVICE_TZ=(()=>{ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){ return ''; } })();
+  /* Old names some browsers still report for the device's zone. */
+  const TZ_ALIAS={'Asia/Calcutta':'Kolkata','Asia/Katmandu':'Kathmandu','Asia/Saigon':'Ho Chi Minh City','Asia/Rangoon':'Yangon','Europe/Kiev':'Kyiv','Asia/Dacca':'Dhaka','Asia/Ulan_Bator':'Ulaanbaatar','Atlantic/Faeroe':'Faroe','Pacific/Truk':'Chuuk','Pacific/Ponape':'Pohnpei','America/Godthab':'Nuuk'};
+  function cityOf(tz){
+    if(!tz) return 'Here';
+    if(tz==='UTC'||tz==='Etc/UTC') return 'UTC';
+    if(TZ_ALIAS[tz]) return TZ_ALIAS[tz];
+    const p=tz.split('/'), c=p[p.length-1].replace(/_/g,' ');
+    return p.length>2?c+' ('+p[1].replace(/_/g,' ')+')':c;
+  }
+  function offLabel(tz,now){
+    const m=offsetOf(tz,now); if(!m) return 'UTC';
+    const a=Math.abs(m); return 'UTC'+(m<0?'−':'+')+Math.floor(a/60)+(a%60?':'+pad(a%60):'');
+  }
+  let TZ_HTML=null;
+  function tzOptionsHTML(){
+    if(TZ_HTML) return TZ_HTML;
+    let names=[]; try{ names=Intl.supportedValuesOf('timeZone'); }catch(e){}
+    if(!names||!names.length) names=TZ_FALLBACK;
+    names=names.filter(n=>n!=='UTC'&&validTz(n));
+    const now=Date.now(), groups={};
+    names.forEach(n=>{ const g=n.includes('/')?n.split('/')[0]:'Other'; (groups[g]=groups[g]||[]).push(n); });
+    let h='<option value="UTC">UTC — '+offLabel('UTC',now)+'</option>';
+    Object.keys(groups).sort().forEach(g=>{
+      const list=groups[g].map(n=>({n,c:cityOf(n)})).sort((a,b)=>a.c.localeCompare(b.c));
+      h+='<optgroup label="'+esc(g)+'">'+list.map(x=>'<option value="'+esc(x.n)+'">'+esc(x.c)+' — '+offLabel(x.n,now)+'</option>').join('')+'</optgroup>';
+    });
+    return TZ_HTML=h;
+  }
+  /* Make sure a saved zone shows up even if the browser's list spells it differently. */
+  function ensureOption(sel,tz){
+    if(!tz||[...sel.options].some(o=>o.value===tz)) return;
+    const o=document.createElement('option'); o.value=tz; o.textContent=cityOf(tz)+' — '+offLabel(tz,Date.now()); sel.prepend(o);
+  }
+
+  /* ==========================================================================
+     5. ANALOG DIAL
+     ========================================================================== */
+  const SVGNS='http://www.w3.org/2000/svg';
+  function drawMarks(){
+    const g=$('marks'); g.textContent='';
+    const add=(tag,attrs)=>{ const e=document.createElementNS(SVGNS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); g.appendChild(e); return e; };
+    const at=(i,n,r)=>{ const a=i/n*2*Math.PI; return [Math.sin(a)*r,-Math.cos(a)*r]; };
+    if(S.marks==='dots'){
+      for(let i=0;i<12;i++){ const [x,y]=at(i,12,86), q=i%3===0; add('circle',{cx:x.toFixed(2),cy:y.toFixed(2),r:q?2.5:1.5,class:'mk'+(q?' q':'')}); }
+    }else if(S.marks==='lines'){
+      for(let i=0;i<60;i++){ const h=i%5===0, q=i%15===0, r1=h?(q?78:80):85;
+        const [x1,y1]=at(i,60,r1), [x2,y2]=at(i,60,89);
+        add('line',{x1:x1.toFixed(2),y1:y1.toFixed(2),x2:x2.toFixed(2),y2:y2.toFixed(2),class:'tk'+(h?' q':''),'stroke-width':h?(q?2.2:1.6):.8}); }
+    }else if(S.marks==='quarter'||S.marks==='numbers'){
+      const fs=S.marks==='quarter'?17:14.5;
+      for(let i=0;i<12;i++){
+        const n=i||12, [x,y]=at(i,12,S.marks==='quarter'?76:77);
+        if(S.marks==='numbers'||i%3===0){ const t=add('text',{x:x.toFixed(2),y:(y+fs*.36).toFixed(2),class:'num','font-size':fs}); t.textContent=n; }
+        else{ const [cx,cy]=at(i,12,82); add('circle',{cx:cx.toFixed(2),cy:cy.toFixed(2),r:1.5,class:'mk'}); }
+      }
+    }
+  }
+  function setHands(p,smooth){
+    const s=p.s+(smooth?p.ms/1000:0), m=p.mi+s/60, h=(p.h%12)+m/60;
+    $('hH').setAttribute('transform','rotate('+(h*30).toFixed(3)+')');
+    $('hM').setAttribute('transform','rotate('+(m*6).toFixed(3)+')');
+    $('hS').setAttribute('transform','rotate('+(s*6).toFixed(3)+')');
+  }
+
+  /* ==========================================================================
+     6. DRAWING
+     ========================================================================== */
+  let mainOff=0, lastMinKey='', lastShape='';
+  function sweeping(){ return S.face==='analog'&&S.sec==='sweep'&&!_rm.matches&&!document.hidden; }
+
+  function drawDigital(p){
+    const twelve=use12(), stack=S.layout==='stack';
+    const h=twelve?(p.h%12||12):p.h;
+    $('hh').textContent=stack||!twelve?pad(h):String(h);
+    $('mm').textContent=pad(p.mi);
+    $('ap').textContent=twelve?(p.h<12?'am':'pm'):'';
+    $('ss').textContent=S.secs?pad(p.s):'';
+    $('ap').hidden=!twelve; $('ss').hidden=!S.secs;
+    $('tail').hidden=!twelve&&!S.secs;
+    $('tail').classList.toggle('only-ss',!twelve&&S.secs);
+    $('co').classList.toggle('dim',S.blink&&!_rm.matches&&p.s%2===1);
+    const shape=$('hh').textContent.length+'|'+twelve+'|'+S.secs;
+    if(shape!==lastShape){ lastShape=shape; fit(); }
+  }
+
+  function drawMinute(now,p){
+    // Greeting
+    $('greet').hidden=!S.greet;
+    if(S.greet) $('greet').textContent=greeting(p.h)+(S.name?', '+S.name:'');
+    // Date
+    const dateTxt=S.date==='none'?'':fmtDate(now,S.date);
+    const wk=S.week?'Week '+isoWeek(p.y,p.mo,p.d):'';
+    $('date').hidden=!dateTxt&&!wk;
+    $('date').innerHTML=esc(dateTxt)+(dateTxt&&wk?' <span class="wk">· '+wk+'</span>':wk?'<span class="wk">'+wk+'</span>':'');
+    // Other time zones
+    $('zones').hidden=!S.zones.length;
+    if(S.zones.length){
+      const mainDay=Date.UTC(p.y,p.mo-1,p.d);
+      $('zones').innerHTML=S.zones.map(z=>{
+        const off=offsetOf(z.tz,now), zp=wall(off,now), dm=off-mainOff;
+        const dd=Math.round((Date.UTC(zp.y,zp.mo-1,zp.d)-mainDay)/864e5);
+        const a=Math.abs(dm), diff=!dm?'Same time':(dm<0?'−':'+')+(Math.floor(a/60)?Math.floor(a/60)+'h':'')+(a%60?(Math.floor(a/60)?' ':'')+(a%60)+'m':'');
+        const day=dd===1?'Tomorrow':dd===-1?'Yesterday':'';
+        return '<div class="zn"><span class="zl">'+esc(z.label||cityOf(z.tz))+'</span><span class="zt">'+hm(zp,true)+'</span><span class="zd">'+diff+(day?' · '+day:'')+'</span></div>';
+      }).join('');
+    }
+    // Day progress
+    $('prog').hidden=S.prog==='off';
+    if(S.prog!=='off'){
+      const cur=p.h*3600+p.mi*60+p.s;
+      let pct, left, label=S.pLabel;
+      if(S.prog==='day'){ pct=cur/86400; left='<b>'+fmtDur(86400-cur)+'</b> left'; label=label||'Today'; }
+      else{
+        const toS=t=>{ const [a,b]=t.split(':'); return a*3600+b*60; };
+        const st=toS(S.pStart), en=toS(S.pEnd), span=((en-st+86400)%86400)||86400, el=(cur-st+86400)%86400;
+        label=label||S.pStart+' – '+S.pEnd;
+        if(el<span){ pct=el/span; left='<b>'+fmtDur(span-el)+'</b> left'; }
+        else if(en>st&&cur>=en){ pct=1; left='Done for today'; }
+        else{ pct=0; left='Starts in <b>'+fmtDur((st-cur+86400)%86400)+'</b>'; }
+      }
+      $('pFill').style.width=(pct*100).toFixed(2)+'%';
+      $('pL').innerHTML=esc(label)+' · <b>'+Math.floor(pct*100)+'%</b>';
+      $('pR').innerHTML=left;
+      $('prog').setAttribute('aria-label',label+', '+Math.floor(pct*100)+' percent');
+    }
+    // Ambient colour
+    applyAccent(p.h+p.mi/60);
+    // What screen readers hear (once a minute, not every second)
+    const tStr=use12()?(p.h%12||12)+':'+pad(p.mi)+' '+(p.h<12?'am':'pm'):pad(p.h)+':'+pad(p.mi);
+    const longDate=fmtDate(now,'full');
+    const other=S.face==='digital'?'analog':'digital';
+    $('face').setAttribute('aria-label',tStr+', '+longDate+(S.tap?'. Press to show the '+other+' clock.':''));
+  }
+
+  function tickOnce(force){
+    const now=Date.now();
+    mainOff=offsetOf(S.tz,now);
+    const p=wall(mainOff,now);
+    if(S.face==='digital') drawDigital(p);
+    else if(!sweeping()) setHands(p,false);
+    const mk=p.y+'-'+p.mo+'-'+p.d+' '+p.h+':'+p.mi+'|'+mainOff;
+    if(force||mk!==lastMinKey){ lastMinKey=mk; drawMinute(now,p); fit(); }
+  }
+
+  /* ==========================================================================
+     7. TICKING — once a second, aligned to the clock; the sweeping second
+        hand runs on animation frames (paused while the page is hidden).
+     ========================================================================== */
+  let tickT=null, raf=null;
+  function schedule(){ clearTimeout(tickT); tickT=setTimeout(()=>{ tickOnce(false); schedule(); },1000-(Date.now()%1000)+5); }
+  function frame(){ raf=null; if(!sweeping()) return; const now=Date.now(); setHands(wall(mainOff,now),true); raf=requestAnimationFrame(frame); }
+  function startSweep(){ if(sweeping()&&!raf) raf=requestAnimationFrame(frame); if(!sweeping()&&raf){ cancelAnimationFrame(raf); raf=null; } }
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ tickOnce(true); schedule(); } startSweep(); });
+  _rm.addEventListener('change',()=>{ render(); });
+
+  /* ==========================================================================
+     8. FIT — the clock takes the largest size that fits its space
+     ========================================================================== */
+  function bbox(el){
+    let r=el.getBoundingClientRect(), l=r.left, t=r.top, rt=r.right, b=r.bottom;
+    el.querySelectorAll('.hm,.tail').forEach(c=>{ if(c.hidden) return; const q=c.getBoundingClientRect(); if(!q.width) return; l=Math.min(l,q.left); t=Math.min(t,q.top); rt=Math.max(rt,q.right); b=Math.max(b,q.bottom); });
+    return {w:rt-l,h:b-t};
+  }
+  /* The space left for the clock = the clock area minus the extras that are
+     showing (greeting, date, zones, progress). The face is then sized to its
+     content, so the time and its extras sit together as one centred group. */
+  function freeSpace(){
+    const c=$('clock'), cs=getComputedStyle(c);
+    const W=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    let H=c.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    const gap=parseFloat(cs.rowGap)||0; let shown=0;
+    [...c.children].forEach(el=>{ if(el.id==='face') return; if(getComputedStyle(el).display==='none') return;
+      const m=getComputedStyle(el); H-=el.offsetHeight+parseFloat(m.marginTop)+parseFloat(m.marginBottom); shown++; });
+    H-=gap*shown;
+    return {W:Math.max(0,W),H:Math.max(0,H)};
+  }
+  function fit(){
+    const {W,H}=freeSpace(); if(!W||H<10) return;
+    const z=S.zoom/100, f=$('face');
+    if(S.face==='analog'){
+      const m=Math.min(W,H), d=Math.max(30,Math.min(m*.98,m*.84*z));
+      $('ana').style.setProperty('--d',d.toFixed(1)+'px');
+      f.style.height=Math.ceil(d+4)+'px';
+    }else{
+      const dig=$('dig'); dig.style.setProperty('--fs','100px');
+      const b=bbox(dig); if(!b.w||!b.h) return;
+      const full=100*Math.min(W*.96/b.w,H*.9/b.h), fs=Math.max(12,Math.min(full,full*.84*z));
+      dig.style.setProperty('--fs',fs.toFixed(1)+'px');
+      f.style.height=Math.ceil(b.h*fs/100+Math.min(16,fs*.12))+'px';
+    }
+  }
+  new ResizeObserver(()=>fit()).observe($('clock'));
+  if(document.fonts){ if(document.fonts.ready) document.fonts.ready.then(fit); document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',fit); }
+
+  /* ==========================================================================
+     9. RENDER & SETTINGS
+     ========================================================================== */
+  function applyAccent(hours){
+    let acc=isHex(S.accent)?S.accent:DEF.accent;
+    if(S.ambient){
+      if(hours==null){ const p=wall(mainOff,Date.now()); hours=p.h+p.mi/60; }
+      acc=ambientAt(hours);
+      if(effectiveTheme()==='light') acc=mix(acc,'#37352f',.18);
+    }
+    document.documentElement.style.setProperty('--acc',acc);
+  }
+  function applyTheme(){ document.documentElement.setAttribute('data-theme',effectiveTheme()); applyAccent(); }
+
+  function render(swap){
+    const app=$('app'), face=$('face');
+    app.className='app face-'+S.face+' f-'+S.font+' dial-'+S.dial+(S.bg==='glow'?' bg-glow':'');
+    document.documentElement.classList.toggle('clear',S.bg==='clear');
+    const r=document.documentElement.style;
+    r.setProperty('--ff',FONTS[S.font]); r.setProperty('--fw',S.font==='serif'?400:WEIGHTS[S.weight]); r.setProperty('--z',S.zoom/100);
+    $('dig').classList.toggle('stack',S.layout==='stack');
+    $('hS').style.display=S.sec==='off'?'none':''; $('cap').style.display=S.sec==='off'?'':'none';
+    drawMarks();
+    // With numerals on the dial, keep the hands short of them.
+    const nums=S.marks==='numbers'||S.marks==='quarter';
+    $('hM').setAttribute('y2',nums?-64:-74); $('hH').setAttribute('y2',nums?-44:-48);
+    $('hS').querySelector('line').setAttribute('y2',nums?-68:-83);
+    face.classList.toggle('tap',S.tap);
+    if(S.tap){ face.setAttribute('role','button'); face.tabIndex=0; } else { face.setAttribute('role','img'); face.removeAttribute('tabindex'); }
+    if(swap&&!_rm.matches){ face.classList.remove('swap'); void face.offsetWidth; face.classList.add('swap'); }
+    applyTheme();
+    lastShape=''; tickOnce(true);
+    if(S.face==='analog') setHands(wall(mainOff,Date.now()),sweeping());
+    fit(); startSweep();
+  }
+
+  function switchFace(){ S.face=S.face==='digital'?'analog':'digital'; save(); render(true); if($('pSet').classList.contains('open')) prepSettings(); }
+  $('face').addEventListener('click',()=>{ if(S.tap) switchFace(); });
+  $('face').addEventListener('keydown',e=>{ if(S.tap&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); switchFace(); } });
+
+  let returnFocus=null;
+  function openPanel(id){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    prepSettings();
+    const p=$(id); p.classList.add('open');
+    setTimeout(()=>{ if(!p.contains(document.activeElement)) p.querySelector('.p-hd button').focus({preventScroll:true}); },30);
+  }
+  function closePanels(){
+    const was=!!document.querySelector('.panel.open');
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(was&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+    returnFocus=null; resetArmed=false; $('sReset').textContent='Reset all settings';
+  }
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
+  $('gearBtn').onclick=()=>openPanel('pSet');
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePanels(); });
+
+  function tg(id,onPick){
+    const el=$(id);
+    el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b&&!b.disabled) onPick(b.dataset.v); });
+    return v=>el.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===String(v); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  }
+  const bool=v=>v==='1';
+  const set=(k,v,swap)=>{ S[k]=v; save(); render(swap); prepSettings(); };
+  const setFace  =tg('sFace',  v=>set('face',v,true));
+  const setFont  =tg('sFont',  v=>set('font',v));
+  const setWeight=tg('sWeight',v=>set('weight',v));
+  const setLayout=tg('sLayout',v=>set('layout',v));
+  const setSecs  =tg('sSecs',  v=>set('secs',bool(v)));
+  const setBlink =tg('sBlink', v=>set('blink',bool(v)));
+  const setMarks =tg('sMarks', v=>set('marks',v));
+  const setSec   =tg('sSec',   v=>set('sec',v));
+  const setDial  =tg('sDial',  v=>set('dial',v));
+  const setDate  =tg('sDate',  v=>set('date',v));
+  const setHours =tg('sHours', v=>{ set('hours',v); });
+  const setWeek  =tg('sWeek',  v=>set('week',bool(v)));
+  const setGreet =tg('sGreet', v=>set('greet',bool(v)));
+  const setProg  =tg('sProg',  v=>set('prog',v));
+  const setTheme =tg('sTheme', v=>set('theme',v));
+  const setBg    =tg('sBg',    v=>set('bg',v));
+  const setAmb   =tg('sAmb',   v=>set('ambient',bool(v)));
+  const setTap   =tg('sTap',   v=>set('tap',bool(v)));
+
+  $('sName').addEventListener('input',e=>{ S.name=clip(e.target.value,30); save(); tickOnce(true); });
+  $('sPLabel').addEventListener('input',e=>{ S.pLabel=clip(e.target.value,24); save(); tickOnce(true); });
+  ['sStart','sEnd'].forEach(id=>$(id).addEventListener('change',e=>{
+    const k=id==='sStart'?'pStart':'pEnd';
+    if(isTime(e.target.value)){ S[k]=e.target.value; save(); tickOnce(true); } else e.target.value=S[k];
+  }));
+  $('sTz').addEventListener('change',e=>{ const v=e.target.value; if(v===''||validTz(v)){ S.tz=v; save(); render(); } });
+
+  function drawZoneList(){
+    const opts=tzOptionsHTML();
+    $('zList').innerHTML=S.zones.map((z,i)=>'<div class="zrow"><select class="in" data-zi="'+i+'" aria-label="Time zone '+(i+1)+'">'+opts+'</select><input class="in" data-zl="'+i+'" maxlength="24" placeholder="'+esc(cityOf(z.tz))+'" value="'+esc(z.label)+'" aria-label="Label for time zone '+(i+1)+'" autocomplete="off"><button class="ib" data-zdel="'+i+'" title="Remove" aria-label="Remove time zone '+(i+1)+'"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>').join('');
+    $('zList').querySelectorAll('select').forEach(sel=>{ const z=S.zones[+sel.dataset.zi]; ensureOption(sel,z.tz); sel.value=z.tz; });
+    $('zAdd').disabled=S.zones.length>=3;
+    $('zAdd').textContent=S.zones.length>=3?'3 time zones is the most':'+ Add a time zone';
+  }
+  $('zList').addEventListener('change',e=>{
+    const sel=e.target.closest('select[data-zi]'); if(!sel) return;
+    const z=S.zones[+sel.dataset.zi]; if(!z||!validTz(sel.value)) return;
+    z.tz=sel.value; save(); tickOnce(true);
+    const inp=$('zList').querySelector('[data-zl="'+sel.dataset.zi+'"]'); if(inp) inp.placeholder=cityOf(z.tz);
+  });
+  $('zList').addEventListener('input',e=>{
+    const inp=e.target.closest('input[data-zl]'); if(!inp) return;
+    const z=S.zones[+inp.dataset.zl]; if(!z) return; z.label=clip(inp.value,24); save(); tickOnce(true);
+  });
+  $('zList').addEventListener('click',e=>{
+    const b=e.target.closest('[data-zdel]'); if(!b) return;
+    const i=+b.dataset.zdel, [z]=S.zones.splice(i,1); save(); drawZoneList(); render();
+    const next=$('zList').querySelector('[data-zdel]'); (next||$('zAdd')).focus({preventScroll:true});
+    toast('Removed '+(z.label||cityOf(z.tz)),'Undo',()=>{ S.zones.splice(i,0,z); S.zones=S.zones.slice(0,3); save(); drawZoneList(); render(); });
+  });
+  $('zAdd').onclick=()=>{
+    if(S.zones.length>=3) return;
+    const taken=new Set(S.zones.map(z=>z.tz));
+    const pick=['Europe/London','America/New_York','Asia/Tokyo','Australia/Sydney','Asia/Kolkata','Asia/Dubai'].find(t=>!taken.has(t)&&validTz(t)&&offsetOf(t,Date.now())!==mainOff)||'UTC';
+    S.zones.push({tz:pick,label:''}); save(); drawZoneList(); render();
+    const sels=$('zList').querySelectorAll('select'); if(sels.length) sels[sels.length-1].focus({preventScroll:true});
+  };
+
+  function drawAccents(){
+    const custom=!ACCENTS.includes(S.accent);
+    $('sAccent').innerHTML=ACCENTS.map(c=>'<button type="button" class="sw'+(c===S.accent?' on':'')+'" style="--c:'+c+'" data-c="'+c+'" aria-label="Accent '+c+'" aria-pressed="'+(c===S.accent)+'"></button>').join('')
+      +'<label class="sw-cu'+(custom?' on':'')+'" title="Custom colour"><input type="color" id="sAccIn" aria-label="Custom accent colour" value="'+(isHex(S.accent)?S.accent:DEF.accent)+'"></label>';
+    $('sAccIn').addEventListener('input',e=>{ S.accent=e.target.value.toLowerCase(); save(); applyAccent(); });
+    $('sAccIn').addEventListener('change',()=>drawAccents());
+    $('sAccent').classList.toggle('off',S.ambient);
+    $('sAccent').querySelectorAll('button,input').forEach(el=>el.tabIndex=S.ambient?-1:0);
+    $('accHint').hidden=!S.ambient;
+  }
+  $('sAccent').addEventListener('click',e=>{ const s=e.target.closest('.sw'); if(s){ S.accent=s.dataset.c; save(); applyAccent(); drawAccents(); } });
+  $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; document.documentElement.style.setProperty('--z',S.zoom/100); fit(); });
+  $('sZoom').addEventListener('change',save);
+
+  function prepSettings(){
+    const p=$('pSet'); p.classList.toggle('is-analog',S.face==='analog'); p.classList.toggle('is-digital',S.face==='digital');
+    setFace(S.face); setFont(S.font); setWeight(S.weight); setLayout(S.layout); setSecs(S.secs?'1':'0'); setBlink(S.blink?'1':'0');
+    setMarks(S.marks); setSec(S.sec); setDial(S.dial); setDate(S.date); setHours(S.hours); setWeek(S.week?'1':'0');
+    setGreet(S.greet?'1':'0'); setProg(S.prog); setTheme(S.theme); setBg(S.bg); setAmb(S.ambient?'1':'0'); setTap(S.tap?'1':'0');
+    const serif=S.font==='serif';
+    $('sWeight').querySelectorAll('button').forEach(b=>b.disabled=serif); $('wHint').hidden=!serif;
+    $('sBlink').querySelectorAll('button').forEach(b=>b.disabled=_rm.matches&&b.dataset.v==='1');
+    $('nameRow').hidden=!S.greet; $('clearHint').hidden=S.bg!=='clear';
+    if(document.activeElement!==$('sName')) $('sName').value=S.name;
+    $('progRow').hidden=S.prog!=='custom'; $('progLbl').hidden=S.prog==='off';
+    $('sStart').value=S.pStart; $('sEnd').value=S.pEnd;
+    if(document.activeElement!==$('sPLabel')) $('sPLabel').value=S.pLabel;
+    $('sPLabel').placeholder=S.prog==='day'?'Today':'e.g. Study hours';
+    const tzSel=$('sTz');
+    if(!tzSel.options.length) tzSel.innerHTML='<option value="">This device'+(DEVICE_TZ?' — '+esc(cityOf(DEVICE_TZ)):'')+'</option>'+tzOptionsHTML();
+    ensureOption(tzSel,S.tz); tzSel.value=S.tz;
+    if(!$('zList').contains(document.activeElement)) drawZoneList();
+    drawAccents();
+    $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%';
+  }
+  _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
+
+  let resetArmed=false;
+  $('sReset').onclick=()=>{
+    if(!resetArmed){ resetArmed=true; $('sReset').textContent='Tap again to reset everything'; return; }
+    S=JSON.parse(JSON.stringify(DEF)); save(); closePanels(); render(true); toast('Settings reset');
+  };
+
+  let toastT, toastUndo=null;
+  function toast(msg,undoLabel,undoFn){
+    $('toastMsg').textContent=msg; const b=$('toastBtn');
+    toastUndo=undoFn||null; b.hidden=!undoFn; b.textContent=undoLabel||'';
+    $('toast').classList.add('show'); clearTimeout(toastT);
+    toastT=setTimeout(()=>{ $('toast').classList.remove('show'); toastUndo=null; },undoFn?5000:2200);
+  }
+  $('toastBtn').onclick=()=>{ const f=toastUndo; toastUndo=null; $('toast').classList.remove('show'); if(f) f(); };
+
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||e.newValue==null) return;
+    try{ S=clean(JSON.parse(e.newValue)); render(); if($('pSet').classList.contains('open')) prepSettings(); }catch(err){}
+  });
+
+  /* ==========================================================================
+     10. INIT
+     ========================================================================== */
+  load();
+  try{ localStorage.setItem(KEY+'_probe','1'); localStorage.removeItem(KEY+'_probe'); }catch(e){ storageOK=false; }
+  render(); schedule();
+  if(!storageOK) setTimeout(()=>toast('This browser won\'t save your clock settings'),600);
+  </script>
+</body>
+</html>

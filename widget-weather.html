@@ -854,6 +854,12 @@
       r.setProperty('--text',S.text);
       document.body.classList.remove('ambient');
     }
+    /* A transparent background only shows the page behind it when this
+       frame's colour scheme matches the page's (Notion sets color-scheme
+       dark / light); otherwise the browser paints the frame solid white
+       or black. So declare the scheme of the current theme. */
+    const ambientOn=S.ambient&&DATA&&DATA.current;
+    document.documentElement.style.colorScheme=(!ambientOn&&S.bg==='transparent')?effectiveTheme():'';
   }
   /* Device detection. Not user-agent sniffing: we ask the browser whether the
      main pointer is a finger (coarse) and how wide the embed itself is, which
