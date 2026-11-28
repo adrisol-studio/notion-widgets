@@ -140,17 +140,15 @@
        lay-side  analog, wide embeds: the dial beside a panel holding the
                  greeting, date, progress and the other time zones.
        lay-stack analog, narrow embeds: greeting + date under the dial. */
+    /* The original arrangement (both faces, the automatic default):
+       greeting above the clock, the date under it; the cities and the
+       progress line follow below (applyLayout moves the progress line last). */
     .core.lay-dig .info, .core.lay-stack .info { display: contents; }
-    .core.lay-dig .greet { order: 1; }
-    .core.lay-dig .date { order: 2; margin-top: 0; margin-bottom: clamp(0px, 1cqmin, 8px); }
-    .core.lay-dig .greet:not([hidden]) ~ .date { margin-top: calc(var(--g) * -.7); }
-    .core.lay-dig .face { order: 3; }
-    .core.lay-dig .prog { order: 4; }
-    .core.lay-stack .face { order: 1; }
-    .core.lay-stack .greet { order: 2; color: var(--text); font-size: calc(clamp(11px, 4.8cqmin, 21px) * var(--z)); margin-top: clamp(2px, 2.4cqmin, 14px); }
-    .core.lay-stack .date { order: 3; }
-    .core.lay-stack .greet:not([hidden]) ~ .date { margin-top: calc(var(--g) * -.7); }
-    .core.lay-stack .prog { order: 4; }
+    .core.lay-dig .greet, .core.lay-stack .greet { order: 1; }
+    .core.lay-dig .face, .core.lay-stack .face { order: 2; }
+    .core.lay-dig .date, .core.lay-stack .date { order: 3; }
+    .core.lay-dig .prog, .core.lay-stack .prog { order: 4; }
+    .core.lay-stack .date { margin-top: clamp(2px, 2.4cqmin, 14px); }
     .core.lay-side { flex-direction: row; align-items: center; gap: clamp(20px, 7cqmin, 64px); width: auto; }
     .core.lay-side.side-left { flex-direction: row-reverse; }
     .core.lay-side .info { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: clamp(3px, 1.2cqmin, 8px); min-width: 0; max-width: 44cqw; }
@@ -212,6 +210,64 @@
     .pt span { overflow: hidden; text-overflow: ellipsis; }
     .pt b { color: var(--sub); font-weight: 500; }
     [hidden] { display: none !important; }
+
+    /* ===== Your own layout (canvas) =====
+       Each item sits in a box placed in % of the widget; its content is drawn
+       at a fixed natural size and scaled to fill the box (see placeItems). */
+    .canvas { position: absolute; inset: 0; z-index: 2; display: none; }
+    .app.custom .canvas { display: block; }
+    .app.custom .clock { display: none; }
+    .it { position: absolute; border-radius: 6px; }
+    .itc { position: absolute; left: 50%; top: 50%; transform-origin: center; white-space: nowrap; }
+    .app.custom .it .face { width: auto !important; height: auto !important; overflow: visible; border-radius: 0; display: grid; }
+    .app.custom .it .greet, .app.custom .it .date { display: block; font-size: 24px; margin: 0 !important; max-width: none; overflow: visible; }
+    .app.custom .it .prog { display: flex; width: 300px; margin: 0; }
+    .app.custom .it .pt { font-size: 12px; }
+    .app.custom .it .zn .zdial { display: block !important; width: 70px; height: 70px; }
+    .app.custom .it.nodial .zn .zdial { display: none !important; }
+    .app.custom .it .zn .zl { font-size: 12px; }
+    .app.custom .it .zn .zt { font-size: 20px; }
+    .app.custom .it .zn .zd { font-size: 11.5px; }
+    .it-x, .it-rs { display: none; }
+    .app.editing .it { outline: 1px dashed color-mix(in srgb, var(--acc) 65%, transparent); cursor: move; touch-action: none; user-select: none; }
+    .app.editing .it:hover, .app.editing .it.sel { outline-style: solid; background: color-mix(in srgb, var(--acc) 6%, transparent); }
+    .app.editing .it:focus-visible { outline: 2px solid var(--acc); }
+    .app.editing .it .face { cursor: move; }
+    .app.editing .it-x { display: grid; place-items: center; position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: none; background: var(--card3); color: var(--text); font-size: 13px; line-height: 1; cursor: pointer; z-index: 2; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+    .app.editing .it-rs { display: block; position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; border-radius: 3px; background: var(--acc); cursor: nwse-resize; touch-action: none; z-index: 2; }
+    .guide { position: absolute; background: #ff4fa3; z-index: 4; pointer-events: none; }
+    .guide.v { top: 0; bottom: 0; width: 1px; }
+    .guide.h { left: 0; right: 0; height: 1px; }
+    .ed-bar { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 40; display: none; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; background: var(--card3); border-radius: 12px; padding: 6px 8px; box-shadow: var(--shadow); width: max-content; max-width: calc(100% - 20px); font-size: 12px; }
+    .app.editing .ed-bar { display: flex; }
+    .app.editing .gear { display: none; }
+    .ed-bar.at-bottom { top: auto; bottom: 10px; }
+    .ed-bar.at-left { left: 10px; transform: none; }
+    .ed-bar.at-right { left: auto; right: 10px; transform: none; }
+    .ed-bar.has-sel .t { display: none; }
+    .ed-bar .grip { width: 14px; height: 28px; display: grid; place-items: center; cursor: grab; color: var(--faint); touch-action: none; margin-right: -2px; }
+    .ed-bar .grip svg { width: 14px; height: 14px; fill: currentColor; }
+    .ed-bar.moved { transform: none; }
+    .ed-grp { display: inline-flex; gap: 2px; padding-left: 6px; border-left: 1px solid var(--line2); }
+    .ed-bar button.ic { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; background: none; color: var(--sub); }
+    .ed-bar button.ic:hover:not(:disabled) { background: var(--card2); color: var(--text); }
+    .ed-bar button.ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ed-bar button.ic.on { background: var(--acc); color: #1b1b1b; }
+    .ed-bar button:disabled { opacity: .35; cursor: default; }
+    .gapm { position: absolute; z-index: 4; pointer-events: none; }
+    .gapm.h { height: 9px; transform: translateY(-4.5px); background: linear-gradient(#ff4fa3, #ff4fa3) center / 100% 1px no-repeat; border-left: 1px solid #ff4fa3; border-right: 1px solid #ff4fa3; }
+    .gapm.v { width: 9px; transform: translateX(-4.5px); background: linear-gradient(#ff4fa3, #ff4fa3) center / 1px 100% no-repeat; border-top: 1px solid #ff4fa3; border-bottom: 1px solid #ff4fa3; }
+    .app.editing .it.match { outline: 1px solid #ff4fa3; }
+    .app.editing.grid-on .canvas { background-image: linear-gradient(to right, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px); background-size: 5% 5%; }
+    .ed-bar .t { font-weight: 600; color: var(--sub); padding: 0 4px; white-space: nowrap; }
+    .ed-bar button { border: none; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; background: var(--card2); color: var(--text); white-space: nowrap; }
+    .ed-bar button.pri { background: var(--acc); color: #1b1b1b; }
+    @media (pointer: coarse) {
+      .app.editing .it-x { width: 26px; height: 26px; top: -13px; right: -13px; font-size: 16px; }
+      .app.editing .it-rs { width: 22px; height: 22px; right: -11px; bottom: -11px; border-radius: 6px; }
+      .ed-bar button { padding: 9px 12px; font-size: 13px; }
+      .ed-bar button.ic { width: 36px; height: 36px; }
+    }
 
     /* Extras step aside in small embeds so the time always has room. */
     @container app (max-height: 270px) { .zones { display: none; } }
@@ -309,6 +365,30 @@
       </div>
     </main>
 
+    <!-- Your own layout: boxes are created by buildBoxes() -->
+    <div class="canvas" id="canvas"></div>
+    <div class="ed-bar" id="edBar" role="toolbar" aria-label="Edit layout">
+      <span class="grip" id="edGrip" title="Drag to move this bar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></span>
+      <span class="t" id="edTitle" title="Drag to move · drag the corner to resize · × hides">Wide layout</span>
+      <span class="ed-grp" id="edAlign" hidden>
+        <button class="ic" data-al="left" data-t="Align left"><svg viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="7" y="6" width="12" height="4" rx="1"/><rect x="7" y="14" width="7" height="4" rx="1"/></svg></button>
+        <button class="ic" data-al="center" data-t="Align centre"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><rect x="5" y="6" width="14" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/></svg></button>
+        <button class="ic" data-al="right" data-t="Align right"><svg viewBox="0 0 24 24"><path d="M20 3v18"/><rect x="5" y="6" width="12" height="4" rx="1"/><rect x="10" y="14" width="7" height="4" rx="1"/></svg></button>
+        <button class="ic" data-al="top" data-t="Align top"><svg viewBox="0 0 24 24"><path d="M3 4h18"/><rect x="6" y="7" width="4" height="12" rx="1"/><rect x="14" y="7" width="4" height="7" rx="1"/></svg></button>
+        <button class="ic" data-al="middle" data-t="Align middle"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="8" width="4" height="8" rx="1"/></svg></button>
+        <button class="ic" data-al="bottom" data-t="Align bottom"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><rect x="6" y="5" width="4" height="12" rx="1"/><rect x="14" y="10" width="4" height="7" rx="1"/></svg></button>
+      </span>
+      <span class="ed-grp" id="edDist" hidden>
+        <button class="ic" data-dist="h" title="Space evenly across" aria-label="Space evenly across"><svg viewBox="0 0 24 24"><path d="M3 4v16M21 4v16"/><rect x="9" y="7" width="6" height="10" rx="1"/></svg></button>
+        <button class="ic" data-dist="v" title="Space evenly down" aria-label="Space evenly down"><svg viewBox="0 0 24 24"><path d="M4 3h16M4 21h16"/><rect x="7" y="9" width="10" height="6" rx="1"/></svg></button>
+      </span>
+      <span id="edHidden" style="display:contents"></span>
+      <button class="ic" id="edUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+      <button class="ic" id="edGrid" title="Grid — items also snap to it" aria-label="Grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
+      <button id="edReset" title="Go back to the automatic layout for this shape">Reset</button>
+      <button id="edDone" class="pri">Done</button>
+    </div>
+
     <!-- ===== Settings ===== -->
     <div class="panel" id="pSet" role="dialog" aria-label="Clock settings">
       <div class="p-hd"><span>Settings</span><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
@@ -329,8 +409,8 @@
             <div><label class="lbl">Second hand</label><div class="tg" id="sSec"><button data-v="off">Off</button><button data-v="tick">Tick</button><button data-v="sweep">Sweep</button></div></div>
             <div><label class="lbl">Dial</label><div class="tg" id="sDial"><button data-v="plain">Plain</button><button data-v="ring">Ring</button><button data-v="disc">Disc</button></div></div>
           </div>
-          <div class="only-ana"><label class="lbl">Date, greeting &amp; time zones</label><div class="tg" id="sSide"><button data-v="left">Left of the dial</button><button data-v="right">Right of the dial</button></div>
-            <div class="hint" style="margin-top:6px">In embeds narrower than about 600px, or about as tall as they are wide (like phones), they sit under the dial instead.</div></div>
+          <div class="only-ana"><label class="lbl">Date, greeting &amp; time zones</label><div class="tg" id="sSide"><button data-v="none">Around the dial</button><button data-v="left">Panel on the left</button><button data-v="right">Panel on the right</button></div>
+            <div class="hint" id="sideHint" hidden style="margin-top:6px">The panel needs an embed about 600px wide and wider than it is tall — phones and squarish embeds show them around the dial.</div></div>
         </div>
 
         <div class="box">
@@ -356,7 +436,7 @@
           <div id="zStyleRow" style="display:flex;flex-direction:column;gap:12px">
             <div><label class="lbl">Show as</label><div class="tg" id="sZStyle"><button data-v="text">Text</button><button data-v="clocks">Small clocks</button></div>
               <div class="hint" id="zStyleHint" hidden style="margin-top:6px">Each city gets its own small clock — filled by day, outlined at night. Shorter embeds show the cities as text.</div></div>
-            <div class="only-dig"><label class="lbl">Position</label><div class="tg" id="sZPos"><button data-v="top">Top</button><button data-v="bottom">Bottom</button><button data-v="left">Left</button><button data-v="right">Right</button></div>
+            <div id="zPosRow"><label class="lbl">Position</label><div class="tg" id="sZPos"><button data-v="top">Top</button><button data-v="bottom">Bottom</button><button data-v="left">Left</button><button data-v="right">Right</button></div>
               <div class="hint" id="zPosHint" hidden style="margin-top:6px">Left / right need an embed wider than about 540px — narrower embeds put the cities below the clock.</div></div>
           </div>
           <div class="hint">Up to 3 — family abroad, a friend, an exam board. The label is optional.</div>
@@ -381,8 +461,15 @@
           <div class="hint" id="clearHint" hidden>Transparent lets your Notion page show behind the clock. Set <b>Theme</b> to match Notion — Dark or Light (or Auto if Notion follows your device).</div>
           <div><label class="lbl">Ambient colour</label><div class="tg" id="sAmb"><button data-v="0">Off</button><button data-v="1">Follows the time of day</button></div></div>
           <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div><div class="hint" id="accHint" hidden style="margin-top:6px">Ambient colour is choosing the accent — dawn pinks, noon blue, sunset orange, night violet.</div></div>
-          <div><label class="lbl" for="sZoom">Size</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div></div>
+          <div><label class="lbl" for="sZoom">Size</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div><div class="hint" id="zoomHint" hidden style="margin-top:6px">You're using your own layout — resize things in ✎ Edit layout instead.</div></div>
           <div><label class="lbl">Tap the clock to switch face</label><div class="tg" id="sTap"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+        </div>
+
+        <div class="box">
+          <div class="box-t">Layout</div>
+          <div class="tg" id="sLay"><button data-v="auto">Automatic</button><button data-v="custom">My own</button></div>
+          <button class="btn" id="edBtn">✎ Edit layout</button>
+          <div class="hint">Drag anything where you like and resize it from the corner — pink lines help you line things up. Wide and tall embeds keep separate layouts, so a phone uses its own.</div>
         </div>
 
         <div class="hint">In very small embeds the extras step aside so the time always fits — make the embed taller to see time zones and the greeting.</div>
@@ -405,6 +492,12 @@
     round:"'Quicksand', 'Nunito', ui-rounded, sans-serif"
   };
   const WEIGHTS={thin:200,light:300,regular:400,bold:600};
+  /* Items you can arrange in your own layout, and where each starts if it
+     has no saved box yet (in % of the widget). */
+  const ITEM_IDS=['time','greet','date','prog','z0','z1','z2'];
+  const ITEM_NAMES={time:'Clock',greet:'Greeting',date:'Date',prog:'Progress'};
+  const DEF_BOX={time:{x:15,y:18,w:70,h:44},greet:{x:25,y:5,w:50,h:8},date:{x:25,y:64,w:50,h:8},prog:{x:25,y:74,w:50,h:7},
+    z0:{x:6,y:82,w:26,h:16},z1:{x:37,y:82,w:26,h:16},z2:{x:68,y:82,w:26,h:16}};
   /* Ambient colour through the day: [hour, colour]. */
   const AMBIENT=[[0,'#7c83db'],[4.5,'#8f7fd6'],[6,'#e58fb0'],[7.5,'#ffa477'],[10,'#f2c35b'],[13,'#5fb8f0'],[16,'#64c7b0'],[18,'#ff8a5c'],[19.5,'#e0679a'],[21,'#9a7be0'],[24,'#7c83db']];
   /* Used only if the browser can't list time zones itself. */
@@ -418,9 +511,10 @@
   const DEF={face:'digital',font:'modern',weight:'thin',layout:'inline',secs:false,blink:false,
     marks:'dots',sec:'sweep',dial:'plain',
     date:'full',hours:'auto',week:false,tz:'',
-    greet:false,name:'',side:'right',zones:[],zoneStyle:'text',zonePos:'bottom',
+    greet:false,name:'',side:'none',zones:[],zoneStyle:'text',zonePos:'bottom',
     prog:'off',pStart:'09:00',pEnd:'17:00',pLabel:'',
-    theme:'dark',bg:'plain',ambient:false,accent:'#ff7a59',zoom:100,tap:true};
+    theme:'dark',bg:'plain',ambient:false,accent:'#ff7a59',zoom:100,tap:true,
+    lay:{mode:'auto',wide:null,tall:null}};
   let S=JSON.parse(JSON.stringify(DEF)), storageOK=true;
 
   const $=id=>document.getElementById(id);
@@ -446,13 +540,27 @@
     pick('layout',['inline','stack']); pick('marks',['none','dots','lines','quarter','numbers']);
     pick('sec',['off','tick','sweep']); pick('dial',['plain','ring','disc']);
     pick('date',['full','short','numeric','day','none']); pick('hours',['auto','12','24']);
-    pick('prog',['off','day','custom']); pick('zoneStyle',['text','clocks']); pick('side',['right','left']); pick('zonePos',['bottom','top','left','right']); pick('theme',['auto','dark','light']); pick('bg',['plain','glow','clear']);
+    pick('prog',['off','day','custom']); pick('zoneStyle',['text','clocks']); pick('side',['none','right','left']); pick('zonePos',['bottom','top','left','right']); pick('theme',['auto','dark','light']); pick('bg',['plain','glow','clear']);
     ['secs','blink','week','greet','ambient','tap'].forEach(k=>{ if(typeof s[k]==='boolean') o[k]=s[k]; });
     if(s.tz===''||validTz(s.tz)) o.tz=s.tz||'';
     o.name=clip(s.name,30); o.pLabel=clip(s.pLabel,24);
     if(isTime(s.pStart)) o.pStart=s.pStart; if(isTime(s.pEnd)) o.pEnd=s.pEnd;
     if(isHex(s.accent)) o.accent=s.accent.toLowerCase();
     const z=+s.zoom; if(z>=70&&z<=140) o.zoom=Math.round(z/5)*5;
+    if(s.lay&&typeof s.lay==='object'){
+      if(s.lay.mode==='custom') o.lay.mode='custom';
+      if(s.lay.grid===true) o.lay.grid=true;
+      ['wide','tall'].forEach(shape=>{
+        const src=s.lay[shape]; if(!src||typeof src.items!=='object'||!src.items) return;
+        const items={};
+        ITEM_IDS.forEach(id=>{ const b=src.items[id];
+          if(!b||![b.x,b.y,b.w,b.h].every(n=>typeof n==='number'&&isFinite(n))) return;
+          const w=Math.max(3,Math.min(100,b.w)), h=Math.max(3,Math.min(100,b.h));
+          items[id]={x:Math.max(0,Math.min(100-w,b.x)),y:Math.max(0,Math.min(100-h,b.y)),w,h};
+          if(b.hid===true) items[id].hid=true; });
+        if(Object.keys(items).length){ o.lay[shape]={items}; if(src.zd===false) o.lay[shape].zd=false; }
+      });
+    }
     o.zones=(Array.isArray(s.zones)?s.zones:[]).filter(x=>x&&validTz(x.tz)).slice(0,3).map(x=>({tz:x.tz,label:clip(x.label,24)}));
     return o;
   }
@@ -588,7 +696,7 @@
       +(S.sec==='off'?'':'<line class="zs" x1="0" y1="9" x2="0" y2="-38"/>')+'<circle class="zc" r="2.6"/></svg>';
   }
   function setZoneHands(now,smooth){
-    const dials=$('zones').querySelectorAll('.zdial');
+    const dials=(mounted?$('canvas'):$('zones')).querySelectorAll('.zdial');
     dials.forEach((d,i)=>{
       if(ZOFF[i]==null) return;
       const p=wall(ZOFF[i],now), s=p.s+(smooth?p.ms/1000:0), m=p.mi+s/60, h=(p.h%12)+m/60;
@@ -635,7 +743,7 @@
     ZOFF=[];
     if(S.zones.length){
       const mainDay=Date.UTC(p.y,p.mo-1,p.d);
-      $('zones').innerHTML=S.zones.map(z=>{
+      const zh=S.zones.map(z=>{
         const off=offsetOf(z.tz,now), zp=wall(off,now), dm=off-mainOff;
         ZOFF.push(off);
         const dial=asClocks?zoneDial():'', night=zp.h<6||zp.h>=18;
@@ -643,7 +751,9 @@
         const a=Math.abs(dm), diff=!dm?'Same time':(dm<0?'−':'+')+(Math.floor(a/60)?Math.floor(a/60)+'h':'')+(a%60?(Math.floor(a/60)?' ':'')+(a%60)+'m':'');
         const day=dd===1?'Tomorrow':dd===-1?'Yesterday':'';
         return '<div class="zn'+(asClocks&&night?' night':'')+'">'+dial+'<span class="zl">'+esc(z.label||cityOf(z.tz))+'</span><span class="zt">'+hm(zp,true)+'</span><span class="zd">'+diff+(day?' · '+day:'')+'</span></div>';
-      }).join('');
+      });
+      if(mounted){ $('zones').innerHTML=''; ITEM_IDS.forEach(id=>{ if(id[0]==='z'&&BOX[id]) BOX[id].firstChild.innerHTML=zh[+id[1]]||''; }); }
+      else $('zones').innerHTML=zh.join('');
       if(asClocks) setZoneHands(now,false);
     }
     // Day progress
@@ -712,16 +822,21 @@
      zones move into the panel, under the date. */
   let lastLayout='';
   function applyLayout(){
-    const c=$('clock'), side=S.face==='analog'&&c.clientWidth>=600&&c.clientWidth>=c.clientHeight*1.15;
+    if(mounted) return;
+    const c=$('clock'), side=S.face==='analog'&&S.side!=='none'&&c.clientWidth>=600&&c.clientWidth>=c.clientHeight*1.15;
     const lay=S.face==='digital'?'lay-dig':side?'lay-side side-'+S.side:'lay-stack';
-    const zp=S.face==='digital'?S.zonePos:'bottom';
+    const zp=side?'bottom':S.zonePos;
     const key=lay+'|'+zp; if(key===lastLayout) return; lastLayout=key;
     $('core').className='core '+lay;
     $('mid').className='mid zp-'+zp;
-    const z=$('zones');
-    z.classList.toggle('side',S.face==='digital'&&(zp==='left'||zp==='right'));
+    const z=$('zones'), pr=$('prog'), mid=$('mid');
+    z.classList.toggle('side',!side&&(zp==='left'||zp==='right'));
     if(side){ if(z.parentElement!==$('info')) $('info').appendChild(z); }
-    else if(z.parentElement!==$('mid')) $('mid').appendChild(z);
+    else if(z.parentElement!==mid) mid.appendChild(z);
+    // As originally: with the cities below (or none), the progress line comes
+    // last, under the cities. Otherwise it stays under the date.
+    if(!side&&zp==='bottom'){ if(mid.lastElementChild!==pr) mid.appendChild(pr); }
+    else if(pr.previousElementSibling!==$('date')) $('date').after(pr);
   }
   const shownEl=el=>!el.hidden&&getComputedStyle(el).display!=='none';
   const outerH=el=>{ const m=getComputedStyle(el); return el.offsetHeight+parseFloat(m.marginTop)+parseFloat(m.marginBottom); };
@@ -765,6 +880,13 @@
     return {W:Math.max(0,W),H:Math.max(0,H),row:ms.flexDirection.startsWith('row')};
   }
   function fit(){
+    // Editing, and the embed just changed shape (wide <-> tall) to one with
+    // no layout yet: start that shape's layout from the automatic one.
+    if(editing&&!S.lay[shapeNow()]){ makeLayout(); toast('Now editing the '+shapeNow()+' layout'); }
+    ensureMount(); if(mounted){ placeItems(); return; }
+    fitAuto();
+  }
+  function fitAuto(){
     const {W,H,row}=freeSpace(); if(W<10||H<10) return;
     const z=S.zoom/100, f=$('face');
     if(S.face==='analog'){
@@ -781,6 +903,363 @@
       f.style.width=row?Math.ceil(b.w*fs/100+8)+'px':'';
     }
   }
+  /* ==========================================================================
+     8b. YOUR OWN LAYOUT — drag, resize and hide items, like Canva.
+     A layout is saved per shape (wide / tall embeds) as boxes in % of the
+     widget. Until one exists for the current shape, the automatic layout is
+     used. Editing starts from exactly what the automatic layout shows.
+     ========================================================================== */
+  let mounted=false, editing=false;
+  const BOX={}, CONTENT={time:'face',greet:'greet',date:'date',prog:'prog'};
+  function shapeNow(){ const a=$('app'); return a.clientWidth>=a.clientHeight?'wide':'tall'; }
+  function wantCustom(){ return editing||(S.lay.mode==='custom'&&!!S.lay[shapeNow()]); }
+  function itemOn(id){
+    if(id==='time') return true;
+    if(id==='greet') return S.greet;
+    if(id==='date') return S.date!=='none'||S.week;
+    if(id==='prog') return S.prog!=='off';
+    return !!S.zones[+id[1]];
+  }
+  function itemName(id){ return id[0]==='z'&&S.zones[+id[1]]?(S.zones[+id[1]].label||cityOf(S.zones[+id[1]].tz)):ITEM_NAMES[id]; }
+  function buildBoxes(){
+    if(BOX.time) return;
+    ITEM_IDS.forEach(id=>{
+      const b=document.createElement('div'); b.className='it'; b.dataset.id=id;
+      b.innerHTML='<div class="itc"></div><button class="it-x" type="button" tabindex="-1">×</button><span class="it-rs" aria-hidden="true"></span>';
+      $('canvas').appendChild(b); BOX[id]=b;
+    });
+  }
+  function mountCustom(){
+    mounted=true; buildBoxes(); $('app').classList.add('custom');
+    for(const id in CONTENT) BOX[id].firstChild.appendChild($(CONTENT[id]));
+    const f=$('face'); f.style.width=f.style.height='';
+    $('dig').style.setProperty('--fs','100px'); $('ana').style.setProperty('--d','200px');
+    $('zones').innerHTML='';
+    lastMinKey=''; tickOnce(true);
+  }
+  function mountAuto(){
+    mounted=false; $('app').classList.remove('custom');
+    $('core').prepend($('face')); $('info').prepend($('greet'),$('date'),$('prog')); $('prog').style.width='';
+    ITEM_IDS.forEach(id=>{ if(id[0]==='z'&&BOX[id]) BOX[id].firstChild.innerHTML=''; });
+    lastLayout=''; lastMinKey=''; tickOnce(true);
+  }
+  function ensureMount(){ const w=wantCustom(); if(w&&!mounted) mountCustom(); else if(!w&&mounted) mountAuto(); }
+  /* Union rect of an element and its parts (the digital tail can stick out). */
+  function rectOf(el){
+    const r=el.getBoundingClientRect(); let l=r.left,t=r.top,rt=r.right,b=r.bottom;
+    el.querySelectorAll('.hm,.tail').forEach(c=>{ if(c.hidden) return; const q=c.getBoundingClientRect(); if(!q.width) return; l=Math.min(l,q.left); t=Math.min(t,q.top); rt=Math.max(rt,q.right); b=Math.max(b,q.bottom); });
+    return {left:l,top:t,width:rt-l,height:b-t};
+  }
+  /* A layout made from what the automatic layout shows right now. */
+  function snapshot(){
+    const A=$('app').getBoundingClientRect(), items={};
+    const put=(id,r)=>{ if(!r||r.width<4||r.height<4) return;
+      const w=Math.min(100,r.width/A.width*100), h=Math.min(100,r.height/A.height*100);
+      items[id]={x:clampN((r.left-A.left)/A.width*100,0,100-w),y:clampN((r.top-A.top)/A.height*100,0,100-h),w,h}; };
+    const vis=el=>!el.hidden&&getComputedStyle(el).display!=='none';
+    put('time',S.face==='digital'?rectOf($('dig')):$('ana').getBoundingClientRect());
+    ['greet','date','prog'].forEach(id=>{ if(vis($(id))) put(id,$(id).getBoundingClientRect()); });
+    $('zones').querySelectorAll('.zn').forEach((z,i)=>{ if(vis($('zones'))) put('z'+i,z.getBoundingClientRect()); });
+    // If the automatic layout was showing the cities as text (no room for
+    // dials), keep them as text here too, so nothing jumps when editing starts.
+    const zd=[...$('zones').querySelectorAll('.zdial')];
+    return zd.length&&zd.every(d=>!vis(d))?{items,zd:false}:{items};
+  }
+  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function curLayout(){ return S.lay[shapeNow()]; }
+  /* Make a layout for the current shape from what the automatic layout shows. */
+  function makeLayout(){
+    const shape=shapeNow(), was=editing;
+    editing=false; S.lay.mode='auto'; ensureMount(); fitAuto();
+    S.lay[shape]=snapshot(); S.lay.mode='custom'; editing=was; save();
+  }
+  function boxOf(L,id){ if(!L.items[id]) L.items[id]={...DEF_BOX[id]}; return L.items[id]; }
+  /* Place every box and scale its content to fit (keeping its proportions). */
+  function placeItems(){
+    const L=curLayout(); if(!L) return;
+    const A=$('app').getBoundingClientRect(); if(!A.width||!A.height) return;
+    ITEM_IDS.forEach(id=>{
+      const el=BOX[id], on=itemOn(id); if(!el) return;
+      const b=on?boxOf(L,id):null;
+      el.hidden=!on||!!(b&&b.hid);
+      if(el.hidden) return;
+      el.style.left=b.x+'%'; el.style.top=b.y+'%'; el.style.width=b.w+'%'; el.style.height=b.h+'%';
+      el.setAttribute('aria-label',itemName(id));
+      el.classList.toggle('nodial',id[0]==='z'&&L.zd===false);
+      const c=el.firstChild; c.style.transform='none';
+      if(id==='prog'){ // a bar: stretch to the box width, scale by height
+        const pr=$('prog'); pr.style.width='300px';
+        const k=b.h/100*A.height/pr.getBoundingClientRect().height;
+        pr.style.width=Math.max(40,b.w/100*A.width/k).toFixed(1)+'px';
+      }
+      const cr=c.getBoundingClientRect();
+      const r=id==='time'?(S.face==='digital'?rectOf($('dig')):$('ana').getBoundingClientRect()):cr;
+      if(!r.width||!r.height) return;
+      const s=Math.min(b.w/100*A.width/r.width,b.h/100*A.height/r.height);
+      const dx=(cr.left+cr.width/2)-(r.left+r.width/2), dy=(cr.top+cr.height/2)-(r.top+r.height/2);
+      c.style.transform='translate(-50%,-50%) scale('+s.toFixed(4)+') translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)';
+    });
+    // Smaller items sit on top, so one dropped onto a bigger one can still be grabbed.
+    ITEM_IDS.filter(id=>BOX[id]&&!BOX[id].hidden).sort((a,b)=>(L.items[b].w*L.items[b].h)-(L.items[a].w*L.items[a].h))
+      .forEach((id,i)=>{ BOX[id].style.zIndex=1+i; });
+    if(editing) drawEditBar();
+  }
+
+  function enterEdit(){
+    closePanels();
+    if(!S.lay[shapeNow()]) makeLayout();
+    S.lay.mode='custom'; editing=true; save();
+    $('app').classList.add('editing'); $('app').classList.toggle('grid-on',!!S.lay.grid);
+    $('edGrid').classList.toggle('on',!!S.lay.grid); $('edGrid').setAttribute('aria-pressed',!!S.lay.grid);
+    UNDO=[]; $('edUndo').disabled=true; fit(); setSel([]);
+    ITEM_IDS.forEach(id=>{ if(BOX[id]) BOX[id].tabIndex=0; });
+    toast('Click to select · Shift-click for more · hold Alt to turn snapping off');
+    const first=ITEM_IDS.map(id=>BOX[id]).find(b=>b&&!b.hidden); if(first) first.focus({preventScroll:true});
+  }
+  function exitEdit(){
+    drag=null; editing=false; $('app').classList.remove('editing','grid-on'); clearGuides(); setSel([]);
+    barMoved=false; const bar=$('edBar'); bar.classList.remove('moved'); bar.style.left=bar.style.top=bar.style.bottom=bar.style.right='';
+    ITEM_IDS.forEach(id=>{ if(BOX[id]){ BOX[id].removeAttribute('tabindex'); BOX[id].classList.remove('sel'); } });
+    save(); fit(); $('gearBtn').focus({preventScroll:true});
+  }
+  function drawEditBar(){
+    const shape=shapeNow();
+    $('edTitle').textContent=(shape==='wide'?'Wide':'Tall')+' layout';
+    $('edTitle').title=(shape==='wide'?'This embed is wider than tall — phones and narrow embeds keep their own (tall) layout.':'This embed is taller than wide — wider embeds keep their own (wide) layout.')+' Drag to move · drag the corner to resize · × hides.';
+    const L=curLayout(), hid=ITEM_IDS.filter(id=>itemOn(id)&&L&&L.items[id]&&L.items[id].hid);
+    const html=hid.map(id=>'<button type="button" data-show="'+id+'">+ '+esc(itemName(id))+'</button>').join('');
+    if($('edHidden').innerHTML!==html) $('edHidden').innerHTML=html;
+    // Keep the bar off your items: try the top / bottom centre and the four
+    // corners, and use the spot that covers the least.
+    if(!drag&&!barMoved){
+      const A=$('app').getBoundingClientRect(), bar=$('edBar'), bw=bar.offsetWidth, bh=bar.offsetHeight, m=10;
+      const spots=[['',A.left+(A.width-bw)/2,A.top+m],['at-bottom',A.left+(A.width-bw)/2,A.bottom-m-bh],
+        ['at-left',A.left+m,A.top+m],['at-right',A.right-m-bw,A.top+m],['at-bottom at-left',A.left+m,A.bottom-m-bh],['at-bottom at-right',A.right-m-bw,A.bottom-m-bh]];
+      const cover=(x,y)=>ITEM_IDS.reduce((n,id)=>{ const el=BOX[id]; if(!el||el.hidden) return n; const r=el.getBoundingClientRect();
+        return n+Math.max(0,Math.min(r.right,x+bw+6)-Math.max(r.left,x-6))*Math.max(0,Math.min(r.bottom,y+bh+6)-Math.max(r.top,y-6)); },0);
+      let best=spots[0], bc=Infinity; spots.forEach(sp=>{ const c=cover(sp[1],sp[2]); if(c<bc-1){ bc=c; best=sp; } });
+      bar.classList.remove('at-bottom','at-left','at-right'); if(best[0]) bar.classList.add(...best[0].split(' '));
+    }
+  }
+  $('edHidden').addEventListener('click',e=>{ const b=e.target.closest('[data-show]'); if(!b) return; remember(); const L=curLayout(); delete boxOf(L,b.dataset.show).hid; save(); fit(); setSel([b.dataset.show]); BOX[b.dataset.show].focus({preventScroll:true}); });
+  $('edDone').onclick=exitEdit;
+  $('edReset').onclick=()=>{
+    const shape=shapeNow(), old=S.lay[shape];
+    delete S.lay[shape]; makeLayout(); setSel([]); fit();
+    toast('Back to the automatic layout','Undo',()=>{ S.lay[shape]=old; save(); fit(); });
+  };
+  $('edGrid').onclick=()=>{ S.lay.grid=!S.lay.grid; save(); $('app').classList.toggle('grid-on',S.lay.grid); $('edGrid').classList.toggle('on',S.lay.grid); $('edGrid').setAttribute('aria-pressed',S.lay.grid); };
+
+  /* ---- The bar can be dragged out of the way by its grip ---- */
+  let barMoved=false, barDrag=null;
+  $('edGrip').addEventListener('pointerdown',e=>{
+    e.preventDefault(); const bar=$('edBar'), A=$('app').getBoundingClientRect(), r=bar.getBoundingClientRect();
+    barDrag={dx:e.clientX-r.left,dy:e.clientY-r.top,A}; try{ $('edGrip').setPointerCapture(e.pointerId); }catch(err){}
+  });
+  $('edGrip').addEventListener('pointermove',e=>{
+    if(!barDrag) return; const bar=$('edBar'), {A}=barDrag;
+    const x=clampN(e.clientX-A.left-barDrag.dx,0,A.width-bar.offsetWidth), y=clampN(e.clientY-A.top-barDrag.dy,0,A.height-bar.offsetHeight);
+    barMoved=true; bar.classList.remove('at-bottom','at-left','at-right'); bar.classList.add('moved');
+    bar.style.left=x+'px'; bar.style.top=y+'px'; bar.style.bottom='auto'; bar.style.right='auto';
+  });
+  const endBar=()=>{ barDrag=null; };
+  $('edGrip').addEventListener('pointerup',endBar); $('edGrip').addEventListener('pointercancel',endBar);
+
+  /* ---- Undo: every editing step can be undone (button or Ctrl+Z) ---- */
+  let UNDO=[];
+  function remember(){ const L=curLayout(); if(!L) return; UNDO.push({shape:shapeNow(),items:JSON.stringify(L.items)}); if(UNDO.length>80) UNDO.shift(); $('edUndo').disabled=false; }
+  function undo(){
+    const u=UNDO.pop(); $('edUndo').disabled=!UNDO.length; if(!u) return;
+    if(S.lay[u.shape]) S.lay[u.shape].items=JSON.parse(u.items);
+    save(); fit(); setSel([...SEL]);
+  }
+  $('edUndo').onclick=undo;
+
+  /* ---- Selection: click selects, Shift / Ctrl-click picks several ---- */
+  let SEL=new Set();
+  function setSel(ids){
+    SEL=new Set(ids.filter(id=>BOX[id]&&!BOX[id].hidden));
+    ITEM_IDS.forEach(o=>BOX[o]&&BOX[o].classList.toggle('sel',SEL.has(o)));
+    const n=SEL.size, to=n>1?'to each other':'to the widget';
+    $('edAlign').hidden=!n; $('edDist').hidden=n<3;
+    $('edAlign').querySelectorAll('[data-al]').forEach(b=>{ b.title=b.dataset.t+' — '+to; b.setAttribute('aria-label',b.title); });
+    $('edBar').classList.toggle('has-sel',n>0);
+    if(editing) drawEditBar();
+  }
+  function selBoxes(){ const L=curLayout(); return L?[...SEL].filter(id=>BOX[id]&&!BOX[id].hidden).map(id=>[id,boxOf(L,id)]):[]; }
+  function boundsOf(list){
+    const x=Math.min(...list.map(([,b])=>b.x)), y=Math.min(...list.map(([,b])=>b.y));
+    return {x,y,w:Math.max(...list.map(([,b])=>b.x+b.w))-x,h:Math.max(...list.map(([,b])=>b.y+b.h))-y};
+  }
+
+  /* ---- Align & distribute (like PowerPoint): one item aligns to the
+     widget (inside a small margin), several align to each other. ---- */
+  const MARGIN=3;
+  function align(kind){
+    const list=selBoxes(); if(!list.length) return; remember();
+    const ref=list.length>1?boundsOf(list):{x:MARGIN,y:MARGIN,w:100-2*MARGIN,h:100-2*MARGIN};
+    list.forEach(([,b])=>{
+      if(kind==='left') b.x=ref.x; else if(kind==='center') b.x=ref.x+(ref.w-b.w)/2; else if(kind==='right') b.x=ref.x+ref.w-b.w;
+      else if(kind==='top') b.y=ref.y; else if(kind==='middle') b.y=ref.y+(ref.h-b.h)/2; else if(kind==='bottom') b.y=ref.y+ref.h-b.h;
+      b.x=clampN(b.x,0,100-b.w); b.y=clampN(b.y,0,100-b.h);
+    });
+    save(); fit();
+    clearGuides();
+    const line={left:['v',ref.x],center:['v',ref.x+ref.w/2],right:['v',ref.x+ref.w],top:['h',ref.y],middle:['h',ref.y+ref.h/2],bottom:['h',ref.y+ref.h]}[kind];
+    guide(line[0],line[1]); clearTimeout(align.t); align.t=setTimeout(clearGuides,700);
+  }
+  function distribute(axis){
+    const list=selBoxes(); if(list.length<3) return; remember();
+    const P=axis==='h'?'x':'y', D=axis==='h'?'w':'h';
+    list.sort((a,b)=>(a[1][P]+a[1][D]/2)-(b[1][P]+b[1][D]/2));
+    const first=list[0][1], last=list[list.length-1][1];
+    const gap=((last[P]+last[D])-first[P]-list.reduce((n,[,b])=>n+b[D],0))/(list.length-1);
+    let pos=first[P]; list.forEach(([,b])=>{ b[P]=pos; pos+=b[D]+gap; });
+    save(); fit();
+  }
+  $('edAlign').addEventListener('click',e=>{ const b=e.target.closest('[data-al]'); if(b) align(b.dataset.al); });
+  $('edDist').addEventListener('click',e=>{ const b=e.target.closest('[data-dist]'); if(b) distribute(b.dataset.dist); });
+
+  /* ---- Snapping (hold Alt to turn it off) ----
+     Edges and centres snap to the widget's centre and margins, to other
+     items, to the grid when it is on, and to equal gaps between two
+     neighbours. Resizing snaps the corner to edges and to other items'
+     width / height. Pink lines and gap markers show what snapped. */
+  const SNAP_PX=6;
+  function clearGuides(){ $('app').querySelectorAll('.guide,.gapm').forEach(g=>g.remove()); ITEM_IDS.forEach(o=>BOX[o]&&BOX[o].classList.remove('match')); }
+  function guide(kind,pct){ const g=document.createElement('div'); g.className='guide '+kind; g.style[kind==='v'?'left':'top']=pct+'%'; $('app').appendChild(g); }
+  function gapMark(axis,from,to,at){
+    const g=document.createElement('div'); g.className='gapm '+axis;
+    if(axis==='h'){ g.style.left=from+'%'; g.style.width=(to-from)+'%'; g.style.top=at+'%'; }
+    else{ g.style.top=from+'%'; g.style.height=(to-from)+'%'; g.style.left=at+'%'; }
+    $('app').appendChild(g);
+  }
+  function others(exclude){ const L=curLayout(); return ITEM_IDS.filter(o=>!exclude.has(o)&&BOX[o]&&!BOX[o].hidden&&L.items[o]).map(o=>[o,L.items[o]]); }
+  function lines(list){
+    const xs=[MARGIN,50,100-MARGIN], ys=[MARGIN,50,100-MARGIN];
+    list.forEach(([,q])=>{ xs.push(q.x,q.x+q.w/2,q.x+q.w); ys.push(q.y,q.y+q.h/2,q.y+q.h); });
+    if(S.lay.grid) for(let g=0;g<=100;g+=5){ xs.push(g); ys.push(g); }
+    return {xs,ys};
+  }
+  function nearest(edges,cands,t){ let m=null; edges.forEach(e=>cands.forEach(c=>{ const d=c-e; if(Math.abs(d)<=t&&(!m||Math.abs(d)<Math.abs(m.d))) m={d,c}; })); return m; }
+  /* Equal gaps: between the closest item before and after (that overlap on
+     the other axis), the spot where both gaps match. */
+  function equalGap(b,list,axis){
+    const P=axis==='h'?'x':'y', D=axis==='h'?'w':'h', Q=axis==='h'?'y':'x', E=axis==='h'?'h':'w';
+    let lo=null, hi=null; const mid=b[P]+b[D]/2;
+    list.forEach(([,q])=>{ if(!(q[Q]<b[Q]+b[E]&&b[Q]<q[Q]+q[E])) return;
+      if(q[P]+q[D]<=mid&&(!lo||q[P]+q[D]>lo[P]+lo[D])) lo=q;
+      if(q[P]>=mid&&(!hi||q[P]<hi[P])) hi=q; });
+    if(!lo||!hi) return null;
+    const a=lo[P]+lo[D], z=hi[P], target=(a+z-b[D])/2;
+    if(target<a||target+b[D]>z) return null;
+    return {d:target-b[P],a,z,target};
+  }
+  function snapMove(b,A,exclude){
+    const list=others(exclude), {xs,ys}=lines(list), tx=SNAP_PX/A.width*100, ty=SNAP_PX/A.height*100;
+    const res={dx:0,dy:0,draw:[]};
+    const mx=nearest([b.x,b.x+b.w/2,b.x+b.w],xs,tx), ex=equalGap(b,list,'h');
+    if(ex&&Math.abs(ex.d)<=tx&&(!mx||Math.abs(ex.d)<Math.abs(mx.d))){ res.dx=ex.d; const cy=b.y+b.h/2; res.draw.push(()=>{ gapMark('h',ex.a,ex.target,cy); gapMark('h',ex.target+b.w,ex.z,cy); }); }
+    else if(mx){ res.dx=mx.d; res.draw.push(()=>guide('v',mx.c)); }
+    const my=nearest([b.y,b.y+b.h/2,b.y+b.h],ys,ty), ey=equalGap(b,list,'v');
+    if(ey&&Math.abs(ey.d)<=ty&&(!my||Math.abs(ey.d)<Math.abs(my.d))){ res.dy=ey.d; const cx=b.x+b.w/2; res.draw.push(()=>{ gapMark('v',ey.a,ey.target,cx); gapMark('v',ey.target+b.h,ey.z,cx); }); }
+    else if(my){ res.dy=my.d; res.draw.push(()=>guide('h',my.c)); }
+    return res;
+  }
+  function snapSize(id,b,A,ratio){
+    const list=others(new Set([id])), {xs,ys}=lines(list), tx=SNAP_PX/A.width*100, ty=SNAP_PX/A.height*100;
+    const wOfH=h=>h*A.height/(A.width*ratio); let best=null;
+    const offer=(w,draw)=>{ const d=Math.abs(w-b.w); if(w>4&&(!best||d<best.d)) best={w,d,draw}; };
+    xs.forEach(c=>{ if(Math.abs(c-(b.x+b.w))<=tx) offer(c-b.x,()=>guide('v',c)); });
+    ys.forEach(c=>{ if(Math.abs(c-(b.y+b.h))<=ty) offer(wOfH(c-b.y),()=>guide('h',c)); });
+    list.forEach(([o,q])=>{
+      if(Math.abs(q.w-b.w)<=tx) offer(q.w,()=>BOX[o].classList.add('match'));
+      if(Math.abs(q.h-b.h)<=ty) offer(wOfH(q.h),()=>BOX[o].classList.add('match'));
+    });
+    clearGuides();
+    if(best){ b.w=best.w; b.h=best.w*A.width*ratio/A.height; best.draw(); }
+  }
+
+  /* ---- Dragging ---- */
+  let drag=null;
+  $('canvas').addEventListener('pointerdown',e=>{
+    if(!editing) return;
+    const el=e.target.closest('.it');
+    if(!el){ setSel([]); return; }
+    const id=el.dataset.id, L=curLayout();
+    if(e.target.closest('.it-x')){ remember(); boxOf(L,id).hid=true; SEL.delete(id); save(); fit(); setSel([...SEL]); toast(itemName(id)+' hidden — add it back from the bar'); return; }
+    const sizing=!!e.target.closest('.it-rs');
+    if((e.shiftKey||e.ctrlKey||e.metaKey)&&!sizing){
+      const s=new Set(SEL); if(s.has(id)) s.delete(id); else s.add(id); setSel([...s]);
+      if(!SEL.has(id)){ e.preventDefault(); return; }
+    }else if(!SEL.has(id)||sizing) setSel([id]);
+    e.preventDefault(); el.focus({preventScroll:true});
+    const A=$('app').getBoundingClientRect(), b=boxOf(L,id), starts={};
+    (sizing?[id]:[...SEL]).forEach(o=>{ starts[o]={...boxOf(L,o)}; });
+    drag={id,el,mode:sizing?'size':'move',sx:e.clientX,sy:e.clientY,starts,A,ratio:(b.h*A.height)/(b.w*A.width)||1,moved:false};
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  $('canvas').addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const {A,starts}=drag, L=curLayout(); if(!L) return;
+    const px=e.clientX-drag.sx, py=e.clientY-drag.sy;
+    if(!drag.moved){ if(Math.hypot(px,py)<3) return; drag.moved=true; remember(); }
+    const dx=px/A.width*100, dy=py/A.height*100;
+    if(drag.mode==='move'){
+      const ids=Object.keys(starts), list=ids.map(o=>[o,{...starts[o],x:starts[o].x+dx,y:starts[o].y+dy}]);
+      const B=boundsOf(list); let sx=0, sy=0, draw=[];
+      clearGuides();
+      if(!e.altKey){ const r=snapMove(B,A,new Set(ids)); sx=r.dx; sy=r.dy; draw=r.draw; }
+      // keep the whole group inside the widget
+      const fx=clampN(B.x+sx,0,100-B.w)-B.x, fy=clampN(B.y+sy,0,100-B.h)-B.y;
+      if(Math.abs(fx-sx)<.01&&Math.abs(fy-sy)<.01) draw.forEach(f=>f());
+      ids.forEach(o=>{ const b=boxOf(L,o); b.x=starts[o].x+dx+fx; b.y=starts[o].y+dy+fy; });
+    }else{
+      const st=starts[drag.id], b=boxOf(L,drag.id);
+      // Resize from the corner, keeping the item's proportions.
+      let w=clampN(st.w+Math.max(dx,dy*A.height/A.width/drag.ratio),4,100-st.x), h=w*A.width*drag.ratio/A.height;
+      if(st.y+h>100){ h=100-st.y; w=h*A.height/(A.width*drag.ratio); }
+      b.w=w; b.h=h;
+      if(!e.altKey) snapSize(drag.id,b,A,drag.ratio); else clearGuides();
+      if(b.x+b.w>100.01||b.y+b.h>100.01){ b.w=w; b.h=h; clearGuides(); }
+    }
+    placeItems();
+  });
+  const endDrag=()=>{ if(!drag) return; const moved=drag.moved; drag=null; clearGuides(); if(moved){ save(); drawEditBar(); } };
+  $('canvas').addEventListener('pointerup',endDrag);
+  $('canvas').addEventListener('pointercancel',endDrag);
+
+  /* ---- Keyboard: arrows move the selection (Shift = 5%, Alt = fine 0.2%),
+     + / − resize, Delete hides, Ctrl+A selects all, Ctrl+Z undoes. ---- */
+  let lastKeyStep=0;
+  $('canvas').addEventListener('keydown',e=>{
+    if(!editing) return;
+    const el=e.target.closest('.it'); if(!el) return;
+    const id=el.dataset.id, L=curLayout();
+    if(!SEL.has(id)&&!(e.ctrlKey||e.metaKey)) setSel([id]);
+    const st=e.altKey?.2:e.shiftKey?5:1;
+    const mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
+    if(mv){
+      if(Date.now()-lastKeyStep>700) remember(); lastKeyStep=Date.now();
+      const list=selBoxes(), B=boundsOf(list), fx=clampN(B.x+mv[0],0,100-B.w)-B.x, fy=clampN(B.y+mv[1],0,100-B.h)-B.y;
+      list.forEach(([,b])=>{ b.x+=fx; b.y+=fy; });
+    }
+    else if(e.key==='+'||e.key==='='||e.key==='-'||e.key==='_'){
+      remember(); const b=boxOf(L,id);
+      const k=(e.key==='+'||e.key==='=')?1.08:1/1.08, cx=b.x+b.w/2, cy=b.y+b.h/2;
+      const w=clampN(b.w*k,4,100), h=clampN(b.h*k,3,100);
+      b.w=w; b.h=h; b.x=clampN(cx-w/2,0,100-w); b.y=clampN(cy-h/2,0,100-h);
+    }
+    else if(e.key==='Delete'||e.key==='Backspace'){ remember(); selBoxes().forEach(([,b])=>{ b.hid=true; }); toast('Hidden — add it back from the bar'); SEL.clear(); }
+    else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){ setSel(ITEM_IDS.filter(o=>BOX[o]&&!BOX[o].hidden)); }
+    else return;
+    e.preventDefault(); e.stopPropagation(); save(); fit(); setSel([...SEL]);
+  });
+  document.addEventListener('keydown',e=>{
+    if(editing&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!document.querySelector('.panel.open')){ e.preventDefault(); undo(); }
+  });
+
+  new ResizeObserver(()=>fit()).observe($('app'));
   new ResizeObserver(()=>fit()).observe($('clock'));
   if(document.fonts){ if(document.fonts.ready) document.fonts.ready.then(fit); document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',fit); }
 
@@ -800,7 +1279,7 @@
 
   function render(swap){
     const app=$('app'), face=$('face');
-    app.className='app face-'+S.face+' f-'+S.font+' dial-'+S.dial+(S.bg==='glow'?' bg-glow':'');
+    app.className='app face-'+S.face+' f-'+S.font+' dial-'+S.dial+(S.bg==='glow'?' bg-glow':'')+(mounted?' custom':'')+(editing?' editing':'')+(editing&&S.lay.grid?' grid-on':'');
     document.documentElement.classList.toggle('clear',S.bg==='clear');
     lastLayout=''; applyLayout();
     const r=document.documentElement.style;
@@ -822,8 +1301,8 @@
   }
 
   function switchFace(){ S.face=S.face==='digital'?'analog':'digital'; save(); render(true); if($('pSet').classList.contains('open')) prepSettings(); }
-  $('face').addEventListener('click',()=>{ if(S.tap) switchFace(); });
-  $('face').addEventListener('keydown',e=>{ if(S.tap&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); switchFace(); } });
+  $('face').addEventListener('click',()=>{ if(S.tap&&!editing) switchFace(); });
+  $('face').addEventListener('keydown',e=>{ if(S.tap&&!editing&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); switchFace(); } });
 
   let returnFocus=null;
   function openPanel(id){
@@ -840,7 +1319,7 @@
   }
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
   $('gearBtn').onclick=()=>openPanel('pSet');
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePanels(); });
+  document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(document.querySelector('.panel.open')) closePanels(); else if(editing&&SEL.size) setSel([]); else if(editing) exitEdit(); });
 
   function tg(id,onPick){
     const el=$(id);
@@ -863,8 +1342,10 @@
   const setWeek  =tg('sWeek',  v=>set('week',bool(v)));
   const setGreet =tg('sGreet', v=>set('greet',bool(v)));
   const setProg  =tg('sProg',  v=>set('prog',v));
-  const setZStyle=tg('sZStyle',v=>set('zoneStyle',v));
+  const setZStyle=tg('sZStyle',v=>{ ['wide','tall'].forEach(k=>{ if(S.lay[k]) delete S.lay[k].zd; }); set('zoneStyle',v); });
   const setSide  =tg('sSide',  v=>set('side',v));
+  const setLay   =tg('sLay',   v=>{ if(editing) exitEdit(); if(v==='custom'&&!S.lay[shapeNow()]){ enterEdit(); return; } S.lay.mode=v; save(); render(); prepSettings(); });
+  $('edBtn').onclick=()=>enterEdit();
   const setZPos  =tg('sZPos',  v=>set('zonePos',v));
   const setTheme =tg('sTheme', v=>set('theme',v));
   const setBg    =tg('sBg',    v=>set('bg',v));
@@ -879,6 +1360,20 @@
   }));
   $('sTz').addEventListener('change',e=>{ const v=e.target.value; if(v===''||validTz(v)){ S.tz=v; save(); render(); } });
 
+  /* Your own layouts keep a box per city slot (z0–z2). When a city is
+     removed, the cities after it move up a slot — so their boxes move with
+     them, and Undo puts everything back. */
+  function removeZoneBoxes(i){
+    const saved={};
+    ['wide','tall'].forEach(k=>{ const L=S.lay[k]; if(!L) return; const it=L.items; saved[k]=it['z'+i];
+      for(let j=i;j<2;j++){ if(it['z'+(j+1)]) it['z'+j]=it['z'+(j+1)]; else delete it['z'+j]; } delete it.z2; });
+    return saved;
+  }
+  function restoreZoneBoxes(i,saved){
+    ['wide','tall'].forEach(k=>{ const L=S.lay[k]; if(!L) return; const it=L.items;
+      for(let j=2;j>i;j--){ if(it['z'+(j-1)]) it['z'+j]=it['z'+(j-1)]; else delete it['z'+j]; }
+      if(saved[k]) it['z'+i]=saved[k]; else delete it['z'+i]; });
+  }
   function drawZoneList(){
     const opts=tzOptionsHTML();
     $('zList').innerHTML=S.zones.map((z,i)=>'<div class="zrow"><select class="in" data-zi="'+i+'" aria-label="Time zone '+(i+1)+'">'+opts+'</select><input class="in" data-zl="'+i+'" maxlength="24" placeholder="'+esc(cityOf(z.tz))+'" value="'+esc(z.label)+'" aria-label="Label for time zone '+(i+1)+'" autocomplete="off"><button class="ib" data-zdel="'+i+'" title="Remove" aria-label="Remove time zone '+(i+1)+'"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>').join('');
@@ -899,9 +1394,9 @@
   });
   $('zList').addEventListener('click',e=>{
     const b=e.target.closest('[data-zdel]'); if(!b) return;
-    const i=+b.dataset.zdel, [z]=S.zones.splice(i,1); save(); drawZoneList(); render();
+    const i=+b.dataset.zdel, [z]=S.zones.splice(i,1), boxes=removeZoneBoxes(i); save(); drawZoneList(); render();
     const next=$('zList').querySelector('[data-zdel]'); (next||$('zAdd')).focus({preventScroll:true});
-    toast('Removed '+(z.label||cityOf(z.tz)),'Undo',()=>{ S.zones.splice(i,0,z); S.zones=S.zones.slice(0,3); save(); drawZoneList(); render(); });
+    toast('Removed '+(z.label||cityOf(z.tz)),'Undo',()=>{ if(S.zones.length>=3) return; S.zones.splice(i,0,z); restoreZoneBoxes(i,boxes); save(); drawZoneList(); render(); });
   });
   $('zAdd').onclick=()=>{
     if(S.zones.length>=3) return;
@@ -933,7 +1428,7 @@
     const serif=S.font==='serif';
     $('sWeight').querySelectorAll('button').forEach(b=>b.disabled=serif); $('wHint').hidden=!serif;
     $('sBlink').querySelectorAll('button').forEach(b=>b.disabled=_rm.matches&&b.dataset.v==='1');
-    $('nameRow').hidden=!S.greet; setSide(S.side); $('clearHint').hidden=S.bg!=='clear';
+    $('nameRow').hidden=!S.greet; setLay(S.lay.mode); $('zoomHint').hidden=!mounted; $('sZoom').disabled=mounted; setSide(S.side); $('sideHint').hidden=S.side==='none'; $('clearHint').hidden=S.bg!=='clear';
     if(document.activeElement!==$('sName')) $('sName').value=S.name;
     $('progRow').hidden=S.prog!=='custom'; $('progLbl').hidden=S.prog==='off';
     $('sStart').value=S.pStart; $('sEnd').value=S.pEnd;
@@ -944,7 +1439,7 @@
     ensureOption(tzSel,S.tz); tzSel.value=S.tz;
     if(!$('zList').contains(document.activeElement)) drawZoneList();
     setZStyle(S.zoneStyle); $('zStyleRow').hidden=!S.zones.length; $('zStyleHint').hidden=S.zoneStyle!=='clocks';
-    setZPos(S.zonePos); $('zPosHint').hidden=S.zonePos!=='left'&&S.zonePos!=='right';
+    setZPos(S.zonePos); $('zPosRow').hidden=S.face==='analog'&&S.side!=='none'; $('zPosHint').hidden=S.zonePos!=='left'&&S.zonePos!=='right';
     drawAccents();
     $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%';
   }
