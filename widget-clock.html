@@ -76,7 +76,15 @@
 
     /* ===== Clock layout ===== */
     .clock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: clamp(10px, 6cqmin, 36px) clamp(12px, 6cqmin, 40px); gap: clamp(2px, 1.8cqmin, 12px); }
+      padding: clamp(10px, 6cqmin, 36px) clamp(12px, 6cqmin, 40px); --g: clamp(2px, 1.8cqmin, 12px); gap: var(--g); }
+    /* .mid holds the clock (.core = face + date) and the other time zones,
+       which can sit below, above, left or right of it. */
+    .mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--g); width: 100%; min-width: 0; min-height: 0; flex-shrink: 0; }
+    .mid.zp-top { flex-direction: column-reverse; }
+    .mid.zp-left { flex-direction: row-reverse; gap: clamp(16px, 7cqmin, 56px); }
+    .mid.zp-right { flex-direction: row; gap: clamp(16px, 7cqmin, 56px); }
+    .core { display: flex; flex-direction: column; align-items: center; gap: var(--g); width: 100%; min-width: 0; }
+    .mid.zp-left .core, .mid.zp-right .core { width: auto; }
     .face { flex: 0 0 auto; min-height: 0; width: 100%; display: grid; place-items: center; position: relative; border-radius: 12px; outline: none; overflow: hidden; }
     .face.tap { cursor: pointer; }
     .face:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
@@ -127,7 +135,34 @@
     .greet, .date { flex-shrink: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
     .greet { font-size: calc(clamp(11px, 4.4cqmin, 19px) * var(--z)); color: var(--sub); font-weight: 400; letter-spacing: -.005em; }
     .date { font-size: calc(clamp(11px, 4.8cqmin, 21px) * var(--z)); color: var(--sub); font-weight: 400; letter-spacing: -.005em; margin-top: clamp(2px, 1.6cqmin, 10px); }
-    .face-analog .date { margin-top: clamp(2px, 2.4cqmin, 14px); }
+    /* Three layouts for the clock and its text (set by applyLayout()):
+       lay-dig   digital: greeting + date above the time, progress below.
+       lay-side  analog, wide embeds: the dial beside a panel holding the
+                 greeting, date, progress and the other time zones.
+       lay-stack analog, narrow embeds: greeting + date under the dial. */
+    /* The original arrangement (both faces, the automatic default):
+       greeting above the clock, the date under it; the cities and the
+       progress line follow below (applyLayout moves the progress line last). */
+    .core.lay-dig .info, .core.lay-stack .info { display: contents; }
+    .core.lay-dig .greet, .core.lay-stack .greet { order: 1; }
+    .core.lay-dig .face, .core.lay-stack .face { order: 2; }
+    .core.lay-dig .date, .core.lay-stack .date { order: 3; }
+    .core.lay-dig .prog, .core.lay-stack .prog { order: 4; }
+    .core.lay-stack .date { margin-top: clamp(2px, 2.4cqmin, 14px); }
+    .core.lay-side { flex-direction: row; align-items: center; gap: clamp(20px, 7cqmin, 64px); width: auto; }
+    .core.lay-side.side-left { flex-direction: row-reverse; }
+    .core.lay-side .info { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: clamp(3px, 1.2cqmin, 8px); min-width: 0; max-width: 44cqw; }
+    .core.lay-side.side-left .info { align-items: flex-end; }
+    .core.lay-side .info > * { text-align: inherit; }
+    .core.lay-side.side-left .info { text-align: right; }
+    .core.lay-side .greet { font-size: calc(clamp(11px, 3.8cqmin, 18px) * var(--z)); }
+    .core.lay-side .date { margin: 0; color: var(--text); font-size: calc(clamp(15px, 6.2cqmin, 32px) * var(--z)); letter-spacing: -.015em; }
+    .core.lay-side .prog { width: calc(230px * var(--z)); max-width: 100%; margin-top: clamp(4px, 1.6cqmin, 12px); }
+    .core.lay-side .zones { justify-content: flex-start; margin-top: clamp(8px, 3cqmin, 22px); gap: 8px clamp(14px, 4.4cqmin, 30px); }
+    .core.lay-side.side-left .zones { justify-content: flex-end; }
+    .core.lay-side .zdial { width: calc(clamp(38px, min(11cqmin, 13cqh), 74px) * var(--z)); height: calc(clamp(38px, min(11cqmin, 13cqh), 74px) * var(--z)); }
+    @container app (max-height: 400px) { .core.lay-side .zdial { display: block; } }
+    @container app (max-height: 300px) { .core.lay-side .zdial { display: none; } }
     .date b { font-weight: 500; color: var(--text); }
     .date .wk { color: var(--faint); }
     .zones { flex-shrink: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px clamp(14px, 6cqmin, 34px); max-width: 100%; margin-top: clamp(0px, 1cqmin, 6px); }
@@ -136,6 +171,38 @@
     .zn .zt { font-size: calc(clamp(13px, 4.6cqmin, 20px) * var(--z)); color: var(--text); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
     .zn .zt small { font-size: .62em; color: var(--sub); margin-left: 2px; text-transform: uppercase; letter-spacing: .06em; font-weight: 500; }
     .zn .zd { font-size: calc(clamp(9.5px, 2.8cqmin, 11.5px) * var(--z)); color: var(--faint); white-space: nowrap; }
+    /* Small clocks for the other time zones: filled dial by day, outline at night. */
+    .zones.as-clocks { gap: 8px clamp(18px, 7cqmin, 40px); margin-top: clamp(2px, 1.6cqmin, 10px); }
+    .zdial { width: calc(clamp(46px, 15cqmin, 92px) * var(--z)); height: calc(clamp(46px, 15cqmin, 92px) * var(--z)); margin-bottom: clamp(3px, 1cqmin, 7px); overflow: visible; display: block; }
+    .zdial .zf { fill: var(--card2); stroke: var(--line2); stroke-width: 1; }
+    [data-theme="light"] .zdial .zf { fill: var(--card3); stroke: rgba(55,53,47,.12); }
+    .zn.night .zdial .zf { fill: none; stroke: var(--line2); stroke-width: 1.6; }
+    .zdial .zk { fill: var(--faint); }
+    .zdial .zh, .zdial .zm { stroke: var(--text); stroke-linecap: round; }
+    .zdial .zh { stroke-width: 3.6; }
+    .zdial .zm { stroke-width: 2.4; }
+    .zdial .zs { stroke: var(--acc); stroke-width: 1.2; stroke-linecap: round; }
+    .zdial .zc { fill: var(--text); }
+    .zdial .zs ~ .zc { fill: var(--acc); }
+    /* Not enough height for dials: the cities show as text instead. */
+    @container app (max-height: 400px) { .zdial { display: none; } .zones.as-clocks { gap: 4px clamp(14px, 6cqmin, 34px); margin-top: clamp(0px, 1cqmin, 6px); } }
+    /* Beside the clock: the cities stack in a column. Dials size from the
+       height there, so they fit in shorter embeds than below / above. */
+    .zones.side { flex-direction: column; flex-wrap: nowrap; margin: 0; gap: clamp(8px, 3.4cqh, 22px) 0; }
+    .zones.side.as-clocks { margin: 0; gap: clamp(8px, 3.4cqh, 22px) 0; }
+    .zones.side .zdial { width: calc(clamp(36px, min(15cqmin, 11cqh), 84px) * var(--z)); height: calc(clamp(36px, min(15cqmin, 11cqh), 84px) * var(--z)); }
+    @container app (max-height: 400px) { .zones.side .zdial { display: block; } }
+    @container app (max-height: 330px) { .zones.side .zdial { display: none; } }
+    /* Too narrow (under ~540px) to sit beside the clock: the cities go below it in a row. */
+    @container app (max-width: 540px) {
+      .mid.zp-left, .mid.zp-right { flex-direction: column; gap: var(--g); }
+      .mid.zp-left .core, .mid.zp-right .core { width: 100%; }
+      .zones.side { flex-direction: row; flex-wrap: wrap; gap: 4px clamp(14px, 6cqmin, 34px); margin-top: clamp(0px, 1cqmin, 6px); }
+      .zones.side .zdial { width: calc(clamp(46px, 15cqmin, 92px) * var(--z)); height: calc(clamp(46px, 15cqmin, 92px) * var(--z)); }
+    }
+    @container app (max-width: 540px) and (max-height: 400px) { .zones.side .zdial { display: none; } }
+    .zones.tight .zdial { display: none !important; }
+    .zones.gone { display: none !important; }
     .prog { flex-shrink: 0; width: min(100%, calc(340px * var(--z))); display: flex; flex-direction: column; gap: 5px; margin-top: clamp(2px, 1.4cqmin, 8px); }
     .bar { height: 3px; border-radius: 3px; background: var(--line2); overflow: hidden; }
     .bar i { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 3px; transition: width .6s ease; }
@@ -144,8 +211,68 @@
     .pt b { color: var(--sub); font-weight: 500; }
     [hidden] { display: none !important; }
 
+    /* ===== Your own layout (canvas) =====
+       Each item sits in a box placed in % of the widget; its content is drawn
+       at a fixed natural size and scaled to fill the box (see placeItems). */
+    .canvas { position: absolute; inset: 0; z-index: 2; display: none; }
+    .app.custom .canvas { display: block; }
+    .app.custom .clock { display: none; }
+    .it { position: absolute; border-radius: 6px; }
+    .itc { position: absolute; left: 50%; top: 50%; transform-origin: center; white-space: nowrap; }
+    .app.custom .it .face { width: auto !important; height: auto !important; overflow: visible; border-radius: 0; display: grid; }
+    .app.custom .it .greet, .app.custom .it .date { display: block; font-size: 24px; margin: 0 !important; max-width: none; overflow: visible; }
+    .app.custom .it .prog { display: flex; width: 300px; margin: 0; }
+    .app.custom .it .pt { font-size: 12px; }
+    .app.custom .it .zn .zdial { display: block !important; width: 70px; height: 70px; }
+    .app.custom .it.nodial .zn .zdial { display: none !important; }
+    .app.custom .it .zn .zl { font-size: 12px; }
+    .app.custom .it .zn .zt { font-size: 20px; }
+    .app.custom .it .zn .zd { font-size: 11.5px; }
+    .it-x, .it-rs { display: none; }
+    .app.editing .it { outline: 1px dashed color-mix(in srgb, var(--acc) 65%, transparent); cursor: move; touch-action: none; user-select: none; }
+    .app.editing .it:hover, .app.editing .it.sel { outline-style: solid; background: color-mix(in srgb, var(--acc) 6%, transparent); }
+    .app.editing .it:focus-visible { outline: 2px solid var(--acc); }
+    .app.editing .it .face { cursor: move; }
+    .app.editing .it-x { display: grid; place-items: center; position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: none; background: var(--card3); color: var(--text); font-size: 13px; line-height: 1; cursor: pointer; z-index: 2; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+    .app.editing .it-rs { display: block; position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; border-radius: 3px; background: var(--acc); cursor: nwse-resize; touch-action: none; z-index: 2; }
+    .guide { position: absolute; background: #ff4fa3; z-index: 4; pointer-events: none; }
+    .guide.v { top: 0; bottom: 0; width: 1px; }
+    .guide.h { left: 0; right: 0; height: 1px; }
+    .ed-bar { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 40; display: none; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; background: var(--card3); border-radius: 12px; padding: 6px 8px; box-shadow: var(--shadow); width: max-content; max-width: calc(100% - 20px); font-size: 12px; }
+    .app.editing .ed-bar { display: flex; }
+    .app.editing .gear { display: none; }
+    .ed-bar.at-bottom { top: auto; bottom: 10px; }
+    .ed-bar.at-left { left: 10px; transform: none; }
+    .ed-bar.at-right { left: auto; right: 10px; transform: none; }
+    .ed-bar.has-sel .t { display: none; }
+    .ed-bar .grip { width: 14px; height: 28px; display: grid; place-items: center; cursor: grab; color: var(--faint); touch-action: none; margin-right: -2px; }
+    .ed-bar .grip svg { width: 14px; height: 14px; fill: currentColor; }
+    .ed-bar.moved { transform: none; }
+    .ed-grp { display: inline-flex; gap: 2px; padding-left: 6px; border-left: 1px solid var(--line2); }
+    .ed-bar button.ic { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; background: none; color: var(--sub); }
+    .ed-bar button.ic:hover:not(:disabled) { background: var(--card2); color: var(--text); }
+    .ed-bar button.ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ed-bar button.ic.on { background: var(--acc); color: #1b1b1b; }
+    .ed-bar button:disabled { opacity: .35; cursor: default; }
+    .gapm { position: absolute; z-index: 4; pointer-events: none; }
+    .gapm.h { height: 9px; transform: translateY(-4.5px); background: linear-gradient(#ff4fa3, #ff4fa3) center / 100% 1px no-repeat; border-left: 1px solid #ff4fa3; border-right: 1px solid #ff4fa3; }
+    .gapm.v { width: 9px; transform: translateX(-4.5px); background: linear-gradient(#ff4fa3, #ff4fa3) center / 1px 100% no-repeat; border-top: 1px solid #ff4fa3; border-bottom: 1px solid #ff4fa3; }
+    .app.editing .it.match { outline: 1px solid #ff4fa3; }
+    .app.editing.grid-on .canvas { background-image: linear-gradient(to right, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px); background-size: 5% 5%; }
+    .ed-bar .t { font-weight: 600; color: var(--sub); padding: 0 4px; white-space: nowrap; }
+    .ed-bar button { border: none; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; background: var(--card2); color: var(--text); white-space: nowrap; }
+    .ed-bar button.pri { background: var(--acc); color: #1b1b1b; }
+    @media (pointer: coarse) {
+      .app.editing .it-x { width: 26px; height: 26px; top: -13px; right: -13px; font-size: 16px; }
+      .app.editing .it-rs { width: 22px; height: 22px; right: -11px; bottom: -11px; border-radius: 6px; }
+      .ed-bar button { padding: 9px 12px; font-size: 13px; }
+      .ed-bar button.ic { width: 36px; height: 36px; }
+    }
+
     /* Extras step aside in small embeds so the time always has room. */
     @container app (max-height: 270px) { .zones { display: none; } }
+    @container app (max-height: 270px) and (min-width: 541px) { .zones.side { display: flex; } }
+    @container app (max-height: 190px) { .zones.side { display: none; } }
     @container app (max-width: 250px) { .zones { display: none; } }
     @container app (max-height: 215px) { .greet { display: none; } }
     @container app (max-height: 150px) { .date, .prog { display: none; } }
@@ -189,6 +316,18 @@
     .hint b { color: var(--sub); font-weight: 600; }
     #pSet.is-analog .only-dig, #pSet.is-digital .only-ana { display: none; }
 
+    .tip { position: absolute; z-index: 90; max-width: min(260px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; }
+    .tip.show { opacity: 1; transform: none; }
+    .coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .coach button { border: none; background: var(--acc); color: #1b1b1b; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+    .help section { display: flex; flex-direction: column; gap: 6px; }
+    .help h3 { font-size: 13px; font-weight: 700; }
+    .help ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .help b { color: var(--text); font-weight: 600; }
+    .help .keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .help .keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line); vertical-align: top; }
+    .help .keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
     .toast { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
     .toast button { border: none; background: none; color: var(--acc); font-weight: 700; font-size: 12px; cursor: pointer; }
@@ -211,8 +350,9 @@
     <button class="ib gear" id="gearBtn" title="Settings" aria-label="Clock settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
 
     <main class="clock" id="clock">
-      <div class="greet" id="greet" hidden></div>
-      <div class="face" id="face">
+      <div class="mid zp-bottom" id="mid">
+      <div class="core lay-dig" id="core">
+      <div class="face" id="face" data-tip="face">
         <div class="dig" id="dig" aria-hidden="true">
           <span class="hm"><span id="hh">00</span><span class="co" id="co">:</span><span id="mm">00</span></span>
           <span class="tail" id="tail" hidden><span class="ap" id="ap"></span><span class="ss" id="ss"></span></span>
@@ -227,14 +367,44 @@
           <circle class="pin" r="1.1"/>
         </svg>
       </div>
-      <div class="date" id="date"></div>
+      <div class="info" id="info">
+        <div class="greet" id="greet" data-tip="greet" hidden></div>
+        <div class="date" id="date" data-tip="date"></div>
+        <div class="prog" id="prog" data-tip="prog" hidden><div class="bar"><i id="pFill"></i></div><div class="pt"><span id="pL"></span><span id="pR"></span></div></div>
+      </div>
+      </div>
       <div class="zones" id="zones" hidden></div>
-      <div class="prog" id="prog" hidden><div class="bar"><i id="pFill"></i></div><div class="pt"><span id="pL"></span><span id="pR"></span></div></div>
+      </div>
     </main>
+
+    <!-- Your own layout: boxes are created by buildBoxes() -->
+    <div class="canvas" id="canvas"></div>
+    <div class="ed-bar" id="edBar" role="toolbar" aria-label="Edit layout">
+      <span class="grip" id="edGrip" title="Drag to move this bar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg></span>
+      <span class="t" id="edTitle" title="Drag to move · drag the corner to resize · × hides">Wide layout</span>
+      <span class="ed-grp" id="edAlign" hidden>
+        <button class="ic" data-al="left" data-t="Align left"><svg viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="7" y="6" width="12" height="4" rx="1"/><rect x="7" y="14" width="7" height="4" rx="1"/></svg></button>
+        <button class="ic" data-al="center" data-t="Align centre"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><rect x="5" y="6" width="14" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/></svg></button>
+        <button class="ic" data-al="right" data-t="Align right"><svg viewBox="0 0 24 24"><path d="M20 3v18"/><rect x="5" y="6" width="12" height="4" rx="1"/><rect x="10" y="14" width="7" height="4" rx="1"/></svg></button>
+        <button class="ic" data-al="top" data-t="Align top"><svg viewBox="0 0 24 24"><path d="M3 4h18"/><rect x="6" y="7" width="4" height="12" rx="1"/><rect x="14" y="7" width="4" height="7" rx="1"/></svg></button>
+        <button class="ic" data-al="middle" data-t="Align middle"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="8" width="4" height="8" rx="1"/></svg></button>
+        <button class="ic" data-al="bottom" data-t="Align bottom"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><rect x="6" y="5" width="4" height="12" rx="1"/><rect x="14" y="10" width="4" height="7" rx="1"/></svg></button>
+      </span>
+      <span class="ed-grp" id="edDist" hidden>
+        <button class="ic" data-dist="h" title="Space evenly across" aria-label="Space evenly across"><svg viewBox="0 0 24 24"><path d="M3 4v16M21 4v16"/><rect x="9" y="7" width="6" height="10" rx="1"/></svg></button>
+        <button class="ic" data-dist="v" title="Space evenly down" aria-label="Space evenly down"><svg viewBox="0 0 24 24"><path d="M4 3h16M4 21h16"/><rect x="7" y="9" width="10" height="6" rx="1"/></svg></button>
+      </span>
+      <span id="edHidden" style="display:contents"></span>
+      <button class="ic" id="edUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+      <button class="ic" id="edGrid" title="Grid — items also snap to it" aria-label="Grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
+      <button class="ic" id="edHelp" title="Shortcuts and help" aria-label="Shortcuts and help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
+      <button id="edReset" title="Go back to the automatic layout for this shape">Reset</button>
+      <button id="edDone" class="pri">Done</button>
+    </div>
 
     <!-- ===== Settings ===== -->
     <div class="panel" id="pSet" role="dialog" aria-label="Clock settings">
-      <div class="p-hd"><span>Settings</span><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-hd"><span>Settings</span><button class="ib" id="helpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="p-body">
         <div><label class="lbl">Clock face</label><div class="tg" id="sFace"><button data-v="digital">Digital</button><button data-v="analog">Analog</button></div></div>
 
@@ -252,6 +422,8 @@
             <div><label class="lbl">Second hand</label><div class="tg" id="sSec"><button data-v="off">Off</button><button data-v="tick">Tick</button><button data-v="sweep">Sweep</button></div></div>
             <div><label class="lbl">Dial</label><div class="tg" id="sDial"><button data-v="plain">Plain</button><button data-v="ring">Ring</button><button data-v="disc">Disc</button></div></div>
           </div>
+          <div class="only-ana"><label class="lbl">Date, greeting &amp; time zones</label><div class="tg" id="sSide"><button data-v="none">Around the dial</button><button data-v="left">Panel on the left</button><button data-v="right">Panel on the right</button></div>
+            <div class="hint" id="sideHint" hidden style="margin-top:6px">The panel needs an embed about 600px wide and wider than it is tall — phones and squarish embeds show them around the dial.</div></div>
         </div>
 
         <div class="box">
@@ -274,6 +446,12 @@
           <div class="box-t">More time zones</div>
           <div id="zList" style="display:flex;flex-direction:column;gap:8px"></div>
           <button class="btn" id="zAdd">+ Add a time zone</button>
+          <div id="zStyleRow" style="display:flex;flex-direction:column;gap:12px">
+            <div><label class="lbl">Show as</label><div class="tg" id="sZStyle"><button data-v="text">Text</button><button data-v="clocks">Small clocks</button></div>
+              <div class="hint" id="zStyleHint" hidden style="margin-top:6px">Each city gets its own small clock — filled by day, outlined at night. Shorter embeds show the cities as text.</div></div>
+            <div id="zPosRow"><label class="lbl">Position</label><div class="tg" id="sZPos"><button data-v="top">Top</button><button data-v="bottom">Bottom</button><button data-v="left">Left</button><button data-v="right">Right</button></div>
+              <div class="hint" id="zPosHint" hidden style="margin-top:6px">Left / right need an embed wider than about 540px — narrower embeds put the cities below the clock.</div></div>
+          </div>
           <div class="hint">Up to 3 — family abroad, a friend, an exam board. The label is optional.</div>
         </div>
 
@@ -296,12 +474,64 @@
           <div class="hint" id="clearHint" hidden>Transparent lets your Notion page show behind the clock. Set <b>Theme</b> to match Notion — Dark or Light (or Auto if Notion follows your device).</div>
           <div><label class="lbl">Ambient colour</label><div class="tg" id="sAmb"><button data-v="0">Off</button><button data-v="1">Follows the time of day</button></div></div>
           <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div><div class="hint" id="accHint" hidden style="margin-top:6px">Ambient colour is choosing the accent — dawn pinks, noon blue, sunset orange, night violet.</div></div>
-          <div><label class="lbl" for="sZoom">Size</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div></div>
+          <div><label class="lbl" for="sZoom">Size</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div><div class="hint" id="zoomHint" hidden style="margin-top:6px">You're using your own layout — resize things in ✎ Edit layout instead.</div></div>
           <div><label class="lbl">Tap the clock to switch face</label><div class="tg" id="sTap"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+        </div>
+
+        <div class="box">
+          <div class="box-t">Layout</div>
+          <div class="tg" id="sLay"><button data-v="auto">Automatic</button><button data-v="custom">My own</button></div>
+          <button class="btn" id="edBtn">✎ Edit layout</button>
+          <div class="hint">Drag anything where you like and resize it from the corner — pink lines help you line things up. Wide and tall embeds keep separate layouts, so a phone uses its own.</div>
         </div>
 
         <div class="hint">In very small embeds the extras step aside so the time always fits — make the embed taller to see time zones and the greeting.</div>
         <div><button class="link" id="sReset">Reset all settings</button></div>
+      </div>
+    </div>
+
+    <div class="tip" id="tip" role="tooltip"></div>
+    <div class="coach" id="coach" role="status"><span id="coachMsg"></span><button id="coachOk">Got it</button></div>
+
+    <!-- ===== How it works ===== -->
+    <div class="panel" id="pHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="p-hd"><span>How it works</span><button class="ib" id="helpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body help">
+        <p class="hint">Point at anything on the clock (or long-press it on a phone) to see what it means.</p>
+        <section><h3>The clock</h3><ul>
+          <li><b>Tap the clock</b> to switch between digital and analog (you can turn this off in Settings).</li>
+          <li>The <b>greeting</b> changes through the day — morning, afternoon, evening, night — and can use your name.</li>
+          <li>The <b>date</b> can show the week number; point at it for the day of the year.</li>
+          <li>The <b>progress line</b> fills as the day (or your own hours, e.g. 9:00–17:00) goes by and shows what's left.</li>
+          <li><b>Ambient colour</b> makes the accent follow the time of day: dawn pink, morning gold, noon blue, sunset orange, night violet.</li>
+        </ul></section>
+        <section><h3>Other time zones</h3><ul>
+          <li>Each city shows its time, the difference from you, and “Tomorrow” or “Yesterday” when its date is different.</li>
+          <li>As <b>small clocks</b>: a <b>filled</b> dial means it's <b>daytime</b> there (6 am – 6 pm); an <b>outlined</b> dial means it's <b>night</b>.</li>
+          <li>Put the cities above, below, left or right of the clock. In small embeds they step aside so the time always fits.</li>
+        </ul></section>
+        <section><h3>Look</h3><ul>
+          <li><b>Transparent</b> lets your Notion page show through — set the Theme to match Notion (Dark or Light).</li>
+          <li>Each copy of the widget keeps its own settings; add <b>?instance=name</b> to the link to keep copies separate.</li>
+        </ul></section>
+        <section id="hEdit"><h3>Your own layout</h3><ul>
+          <li>Settings → Layout → <b>✎ Edit layout</b>. Drag anything to move it; drag the orange corner to resize; <b>×</b> hides an item (bring it back from the bar).</li>
+          <li><b>Pink lines</b> show when an item lines up with the centre, the margins or another item; <b>pink gap markers</b> show equal spacing; resizing snaps to other items' width or height.</li>
+          <li>Select several to <b>align</b> them (left, centre, right, top, middle, bottom) or <b>space them evenly</b>. With one item selected, it aligns to the widget.</li>
+          <li>Wide and tall embeds keep separate layouts, so a phone keeps its own. <b>Reset</b> goes back to the automatic layout.</li>
+        </ul>
+        <table class="keys">
+          <tr><td>Click</td><td>Select</td></tr>
+          <tr><td>Shift / Ctrl + click</td><td>Select several</td></tr>
+          <tr><td>Alt + drag</td><td>Move without snapping</td></tr>
+          <tr><td>Arrow keys</td><td>Nudge 1% (Shift 5%, Alt 0.2%)</td></tr>
+          <tr><td>+ / −</td><td>Bigger / smaller</td></tr>
+          <tr><td>Delete</td><td>Hide</td></tr>
+          <tr><td>Ctrl + A</td><td>Select everything</td></tr>
+          <tr><td>Ctrl + Z</td><td>Undo</td></tr>
+          <tr><td>Esc</td><td>Clear selection, then finish</td></tr>
+        </table></section>
+        <div><button class="link" id="helpReset">Show the one-time tips again</button></div>
       </div>
     </div>
 
@@ -320,6 +550,12 @@
     round:"'Quicksand', 'Nunito', ui-rounded, sans-serif"
   };
   const WEIGHTS={thin:200,light:300,regular:400,bold:600};
+  /* Items you can arrange in your own layout, and where each starts if it
+     has no saved box yet (in % of the widget). */
+  const ITEM_IDS=['time','greet','date','prog','z0','z1','z2'];
+  const ITEM_NAMES={time:'Clock',greet:'Greeting',date:'Date',prog:'Progress'};
+  const DEF_BOX={time:{x:15,y:18,w:70,h:44},greet:{x:25,y:5,w:50,h:8},date:{x:25,y:64,w:50,h:8},prog:{x:25,y:74,w:50,h:7},
+    z0:{x:6,y:82,w:26,h:16},z1:{x:37,y:82,w:26,h:16},z2:{x:68,y:82,w:26,h:16}};
   /* Ambient colour through the day: [hour, colour]. */
   const AMBIENT=[[0,'#7c83db'],[4.5,'#8f7fd6'],[6,'#e58fb0'],[7.5,'#ffa477'],[10,'#f2c35b'],[13,'#5fb8f0'],[16,'#64c7b0'],[18,'#ff8a5c'],[19.5,'#e0679a'],[21,'#9a7be0'],[24,'#7c83db']];
   /* Used only if the browser can't list time zones itself. */
@@ -333,9 +569,10 @@
   const DEF={face:'digital',font:'modern',weight:'thin',layout:'inline',secs:false,blink:false,
     marks:'dots',sec:'sweep',dial:'plain',
     date:'full',hours:'auto',week:false,tz:'',
-    greet:false,name:'',zones:[],
+    greet:false,name:'',side:'none',zones:[],zoneStyle:'text',zonePos:'bottom',
     prog:'off',pStart:'09:00',pEnd:'17:00',pLabel:'',
-    theme:'dark',bg:'plain',ambient:false,accent:'#ff7a59',zoom:100,tap:true};
+    theme:'dark',bg:'plain',ambient:false,accent:'#ff7a59',zoom:100,tap:true,
+    lay:{mode:'auto',wide:null,tall:null}};
   let S=JSON.parse(JSON.stringify(DEF)), storageOK=true;
 
   const $=id=>document.getElementById(id);
@@ -361,13 +598,27 @@
     pick('layout',['inline','stack']); pick('marks',['none','dots','lines','quarter','numbers']);
     pick('sec',['off','tick','sweep']); pick('dial',['plain','ring','disc']);
     pick('date',['full','short','numeric','day','none']); pick('hours',['auto','12','24']);
-    pick('prog',['off','day','custom']); pick('theme',['auto','dark','light']); pick('bg',['plain','glow','clear']);
+    pick('prog',['off','day','custom']); pick('zoneStyle',['text','clocks']); pick('side',['none','right','left']); pick('zonePos',['bottom','top','left','right']); pick('theme',['auto','dark','light']); pick('bg',['plain','glow','clear']);
     ['secs','blink','week','greet','ambient','tap'].forEach(k=>{ if(typeof s[k]==='boolean') o[k]=s[k]; });
     if(s.tz===''||validTz(s.tz)) o.tz=s.tz||'';
     o.name=clip(s.name,30); o.pLabel=clip(s.pLabel,24);
     if(isTime(s.pStart)) o.pStart=s.pStart; if(isTime(s.pEnd)) o.pEnd=s.pEnd;
     if(isHex(s.accent)) o.accent=s.accent.toLowerCase();
     const z=+s.zoom; if(z>=70&&z<=140) o.zoom=Math.round(z/5)*5;
+    if(s.lay&&typeof s.lay==='object'){
+      if(s.lay.mode==='custom') o.lay.mode='custom';
+      if(s.lay.grid===true) o.lay.grid=true;
+      ['wide','tall'].forEach(shape=>{
+        const src=s.lay[shape]; if(!src||typeof src.items!=='object'||!src.items) return;
+        const items={};
+        ITEM_IDS.forEach(id=>{ const b=src.items[id];
+          if(!b||![b.x,b.y,b.w,b.h].every(n=>typeof n==='number'&&isFinite(n))) return;
+          const w=Math.max(3,Math.min(100,b.w)), h=Math.max(3,Math.min(100,b.h));
+          items[id]={x:Math.max(0,Math.min(100-w,b.x)),y:Math.max(0,Math.min(100-h,b.y)),w,h};
+          if(b.hid===true) items[id].hid=true; });
+        if(Object.keys(items).length){ o.lay[shape]={items}; if(src.zd===false) o.lay[shape].zd=false; }
+      });
+    }
     o.zones=(Array.isArray(s.zones)?s.zones:[]).filter(x=>x&&validTz(x.tz)).slice(0,3).map(x=>({tz:x.tz,label:clip(x.label,24)}));
     return o;
   }
@@ -494,10 +745,29 @@
     $('hS').setAttribute('transform','rotate('+(s*6).toFixed(3)+')');
   }
 
+  /* Small clocks for the other time zones (hands set by setZoneHands). */
+  let ZDOTS=null;
+  function zoneDial(){
+    if(!ZDOTS){ ZDOTS=''; for(let i=0;i<12;i++){ const a=i/12*2*Math.PI, q=i%3===0; ZDOTS+='<circle class="zk" cx="'+(Math.sin(a)*39).toFixed(2)+'" cy="'+(-Math.cos(a)*39).toFixed(2)+'" r="'+(q?2.2:1.3)+'"/>'; } }
+    return '<svg class="zdial" viewBox="-50 -50 100 100" aria-hidden="true"><circle class="zf" r="47"/>'+ZDOTS
+      +'<line class="zh" x1="0" y1="5" x2="0" y2="-24"/><line class="zm" x1="0" y1="6" x2="0" y2="-35"/>'
+      +(S.sec==='off'?'':'<line class="zs" x1="0" y1="9" x2="0" y2="-38"/>')+'<circle class="zc" r="2.6"/></svg>';
+  }
+  function setZoneHands(now,smooth){
+    const dials=(mounted?$('canvas'):$('zones')).querySelectorAll('.zdial');
+    dials.forEach((d,i)=>{
+      if(ZOFF[i]==null) return;
+      const p=wall(ZOFF[i],now), s=p.s+(smooth?p.ms/1000:0), m=p.mi+s/60, h=(p.h%12)+m/60;
+      d.querySelector('.zh').setAttribute('transform','rotate('+(h*30).toFixed(2)+')');
+      d.querySelector('.zm').setAttribute('transform','rotate('+(m*6).toFixed(2)+')');
+      const sh=d.querySelector('.zs'); if(sh) sh.setAttribute('transform','rotate('+(s*6).toFixed(2)+')');
+    });
+  }
+
   /* ==========================================================================
      6. DRAWING
      ========================================================================== */
-  let mainOff=0, lastMinKey='', lastShape='';
+  let mainOff=0, lastMinKey='', lastShape='', ZOFF=[];
   function sweeping(){ return S.face==='analog'&&S.sec==='sweep'&&!_rm.matches&&!document.hidden; }
 
   function drawDigital(p){
@@ -526,15 +796,23 @@
     $('date').innerHTML=esc(dateTxt)+(dateTxt&&wk?' <span class="wk">· '+wk+'</span>':wk?'<span class="wk">'+wk+'</span>':'');
     // Other time zones
     $('zones').hidden=!S.zones.length;
+    const asClocks=S.zoneStyle==='clocks';
+    $('zones').classList.toggle('as-clocks',asClocks);
+    ZOFF=[];
     if(S.zones.length){
       const mainDay=Date.UTC(p.y,p.mo-1,p.d);
-      $('zones').innerHTML=S.zones.map(z=>{
+      const zh=S.zones.map((z,zi)=>{
         const off=offsetOf(z.tz,now), zp=wall(off,now), dm=off-mainOff;
+        ZOFF.push(off);
+        const dial=asClocks?zoneDial():'', night=zp.h<6||zp.h>=18;
         const dd=Math.round((Date.UTC(zp.y,zp.mo-1,zp.d)-mainDay)/864e5);
         const a=Math.abs(dm), diff=!dm?'Same time':(dm<0?'−':'+')+(Math.floor(a/60)?Math.floor(a/60)+'h':'')+(a%60?(Math.floor(a/60)?' ':'')+(a%60)+'m':'');
         const day=dd===1?'Tomorrow':dd===-1?'Yesterday':'';
-        return '<div class="zn"><span class="zl">'+esc(z.label||cityOf(z.tz))+'</span><span class="zt">'+hm(zp,true)+'</span><span class="zd">'+diff+(day?' · '+day:'')+'</span></div>';
-      }).join('');
+        return '<div class="zn'+(asClocks&&night?' night':'')+'" data-tip="zone" data-zi="'+zi+'">'+dial+'<span class="zl">'+esc(z.label||cityOf(z.tz))+'</span><span class="zt">'+hm(zp,true)+'</span><span class="zd">'+diff+(day?' · '+day:'')+'</span></div>';
+      });
+      if(mounted){ $('zones').innerHTML=''; ITEM_IDS.forEach(id=>{ if(id[0]==='z'&&BOX[id]) BOX[id].firstChild.innerHTML=zh[+id[1]]||''; }); }
+      else $('zones').innerHTML=zh.join('');
+      if(asClocks) setZoneHands(now,false);
     }
     // Day progress
     $('prog').hidden=S.prog==='off';
@@ -572,6 +850,7 @@
     else if(!sweeping()) setHands(p,false);
     const mk=p.y+'-'+p.mo+'-'+p.d+' '+p.h+':'+p.mi+'|'+mainOff;
     if(force||mk!==lastMinKey){ lastMinKey=mk; drawMinute(now,p); fit(); }
+    else if(S.zoneStyle==='clocks'&&S.zones.length&&!sweeping()) setZoneHands(now,false);
   }
 
   /* ==========================================================================
@@ -580,7 +859,7 @@
      ========================================================================== */
   let tickT=null, raf=null;
   function schedule(){ clearTimeout(tickT); tickT=setTimeout(()=>{ tickOnce(false); schedule(); },1000-(Date.now()%1000)+5); }
-  function frame(){ raf=null; if(!sweeping()) return; const now=Date.now(); setHands(wall(mainOff,now),true); raf=requestAnimationFrame(frame); }
+  function frame(){ raf=null; if(!sweeping()) return; const now=Date.now(); setHands(wall(mainOff,now),true); if(S.zoneStyle==='clocks'&&ZOFF.length) setZoneHands(now,true); raf=requestAnimationFrame(frame); }
   function startSweep(){ if(sweeping()&&!raf) raf=requestAnimationFrame(frame); if(!sweeping()&&raf){ cancelAnimationFrame(raf); raf=null; } }
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ tickOnce(true); schedule(); } startSweep(); });
   _rm.addEventListener('change',()=>{ render(); });
@@ -596,31 +875,449 @@
   /* The space left for the clock = the clock area minus the extras that are
      showing (greeting, date, zones, progress). The face is then sized to its
      content, so the time and its extras sit together as one centred group. */
+  /* Pick the layout for the current face and embed width (see the CSS for
+     lay-dig / lay-side / lay-stack). In the analog side panel the other time
+     zones move into the panel, under the date. */
+  let lastLayout='';
+  function applyLayout(){
+    if(mounted) return;
+    const c=$('clock'), side=S.face==='analog'&&S.side!=='none'&&c.clientWidth>=600&&c.clientWidth>=c.clientHeight*1.15;
+    const lay=S.face==='digital'?'lay-dig':side?'lay-side side-'+S.side:'lay-stack';
+    const zp=side?'bottom':S.zonePos;
+    const key=lay+'|'+zp; if(key===lastLayout) return; lastLayout=key;
+    $('core').className='core '+lay;
+    $('mid').className='mid zp-'+zp;
+    const z=$('zones'), pr=$('prog'), mid=$('mid');
+    z.classList.toggle('side',!side&&(zp==='left'||zp==='right'));
+    if(side){ if(z.parentElement!==$('info')) $('info').appendChild(z); }
+    else if(z.parentElement!==mid) mid.appendChild(z);
+    // As originally: with the cities below (or none), the progress line comes
+    // last, under the cities. Otherwise it stays under the date.
+    if(!side&&zp==='bottom'){ if(mid.lastElementChild!==pr) mid.appendChild(pr); }
+    else if(pr.previousElementSibling!==$('date')) $('date').after(pr);
+  }
+  const shownEl=el=>!el.hidden&&getComputedStyle(el).display!=='none';
+  const outerH=el=>{ const m=getComputedStyle(el); return el.offsetHeight+parseFloat(m.marginTop)+parseFloat(m.marginBottom); };
+  const outerW=el=>{ const m=getComputedStyle(el); return el.offsetWidth+parseFloat(m.marginLeft)+parseFloat(m.marginRight); };
   function freeSpace(){
-    const c=$('clock'), cs=getComputedStyle(c);
-    const W=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    applyLayout();
+    const c=$('clock'), cs=getComputedStyle(c), mid=$('mid'), ms=getComputedStyle(mid);
+    let W=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
     let H=c.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-    const gap=parseFloat(cs.rowGap)||0; let shown=0;
-    [...c.children].forEach(el=>{ if(el.id==='face') return; if(getComputedStyle(el).display==='none') return;
-      const m=getComputedStyle(el); H-=el.offsetHeight+parseFloat(m.marginTop)+parseFloat(m.marginBottom); shown++; });
-    H-=gap*shown;
-    return {W:Math.max(0,W),H:Math.max(0,H)};
+    const zs=$('zones'); zs.classList.remove('tight','gone');
+    // Analog side panel: the dial gets the width the panel leaves. If the
+    // panel is taller than the embed, its cities show as text, then step aside.
+    if($('core').classList.contains('lay-side')){
+      const info=$('info');
+      if(shownEl(zs)&&info.offsetHeight>H) zs.classList.add('tight');
+      if(shownEl(zs)&&info.offsetHeight>H) zs.classList.add('gone');
+      W-=outerW(info)+(parseFloat(getComputedStyle($('core')).columnGap)||0);
+      return {W:Math.max(0,W),H:Math.max(0,H),row:true};
+    }
+    // A column of cities beside the clock must fit the full height: if not,
+    // show them as text, and if that still doesn't fit, leave them out.
+    if(ms.flexDirection.startsWith('row')&&shownEl(zs)){
+      if(zs.offsetHeight>H) zs.classList.add('tight');
+      if(zs.offsetHeight>H) zs.classList.add('gone');
+    }
+    // Greeting, date and progress line sit above / below the face
+    const cg=parseFloat(getComputedStyle($('core')).rowGap)||0;
+    [$('greet'),$('date'),$('prog')].forEach(el=>{ if(shownEl(el)) H-=outerH(el)+cg; });
+    // Other time zones: beside the clock take width, above / below take height
+    const z=$('zones');
+    if(shownEl(z)){
+      if(ms.flexDirection.startsWith('row')) W-=outerW(z)+(parseFloat(ms.columnGap)||0);
+      else{
+        // Small dials below an analog clock must not squeeze it: if the dial
+        // would get less than ~40% of the embed, show the cities as text.
+        const H0=H, dials=[...z.querySelectorAll('.zdial')].some(shownEl);
+        H-=outerH(z)+(parseFloat(ms.rowGap)||0);
+        if(dials&&S.face==='analog'&&H<.4*Math.min(W,c.clientHeight)){ z.classList.add('tight'); H=H0-outerH(z)-(parseFloat(ms.rowGap)||0); }
+      }
+    }
+    return {W:Math.max(0,W),H:Math.max(0,H),row:ms.flexDirection.startsWith('row')};
   }
   function fit(){
-    const {W,H}=freeSpace(); if(!W||H<10) return;
+    // Editing, and the embed just changed shape (wide <-> tall) to one with
+    // no layout yet: start that shape's layout from the automatic one.
+    if(editing&&!S.lay[shapeNow()]){ makeLayout(); toast('Now editing the '+shapeNow()+' layout'); }
+    ensureMount(); if(mounted){ placeItems(); return; }
+    fitAuto();
+  }
+  function fitAuto(){
+    const {W,H,row}=freeSpace(); if(W<10||H<10) return;
     const z=S.zoom/100, f=$('face');
     if(S.face==='analog'){
       const m=Math.min(W,H), d=Math.max(30,Math.min(m*.98,m*.84*z));
       $('ana').style.setProperty('--d',d.toFixed(1)+'px');
       f.style.height=Math.ceil(d+4)+'px';
+      f.style.width=row?Math.ceil(d+4)+'px':'';
     }else{
       const dig=$('dig'); dig.style.setProperty('--fs','100px');
       const b=bbox(dig); if(!b.w||!b.h) return;
       const full=100*Math.min(W*.96/b.w,H*.9/b.h), fs=Math.max(12,Math.min(full,full*.84*z));
       dig.style.setProperty('--fs',fs.toFixed(1)+'px');
       f.style.height=Math.ceil(b.h*fs/100+Math.min(16,fs*.12))+'px';
+      f.style.width=row?Math.ceil(b.w*fs/100+8)+'px':'';
     }
   }
+  /* ==========================================================================
+     8b. YOUR OWN LAYOUT — drag, resize and hide items, like Canva.
+     A layout is saved per shape (wide / tall embeds) as boxes in % of the
+     widget. Until one exists for the current shape, the automatic layout is
+     used. Editing starts from exactly what the automatic layout shows.
+     ========================================================================== */
+  let mounted=false, editing=false;
+  const BOX={}, CONTENT={time:'face',greet:'greet',date:'date',prog:'prog'};
+  function shapeNow(){ const a=$('app'); return a.clientWidth>=a.clientHeight?'wide':'tall'; }
+  function wantCustom(){ return editing||(S.lay.mode==='custom'&&!!S.lay[shapeNow()]); }
+  function itemOn(id){
+    if(id==='time') return true;
+    if(id==='greet') return S.greet;
+    if(id==='date') return S.date!=='none'||S.week;
+    if(id==='prog') return S.prog!=='off';
+    return !!S.zones[+id[1]];
+  }
+  function itemName(id){ return id[0]==='z'&&S.zones[+id[1]]?(S.zones[+id[1]].label||cityOf(S.zones[+id[1]].tz)):ITEM_NAMES[id]; }
+  function buildBoxes(){
+    if(BOX.time) return;
+    ITEM_IDS.forEach(id=>{
+      const b=document.createElement('div'); b.className='it'; b.dataset.id=id;
+      b.innerHTML='<div class="itc"></div><button class="it-x" type="button" tabindex="-1">×</button><span class="it-rs" aria-hidden="true"></span>';
+      $('canvas').appendChild(b); BOX[id]=b;
+    });
+  }
+  function mountCustom(){
+    mounted=true; buildBoxes(); $('app').classList.add('custom');
+    for(const id in CONTENT) BOX[id].firstChild.appendChild($(CONTENT[id]));
+    const f=$('face'); f.style.width=f.style.height='';
+    $('dig').style.setProperty('--fs','100px'); $('ana').style.setProperty('--d','200px');
+    $('zones').innerHTML='';
+    lastMinKey=''; tickOnce(true);
+  }
+  function mountAuto(){
+    mounted=false; $('app').classList.remove('custom');
+    $('core').prepend($('face')); $('info').prepend($('greet'),$('date'),$('prog')); $('prog').style.width='';
+    ITEM_IDS.forEach(id=>{ if(id[0]==='z'&&BOX[id]) BOX[id].firstChild.innerHTML=''; });
+    lastLayout=''; lastMinKey=''; tickOnce(true);
+  }
+  function ensureMount(){ const w=wantCustom(); if(w&&!mounted) mountCustom(); else if(!w&&mounted) mountAuto(); }
+  /* Union rect of an element and its parts (the digital tail can stick out). */
+  function rectOf(el){
+    const r=el.getBoundingClientRect(); let l=r.left,t=r.top,rt=r.right,b=r.bottom;
+    el.querySelectorAll('.hm,.tail').forEach(c=>{ if(c.hidden) return; const q=c.getBoundingClientRect(); if(!q.width) return; l=Math.min(l,q.left); t=Math.min(t,q.top); rt=Math.max(rt,q.right); b=Math.max(b,q.bottom); });
+    return {left:l,top:t,width:rt-l,height:b-t};
+  }
+  /* A layout made from what the automatic layout shows right now. */
+  function snapshot(){
+    const A=$('app').getBoundingClientRect(), items={};
+    const put=(id,r)=>{ if(!r||r.width<4||r.height<4) return;
+      const w=Math.min(100,r.width/A.width*100), h=Math.min(100,r.height/A.height*100);
+      items[id]={x:clampN((r.left-A.left)/A.width*100,0,100-w),y:clampN((r.top-A.top)/A.height*100,0,100-h),w,h}; };
+    const vis=el=>!el.hidden&&getComputedStyle(el).display!=='none';
+    put('time',S.face==='digital'?rectOf($('dig')):$('ana').getBoundingClientRect());
+    ['greet','date','prog'].forEach(id=>{ if(vis($(id))) put(id,$(id).getBoundingClientRect()); });
+    $('zones').querySelectorAll('.zn').forEach((z,i)=>{ if(vis($('zones'))) put('z'+i,z.getBoundingClientRect()); });
+    // If the automatic layout was showing the cities as text (no room for
+    // dials), keep them as text here too, so nothing jumps when editing starts.
+    const zd=[...$('zones').querySelectorAll('.zdial')];
+    return zd.length&&zd.every(d=>!vis(d))?{items,zd:false}:{items};
+  }
+  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function curLayout(){ return S.lay[shapeNow()]; }
+  /* Make a layout for the current shape from what the automatic layout shows. */
+  function makeLayout(){
+    const shape=shapeNow(), was=editing;
+    editing=false; S.lay.mode='auto'; ensureMount(); fitAuto();
+    S.lay[shape]=snapshot(); S.lay.mode='custom'; editing=was; save();
+  }
+  function boxOf(L,id){ if(!L.items[id]) L.items[id]={...DEF_BOX[id]}; return L.items[id]; }
+  /* Place every box and scale its content to fit (keeping its proportions). */
+  function placeItems(){
+    const L=curLayout(); if(!L) return;
+    const A=$('app').getBoundingClientRect(); if(!A.width||!A.height) return;
+    ITEM_IDS.forEach(id=>{
+      const el=BOX[id], on=itemOn(id); if(!el) return;
+      const b=on?boxOf(L,id):null;
+      el.hidden=!on||!!(b&&b.hid);
+      if(el.hidden) return;
+      el.style.left=b.x+'%'; el.style.top=b.y+'%'; el.style.width=b.w+'%'; el.style.height=b.h+'%';
+      el.setAttribute('aria-label',itemName(id));
+      el.classList.toggle('nodial',id[0]==='z'&&L.zd===false);
+      const c=el.firstChild; c.style.transform='none';
+      if(id==='prog'){ // a bar: stretch to the box width, scale by height
+        const pr=$('prog'); pr.style.width='300px';
+        const k=b.h/100*A.height/pr.getBoundingClientRect().height;
+        pr.style.width=Math.max(40,b.w/100*A.width/k).toFixed(1)+'px';
+      }
+      const cr=c.getBoundingClientRect();
+      const r=id==='time'?(S.face==='digital'?rectOf($('dig')):$('ana').getBoundingClientRect()):cr;
+      if(!r.width||!r.height) return;
+      const s=Math.min(b.w/100*A.width/r.width,b.h/100*A.height/r.height);
+      const dx=(cr.left+cr.width/2)-(r.left+r.width/2), dy=(cr.top+cr.height/2)-(r.top+r.height/2);
+      c.style.transform='translate(-50%,-50%) scale('+s.toFixed(4)+') translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px)';
+    });
+    // Smaller items sit on top, so one dropped onto a bigger one can still be grabbed.
+    ITEM_IDS.filter(id=>BOX[id]&&!BOX[id].hidden).sort((a,b)=>(L.items[b].w*L.items[b].h)-(L.items[a].w*L.items[a].h))
+      .forEach((id,i)=>{ BOX[id].style.zIndex=1+i; });
+    if(editing) drawEditBar();
+  }
+
+  function enterEdit(){
+    closePanels();
+    if(!S.lay[shapeNow()]) makeLayout();
+    S.lay.mode='custom'; editing=true; save();
+    $('app').classList.add('editing'); $('app').classList.toggle('grid-on',!!S.lay.grid);
+    $('edGrid').classList.toggle('on',!!S.lay.grid); $('edGrid').setAttribute('aria-pressed',!!S.lay.grid);
+    UNDO=[]; $('edUndo').disabled=true; fit(); setSel([]);
+    ITEM_IDS.forEach(id=>{ if(BOX[id]) BOX[id].tabIndex=0; });
+    coach('edit','Drag to move, drag the corner to resize. Click to select, Shift-click to pick several, then use the align buttons. Hold Alt to move without snapping. The ? button lists every shortcut.');
+    const first=ITEM_IDS.map(id=>BOX[id]).find(b=>b&&!b.hidden); if(first) first.focus({preventScroll:true});
+  }
+  function exitEdit(){
+    drag=null; editing=false; $('app').classList.remove('editing','grid-on'); clearGuides(); setSel([]);
+    barMoved=false; const bar=$('edBar'); bar.classList.remove('moved'); bar.style.left=bar.style.top=bar.style.bottom=bar.style.right='';
+    ITEM_IDS.forEach(id=>{ if(BOX[id]){ BOX[id].removeAttribute('tabindex'); BOX[id].classList.remove('sel'); } });
+    save(); fit(); $('gearBtn').focus({preventScroll:true});
+  }
+  function drawEditBar(){
+    const shape=shapeNow();
+    $('edTitle').textContent=(shape==='wide'?'Wide':'Tall')+' layout';
+    $('edTitle').title=(shape==='wide'?'This embed is wider than tall — phones and narrow embeds keep their own (tall) layout.':'This embed is taller than wide — wider embeds keep their own (wide) layout.')+' Drag to move · drag the corner to resize · × hides.';
+    const L=curLayout(), hid=ITEM_IDS.filter(id=>itemOn(id)&&L&&L.items[id]&&L.items[id].hid);
+    const html=hid.map(id=>'<button type="button" data-show="'+id+'">+ '+esc(itemName(id))+'</button>').join('');
+    if($('edHidden').innerHTML!==html) $('edHidden').innerHTML=html;
+    // Keep the bar off your items: try the top / bottom centre and the four
+    // corners, and use the spot that covers the least.
+    if(!drag&&!barMoved){
+      const A=$('app').getBoundingClientRect(), bar=$('edBar'), bw=bar.offsetWidth, bh=bar.offsetHeight, m=10;
+      const spots=[['',A.left+(A.width-bw)/2,A.top+m],['at-bottom',A.left+(A.width-bw)/2,A.bottom-m-bh],
+        ['at-left',A.left+m,A.top+m],['at-right',A.right-m-bw,A.top+m],['at-bottom at-left',A.left+m,A.bottom-m-bh],['at-bottom at-right',A.right-m-bw,A.bottom-m-bh]];
+      const cover=(x,y)=>ITEM_IDS.reduce((n,id)=>{ const el=BOX[id]; if(!el||el.hidden) return n; const r=el.getBoundingClientRect();
+        return n+Math.max(0,Math.min(r.right,x+bw+6)-Math.max(r.left,x-6))*Math.max(0,Math.min(r.bottom,y+bh+6)-Math.max(r.top,y-6)); },0);
+      let best=spots[0], bc=Infinity; spots.forEach(sp=>{ const c=cover(sp[1],sp[2]); if(c<bc-1){ bc=c; best=sp; } });
+      bar.classList.remove('at-bottom','at-left','at-right'); if(best[0]) bar.classList.add(...best[0].split(' '));
+    }
+  }
+  $('edHidden').addEventListener('click',e=>{ const b=e.target.closest('[data-show]'); if(!b) return; remember(); const L=curLayout(); delete boxOf(L,b.dataset.show).hid; save(); fit(); setSel([b.dataset.show]); BOX[b.dataset.show].focus({preventScroll:true}); });
+  $('edDone').onclick=exitEdit;
+  $('edReset').onclick=()=>{
+    const shape=shapeNow(), old=S.lay[shape];
+    delete S.lay[shape]; makeLayout(); setSel([]); fit();
+    toast('Back to the automatic layout','Undo',()=>{ S.lay[shape]=old; save(); fit(); });
+  };
+  $('edGrid').onclick=()=>{ S.lay.grid=!S.lay.grid; save(); $('app').classList.toggle('grid-on',S.lay.grid); $('edGrid').classList.toggle('on',S.lay.grid); $('edGrid').setAttribute('aria-pressed',S.lay.grid); };
+
+  /* ---- The bar can be dragged out of the way by its grip ---- */
+  let barMoved=false, barDrag=null;
+  $('edGrip').addEventListener('pointerdown',e=>{
+    e.preventDefault(); const bar=$('edBar'), A=$('app').getBoundingClientRect(), r=bar.getBoundingClientRect();
+    barDrag={dx:e.clientX-r.left,dy:e.clientY-r.top,A}; try{ $('edGrip').setPointerCapture(e.pointerId); }catch(err){}
+  });
+  $('edGrip').addEventListener('pointermove',e=>{
+    if(!barDrag) return; const bar=$('edBar'), {A}=barDrag;
+    const x=clampN(e.clientX-A.left-barDrag.dx,0,A.width-bar.offsetWidth), y=clampN(e.clientY-A.top-barDrag.dy,0,A.height-bar.offsetHeight);
+    barMoved=true; bar.classList.remove('at-bottom','at-left','at-right'); bar.classList.add('moved');
+    bar.style.left=x+'px'; bar.style.top=y+'px'; bar.style.bottom='auto'; bar.style.right='auto';
+  });
+  const endBar=()=>{ barDrag=null; };
+  $('edGrip').addEventListener('pointerup',endBar); $('edGrip').addEventListener('pointercancel',endBar);
+
+  /* ---- Undo: every editing step can be undone (button or Ctrl+Z) ---- */
+  let UNDO=[];
+  function remember(){ const L=curLayout(); if(!L) return; UNDO.push({shape:shapeNow(),items:JSON.stringify(L.items)}); if(UNDO.length>80) UNDO.shift(); $('edUndo').disabled=false; }
+  function undo(){
+    const u=UNDO.pop(); $('edUndo').disabled=!UNDO.length; if(!u) return;
+    if(S.lay[u.shape]) S.lay[u.shape].items=JSON.parse(u.items);
+    save(); fit(); setSel([...SEL]);
+  }
+  $('edUndo').onclick=undo;
+
+  /* ---- Selection: click selects, Shift / Ctrl-click picks several ---- */
+  let SEL=new Set();
+  function setSel(ids){
+    SEL=new Set(ids.filter(id=>BOX[id]&&!BOX[id].hidden));
+    ITEM_IDS.forEach(o=>BOX[o]&&BOX[o].classList.toggle('sel',SEL.has(o)));
+    const n=SEL.size, to=n>1?'to each other':'to the widget';
+    $('edAlign').hidden=!n; $('edDist').hidden=n<3;
+    $('edAlign').querySelectorAll('[data-al]').forEach(b=>{ b.title=b.dataset.t+' — '+to; b.setAttribute('aria-label',b.title); });
+    $('edBar').classList.toggle('has-sel',n>0);
+    if(editing) drawEditBar();
+  }
+  function selBoxes(){ const L=curLayout(); return L?[...SEL].filter(id=>BOX[id]&&!BOX[id].hidden).map(id=>[id,boxOf(L,id)]):[]; }
+  function boundsOf(list){
+    const x=Math.min(...list.map(([,b])=>b.x)), y=Math.min(...list.map(([,b])=>b.y));
+    return {x,y,w:Math.max(...list.map(([,b])=>b.x+b.w))-x,h:Math.max(...list.map(([,b])=>b.y+b.h))-y};
+  }
+
+  /* ---- Align & distribute (like PowerPoint): one item aligns to the
+     widget (inside a small margin), several align to each other. ---- */
+  const MARGIN=3;
+  function align(kind){
+    const list=selBoxes(); if(!list.length) return; remember();
+    const ref=list.length>1?boundsOf(list):{x:MARGIN,y:MARGIN,w:100-2*MARGIN,h:100-2*MARGIN};
+    list.forEach(([,b])=>{
+      if(kind==='left') b.x=ref.x; else if(kind==='center') b.x=ref.x+(ref.w-b.w)/2; else if(kind==='right') b.x=ref.x+ref.w-b.w;
+      else if(kind==='top') b.y=ref.y; else if(kind==='middle') b.y=ref.y+(ref.h-b.h)/2; else if(kind==='bottom') b.y=ref.y+ref.h-b.h;
+      b.x=clampN(b.x,0,100-b.w); b.y=clampN(b.y,0,100-b.h);
+    });
+    save(); fit();
+    clearGuides();
+    const line={left:['v',ref.x],center:['v',ref.x+ref.w/2],right:['v',ref.x+ref.w],top:['h',ref.y],middle:['h',ref.y+ref.h/2],bottom:['h',ref.y+ref.h]}[kind];
+    guide(line[0],line[1]); clearTimeout(align.t); align.t=setTimeout(clearGuides,700);
+  }
+  function distribute(axis){
+    const list=selBoxes(); if(list.length<3) return; remember();
+    const P=axis==='h'?'x':'y', D=axis==='h'?'w':'h';
+    list.sort((a,b)=>(a[1][P]+a[1][D]/2)-(b[1][P]+b[1][D]/2));
+    const first=list[0][1], last=list[list.length-1][1];
+    const gap=((last[P]+last[D])-first[P]-list.reduce((n,[,b])=>n+b[D],0))/(list.length-1);
+    let pos=first[P]; list.forEach(([,b])=>{ b[P]=pos; pos+=b[D]+gap; });
+    save(); fit();
+  }
+  $('edAlign').addEventListener('click',e=>{ const b=e.target.closest('[data-al]'); if(b) align(b.dataset.al); });
+  $('edDist').addEventListener('click',e=>{ const b=e.target.closest('[data-dist]'); if(b) distribute(b.dataset.dist); });
+
+  /* ---- Snapping (hold Alt to turn it off) ----
+     Edges and centres snap to the widget's centre and margins, to other
+     items, to the grid when it is on, and to equal gaps between two
+     neighbours. Resizing snaps the corner to edges and to other items'
+     width / height. Pink lines and gap markers show what snapped. */
+  const SNAP_PX=6;
+  function clearGuides(){ $('app').querySelectorAll('.guide,.gapm').forEach(g=>g.remove()); ITEM_IDS.forEach(o=>BOX[o]&&BOX[o].classList.remove('match')); }
+  function guide(kind,pct){ const g=document.createElement('div'); g.className='guide '+kind; g.style[kind==='v'?'left':'top']=pct+'%'; $('app').appendChild(g); }
+  function gapMark(axis,from,to,at){
+    const g=document.createElement('div'); g.className='gapm '+axis;
+    if(axis==='h'){ g.style.left=from+'%'; g.style.width=(to-from)+'%'; g.style.top=at+'%'; }
+    else{ g.style.top=from+'%'; g.style.height=(to-from)+'%'; g.style.left=at+'%'; }
+    $('app').appendChild(g);
+  }
+  function others(exclude){ const L=curLayout(); return ITEM_IDS.filter(o=>!exclude.has(o)&&BOX[o]&&!BOX[o].hidden&&L.items[o]).map(o=>[o,L.items[o]]); }
+  function lines(list){
+    const xs=[MARGIN,50,100-MARGIN], ys=[MARGIN,50,100-MARGIN];
+    list.forEach(([,q])=>{ xs.push(q.x,q.x+q.w/2,q.x+q.w); ys.push(q.y,q.y+q.h/2,q.y+q.h); });
+    if(S.lay.grid) for(let g=0;g<=100;g+=5){ xs.push(g); ys.push(g); }
+    return {xs,ys};
+  }
+  function nearest(edges,cands,t){ let m=null; edges.forEach(e=>cands.forEach(c=>{ const d=c-e; if(Math.abs(d)<=t&&(!m||Math.abs(d)<Math.abs(m.d))) m={d,c}; })); return m; }
+  /* Equal gaps: between the closest item before and after (that overlap on
+     the other axis), the spot where both gaps match. */
+  function equalGap(b,list,axis){
+    const P=axis==='h'?'x':'y', D=axis==='h'?'w':'h', Q=axis==='h'?'y':'x', E=axis==='h'?'h':'w';
+    let lo=null, hi=null; const mid=b[P]+b[D]/2;
+    list.forEach(([,q])=>{ if(!(q[Q]<b[Q]+b[E]&&b[Q]<q[Q]+q[E])) return;
+      if(q[P]+q[D]<=mid&&(!lo||q[P]+q[D]>lo[P]+lo[D])) lo=q;
+      if(q[P]>=mid&&(!hi||q[P]<hi[P])) hi=q; });
+    if(!lo||!hi) return null;
+    const a=lo[P]+lo[D], z=hi[P], target=(a+z-b[D])/2;
+    if(target<a||target+b[D]>z) return null;
+    return {d:target-b[P],a,z,target};
+  }
+  function snapMove(b,A,exclude){
+    const list=others(exclude), {xs,ys}=lines(list), tx=SNAP_PX/A.width*100, ty=SNAP_PX/A.height*100;
+    const res={dx:0,dy:0,draw:[]};
+    const mx=nearest([b.x,b.x+b.w/2,b.x+b.w],xs,tx), ex=equalGap(b,list,'h');
+    if(ex&&Math.abs(ex.d)<=tx&&(!mx||Math.abs(ex.d)<Math.abs(mx.d))){ res.dx=ex.d; const cy=b.y+b.h/2; res.draw.push(()=>{ gapMark('h',ex.a,ex.target,cy); gapMark('h',ex.target+b.w,ex.z,cy); }); }
+    else if(mx){ res.dx=mx.d; res.draw.push(()=>guide('v',mx.c)); }
+    const my=nearest([b.y,b.y+b.h/2,b.y+b.h],ys,ty), ey=equalGap(b,list,'v');
+    if(ey&&Math.abs(ey.d)<=ty&&(!my||Math.abs(ey.d)<Math.abs(my.d))){ res.dy=ey.d; const cx=b.x+b.w/2; res.draw.push(()=>{ gapMark('v',ey.a,ey.target,cx); gapMark('v',ey.target+b.h,ey.z,cx); }); }
+    else if(my){ res.dy=my.d; res.draw.push(()=>guide('h',my.c)); }
+    return res;
+  }
+  function snapSize(id,b,A,ratio){
+    const list=others(new Set([id])), {xs,ys}=lines(list), tx=SNAP_PX/A.width*100, ty=SNAP_PX/A.height*100;
+    const wOfH=h=>h*A.height/(A.width*ratio); let best=null;
+    const offer=(w,draw)=>{ const d=Math.abs(w-b.w); if(w>4&&(!best||d<best.d)) best={w,d,draw}; };
+    xs.forEach(c=>{ if(Math.abs(c-(b.x+b.w))<=tx) offer(c-b.x,()=>guide('v',c)); });
+    ys.forEach(c=>{ if(Math.abs(c-(b.y+b.h))<=ty) offer(wOfH(c-b.y),()=>guide('h',c)); });
+    list.forEach(([o,q])=>{
+      if(Math.abs(q.w-b.w)<=tx) offer(q.w,()=>BOX[o].classList.add('match'));
+      if(Math.abs(q.h-b.h)<=ty) offer(wOfH(q.h),()=>BOX[o].classList.add('match'));
+    });
+    clearGuides();
+    if(best){ b.w=best.w; b.h=best.w*A.width*ratio/A.height; best.draw(); }
+  }
+
+  /* ---- Dragging ---- */
+  let drag=null;
+  $('canvas').addEventListener('pointerdown',e=>{
+    if(!editing) return;
+    const el=e.target.closest('.it');
+    if(!el){ setSel([]); return; }
+    const id=el.dataset.id, L=curLayout();
+    if(e.target.closest('.it-x')){ remember(); boxOf(L,id).hid=true; SEL.delete(id); save(); fit(); setSel([...SEL]); toast(itemName(id)+' hidden — add it back from the bar'); return; }
+    const sizing=!!e.target.closest('.it-rs');
+    if((e.shiftKey||e.ctrlKey||e.metaKey)&&!sizing){
+      const s=new Set(SEL); if(s.has(id)) s.delete(id); else s.add(id); setSel([...s]);
+      if(!SEL.has(id)){ e.preventDefault(); return; }
+    }else if(!SEL.has(id)||sizing) setSel([id]);
+    e.preventDefault(); el.focus({preventScroll:true});
+    const A=$('app').getBoundingClientRect(), b=boxOf(L,id), starts={};
+    (sizing?[id]:[...SEL]).forEach(o=>{ starts[o]={...boxOf(L,o)}; });
+    drag={id,el,mode:sizing?'size':'move',sx:e.clientX,sy:e.clientY,starts,A,ratio:(b.h*A.height)/(b.w*A.width)||1,moved:false};
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  $('canvas').addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const {A,starts}=drag, L=curLayout(); if(!L) return;
+    const px=e.clientX-drag.sx, py=e.clientY-drag.sy;
+    if(!drag.moved){ if(Math.hypot(px,py)<3) return; drag.moved=true; remember(); }
+    const dx=px/A.width*100, dy=py/A.height*100;
+    if(drag.mode==='move'){
+      const ids=Object.keys(starts), list=ids.map(o=>[o,{...starts[o],x:starts[o].x+dx,y:starts[o].y+dy}]);
+      const B=boundsOf(list); let sx=0, sy=0, draw=[];
+      clearGuides();
+      if(!e.altKey){ const r=snapMove(B,A,new Set(ids)); sx=r.dx; sy=r.dy; draw=r.draw; }
+      // keep the whole group inside the widget
+      const fx=clampN(B.x+sx,0,100-B.w)-B.x, fy=clampN(B.y+sy,0,100-B.h)-B.y;
+      if(Math.abs(fx-sx)<.01&&Math.abs(fy-sy)<.01) draw.forEach(f=>f());
+      ids.forEach(o=>{ const b=boxOf(L,o); b.x=starts[o].x+dx+fx; b.y=starts[o].y+dy+fy; });
+    }else{
+      const st=starts[drag.id], b=boxOf(L,drag.id);
+      // Resize from the corner, keeping the item's proportions.
+      let w=clampN(st.w+Math.max(dx,dy*A.height/A.width/drag.ratio),4,100-st.x), h=w*A.width*drag.ratio/A.height;
+      if(st.y+h>100){ h=100-st.y; w=h*A.height/(A.width*drag.ratio); }
+      b.w=w; b.h=h;
+      if(!e.altKey) snapSize(drag.id,b,A,drag.ratio); else clearGuides();
+      if(b.x+b.w>100.01||b.y+b.h>100.01){ b.w=w; b.h=h; clearGuides(); }
+    }
+    placeItems();
+  });
+  const endDrag=()=>{ if(!drag) return; const moved=drag.moved; drag=null; clearGuides(); if(moved){ save(); drawEditBar(); } };
+  $('canvas').addEventListener('pointerup',endDrag);
+  $('canvas').addEventListener('pointercancel',endDrag);
+
+  /* ---- Keyboard: arrows move the selection (Shift = 5%, Alt = fine 0.2%),
+     + / − resize, Delete hides, Ctrl+A selects all, Ctrl+Z undoes. ---- */
+  let lastKeyStep=0;
+  $('canvas').addEventListener('keydown',e=>{
+    if(!editing) return;
+    const el=e.target.closest('.it'); if(!el) return;
+    const id=el.dataset.id, L=curLayout();
+    if(!SEL.has(id)&&!(e.ctrlKey||e.metaKey)) setSel([id]);
+    const st=e.altKey?.2:e.shiftKey?5:1;
+    const mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
+    if(mv){
+      if(Date.now()-lastKeyStep>700) remember(); lastKeyStep=Date.now();
+      const list=selBoxes(), B=boundsOf(list), fx=clampN(B.x+mv[0],0,100-B.w)-B.x, fy=clampN(B.y+mv[1],0,100-B.h)-B.y;
+      list.forEach(([,b])=>{ b.x+=fx; b.y+=fy; });
+    }
+    else if(e.key==='+'||e.key==='='||e.key==='-'||e.key==='_'){
+      remember(); const b=boxOf(L,id);
+      const k=(e.key==='+'||e.key==='=')?1.08:1/1.08, cx=b.x+b.w/2, cy=b.y+b.h/2;
+      const w=clampN(b.w*k,4,100), h=clampN(b.h*k,3,100);
+      b.w=w; b.h=h; b.x=clampN(cx-w/2,0,100-w); b.y=clampN(cy-h/2,0,100-h);
+    }
+    else if(e.key==='Delete'||e.key==='Backspace'){ remember(); selBoxes().forEach(([,b])=>{ b.hid=true; }); toast('Hidden — add it back from the bar'); SEL.clear(); }
+    else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){ setSel(ITEM_IDS.filter(o=>BOX[o]&&!BOX[o].hidden)); }
+    else return;
+    e.preventDefault(); e.stopPropagation(); save(); fit(); setSel([...SEL]);
+  });
+  document.addEventListener('keydown',e=>{
+    if(editing&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!document.querySelector('.panel.open')){ e.preventDefault(); undo(); }
+  });
+
+  new ResizeObserver(()=>fit()).observe($('app'));
   new ResizeObserver(()=>fit()).observe($('clock'));
   if(document.fonts){ if(document.fonts.ready) document.fonts.ready.then(fit); document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',fit); }
 
@@ -640,8 +1337,9 @@
 
   function render(swap){
     const app=$('app'), face=$('face');
-    app.className='app face-'+S.face+' f-'+S.font+' dial-'+S.dial+(S.bg==='glow'?' bg-glow':'');
+    app.className='app face-'+S.face+' f-'+S.font+' dial-'+S.dial+(S.bg==='glow'?' bg-glow':'')+(mounted?' custom':'')+(editing?' editing':'')+(editing&&S.lay.grid?' grid-on':'');
     document.documentElement.classList.toggle('clear',S.bg==='clear');
+    lastLayout=''; applyLayout();
     const r=document.documentElement.style;
     r.setProperty('--ff',FONTS[S.font]); r.setProperty('--fw',S.font==='serif'?400:WEIGHTS[S.weight]); r.setProperty('--z',S.zoom/100);
     $('dig').classList.toggle('stack',S.layout==='stack');
@@ -661,8 +1359,8 @@
   }
 
   function switchFace(){ S.face=S.face==='digital'?'analog':'digital'; save(); render(true); if($('pSet').classList.contains('open')) prepSettings(); }
-  $('face').addEventListener('click',()=>{ if(S.tap) switchFace(); });
-  $('face').addEventListener('keydown',e=>{ if(S.tap&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); switchFace(); } });
+  $('face').addEventListener('click',()=>{ if(tipByPress){ tipByPress=false; return; } if(S.tap&&!editing) switchFace(); });
+  $('face').addEventListener('keydown',e=>{ if(S.tap&&!editing&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); switchFace(); } });
 
   let returnFocus=null;
   function openPanel(id){
@@ -679,7 +1377,7 @@
   }
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
   $('gearBtn').onclick=()=>openPanel('pSet');
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePanels(); });
+  document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if($('pHelp').classList.contains('open')) closeHelp(); else if(document.querySelector('.panel.open')) closePanels(); else if(editing&&SEL.size) setSel([]); else if(editing) exitEdit(); });
 
   function tg(id,onPick){
     const el=$(id);
@@ -701,10 +1399,15 @@
   const setHours =tg('sHours', v=>{ set('hours',v); });
   const setWeek  =tg('sWeek',  v=>set('week',bool(v)));
   const setGreet =tg('sGreet', v=>set('greet',bool(v)));
-  const setProg  =tg('sProg',  v=>set('prog',v));
+  const setProg  =tg('sProg',  v=>{ set('prog',v); if(v!=='off') coach('prog','The line fills as '+(v==='day'?'the day':'your hours')+' go'+(v==='day'?'es':'')+' by. Point at it (or long-press) to see how much is left.'); });
+  const setZStyle=tg('sZStyle',v=>{ ['wide','tall'].forEach(k=>{ if(S.lay[k]) delete S.lay[k].zd; }); set('zoneStyle',v); if(v==='clocks') coach('clocks','Filled dial = daytime in that city, outlined = night there. Point at a city (or long-press) for the time difference.'); });
+  const setSide  =tg('sSide',  v=>set('side',v));
+  const setLay   =tg('sLay',   v=>{ if(editing) exitEdit(); if(v==='custom'&&!S.lay[shapeNow()]){ enterEdit(); return; } S.lay.mode=v; save(); render(); prepSettings(); });
+  $('edBtn').onclick=()=>enterEdit();
+  const setZPos  =tg('sZPos',  v=>set('zonePos',v));
   const setTheme =tg('sTheme', v=>set('theme',v));
   const setBg    =tg('sBg',    v=>set('bg',v));
-  const setAmb   =tg('sAmb',   v=>set('ambient',bool(v)));
+  const setAmb   =tg('sAmb',   v=>{ set('ambient',bool(v)); if(v==='1') coach('ambient','The accent colour now follows the time of day: dawn pink, morning gold, noon blue, sunset orange, night violet.'); });
   const setTap   =tg('sTap',   v=>set('tap',bool(v)));
 
   $('sName').addEventListener('input',e=>{ S.name=clip(e.target.value,30); save(); tickOnce(true); });
@@ -715,12 +1418,27 @@
   }));
   $('sTz').addEventListener('change',e=>{ const v=e.target.value; if(v===''||validTz(v)){ S.tz=v; save(); render(); } });
 
+  /* Your own layouts keep a box per city slot (z0–z2). When a city is
+     removed, the cities after it move up a slot — so their boxes move with
+     them, and Undo puts everything back. */
+  function removeZoneBoxes(i){
+    const saved={};
+    ['wide','tall'].forEach(k=>{ const L=S.lay[k]; if(!L) return; const it=L.items; saved[k]=it['z'+i];
+      for(let j=i;j<2;j++){ if(it['z'+(j+1)]) it['z'+j]=it['z'+(j+1)]; else delete it['z'+j]; } delete it.z2; });
+    return saved;
+  }
+  function restoreZoneBoxes(i,saved){
+    ['wide','tall'].forEach(k=>{ const L=S.lay[k]; if(!L) return; const it=L.items;
+      for(let j=2;j>i;j--){ if(it['z'+(j-1)]) it['z'+j]=it['z'+(j-1)]; else delete it['z'+j]; }
+      if(saved[k]) it['z'+i]=saved[k]; else delete it['z'+i]; });
+  }
   function drawZoneList(){
     const opts=tzOptionsHTML();
     $('zList').innerHTML=S.zones.map((z,i)=>'<div class="zrow"><select class="in" data-zi="'+i+'" aria-label="Time zone '+(i+1)+'">'+opts+'</select><input class="in" data-zl="'+i+'" maxlength="24" placeholder="'+esc(cityOf(z.tz))+'" value="'+esc(z.label)+'" aria-label="Label for time zone '+(i+1)+'" autocomplete="off"><button class="ib" data-zdel="'+i+'" title="Remove" aria-label="Remove time zone '+(i+1)+'"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>').join('');
     $('zList').querySelectorAll('select').forEach(sel=>{ const z=S.zones[+sel.dataset.zi]; ensureOption(sel,z.tz); sel.value=z.tz; });
     $('zAdd').disabled=S.zones.length>=3;
     $('zAdd').textContent=S.zones.length>=3?'3 time zones is the most':'+ Add a time zone';
+    $('zStyleRow').hidden=!S.zones.length;
   }
   $('zList').addEventListener('change',e=>{
     const sel=e.target.closest('select[data-zi]'); if(!sel) return;
@@ -734,9 +1452,9 @@
   });
   $('zList').addEventListener('click',e=>{
     const b=e.target.closest('[data-zdel]'); if(!b) return;
-    const i=+b.dataset.zdel, [z]=S.zones.splice(i,1); save(); drawZoneList(); render();
+    const i=+b.dataset.zdel, [z]=S.zones.splice(i,1), boxes=removeZoneBoxes(i); save(); drawZoneList(); render();
     const next=$('zList').querySelector('[data-zdel]'); (next||$('zAdd')).focus({preventScroll:true});
-    toast('Removed '+(z.label||cityOf(z.tz)),'Undo',()=>{ S.zones.splice(i,0,z); S.zones=S.zones.slice(0,3); save(); drawZoneList(); render(); });
+    toast('Removed '+(z.label||cityOf(z.tz)),'Undo',()=>{ if(S.zones.length>=3) return; S.zones.splice(i,0,z); restoreZoneBoxes(i,boxes); save(); drawZoneList(); render(); });
   });
   $('zAdd').onclick=()=>{
     if(S.zones.length>=3) return;
@@ -768,7 +1486,7 @@
     const serif=S.font==='serif';
     $('sWeight').querySelectorAll('button').forEach(b=>b.disabled=serif); $('wHint').hidden=!serif;
     $('sBlink').querySelectorAll('button').forEach(b=>b.disabled=_rm.matches&&b.dataset.v==='1');
-    $('nameRow').hidden=!S.greet; $('clearHint').hidden=S.bg!=='clear';
+    $('nameRow').hidden=!S.greet; setLay(S.lay.mode); $('zoomHint').hidden=!mounted; $('sZoom').disabled=mounted; setSide(S.side); $('sideHint').hidden=S.side==='none'; $('clearHint').hidden=S.bg!=='clear';
     if(document.activeElement!==$('sName')) $('sName').value=S.name;
     $('progRow').hidden=S.prog!=='custom'; $('progLbl').hidden=S.prog==='off';
     $('sStart').value=S.pStart; $('sEnd').value=S.pEnd;
@@ -778,6 +1496,8 @@
     if(!tzSel.options.length) tzSel.innerHTML='<option value="">This device'+(DEVICE_TZ?' — '+esc(cityOf(DEVICE_TZ)):'')+'</option>'+tzOptionsHTML();
     ensureOption(tzSel,S.tz); tzSel.value=S.tz;
     if(!$('zList').contains(document.activeElement)) drawZoneList();
+    setZStyle(S.zoneStyle); $('zStyleRow').hidden=!S.zones.length; $('zStyleHint').hidden=S.zoneStyle!=='clocks';
+    setZPos(S.zonePos); $('zPosRow').hidden=S.face==='analog'&&S.side!=='none'; $('zPosHint').hidden=S.zonePos!=='left'&&S.zonePos!=='right';
     drawAccents();
     $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%';
   }
@@ -804,11 +1524,108 @@
   });
 
   /* ==========================================================================
+     9b. HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  /* Tips: point at something (or long-press it on a phone) to see what it means. */
+  function diffWords(dm){
+    if(!dm) return 'same time as you';
+    const a=Math.abs(dm), t=(Math.floor(a/60)?Math.floor(a/60)+'h':'')+(a%60?(Math.floor(a/60)?' ':'')+(a%60)+'m':'');
+    return t+(dm<0?' behind you':' ahead of you');
+  }
+  function tipText(el){
+    const k=el.dataset.tip, now=Date.now(), p=wall(mainOff,now);
+    if(k==='face'){
+      const l=[];
+      if(S.tap) l.push('Tap to switch to the '+(S.face==='digital'?'analog':'digital')+' clock');
+      if(S.tz) l.push('Showing '+cityOf(S.tz)+' time');
+      if(S.ambient) l.push('The colour follows the time of day');
+      return l.join('\n');
+    }
+    if(k==='zone'){
+      const z=S.zones[+el.dataset.zi]; if(!z) return '';
+      const off=offsetOf(z.tz,now), zp=wall(off,now), night=zp.h<6||zp.h>=18;
+      const dd=Math.round((Date.UTC(zp.y,zp.mo-1,zp.d)-Date.UTC(p.y,p.mo-1,p.d))/864e5);
+      const dial=S.zoneStyle==='clocks'?(night?' (outlined dial)':' (filled dial)'):'';
+      return (z.label||cityOf(z.tz))+' · '+(night?'night':'daytime')+' there'+dial+'\n'+diffWords(off-mainOff)+(dd===1?' · tomorrow':dd===-1?' · yesterday':' · same day');
+    }
+    if(k==='prog') return $('pL').textContent+' done · '+$('pR').textContent+'\nThe line fills as '+(S.prog==='day'?'the day':'your hours')+' go'+(S.prog==='day'?'es':'')+' by';
+    if(k==='date'){
+      const doy=Math.round((Date.UTC(p.y,p.mo-1,p.d)-Date.UTC(p.y,0,1))/864e5)+1, len=((p.y%4===0&&p.y%100!==0)||p.y%400===0)?366:365;
+      return 'Day '+doy+' of '+len+' · week '+isoWeek(p.y,p.mo,p.d);
+    }
+    if(k==='greet') return 'Changes through the day: morning, afternoon, evening, night'+(S.name?'':'\nAdd your name in Settings');
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=$('tip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=$('app').getBoundingClientRect(), r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    let x=r.left-A.left+r.width/2-tw/2, y=r.top-A.top-th-8;
+    if(y<6) y=r.bottom-A.top+8;
+    if(y+th>A.height-6) y=Math.max(6,(A.height-th)/2);
+    t.style.left=clampN(x,6,A.width-tw-6)+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; $('tip').classList.remove('show'); }
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!editing&&!document.querySelector('.panel.open')?el:null; };
+  $('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  $('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  $('app').addEventListener('pointerdown',e=>{
+    hideTip();
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    clearTimeout(tipT); tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  $('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const endPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); } else { clearTimeout(tipT); } };
+  $('app').addEventListener('pointerup',endPress); $('app').addEventListener('pointercancel',endPress);
+  $('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+
+  /* One-time notes: shown the first time a feature is used, then never again
+     (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='clk1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)) return;
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    $('coachMsg').textContent=text; $('coach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(()=>$('coach').classList.remove('show'),autoHide);
+  }
+  $('coachOk').onclick=()=>{ clearTimeout(coach.t); $('coach').classList.remove('show'); };
+
+  /* The guide */
+  function openHelp(section){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    helpFrom=document.activeElement;
+    $('pHelp').classList.add('open');
+    const body=$('pHelp').querySelector('.p-body');
+    setTimeout(()=>{ body.scrollTop=section?Math.max(0,$(section).offsetTop-body.offsetTop-8):0; $('pHelp').querySelector('.p-hd button').focus({preventScroll:true}); },30);
+  }
+  let helpFrom=null;
+  function closeHelp(){ $('pHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  $('helpBtn').onclick=()=>openHelp();
+  $('edHelp').onclick=()=>openHelp('hEdit');
+  $('helpClose').onclick=closeHelp;
+  $('helpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+
+  /* ==========================================================================
      10. INIT
      ========================================================================== */
   load();
   try{ localStorage.setItem(KEY+'_probe','1'); localStorage.removeItem(KEY+'_probe'); }catch(e){ storageOK=false; }
   render(); schedule();
+  if(S.tap) setTimeout(()=>coach('tap','Tip: tap the clock to switch between digital and analog. Point at anything (or long-press on a phone) to see what it means.',12000),1500);
   if(!storageOK) setTimeout(()=>toast('This browser won\'t save your clock settings'),600);
   </script>
 </body>
