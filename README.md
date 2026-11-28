@@ -156,6 +156,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Portable link** (`#d=…`), copy-backup / restore, a warning when the browser won't let the embed save, and two open copies stay in sync
   - **Adapts to the device** — course rows stack on phones, bigger tap targets on touch, fields that don't trigger iPhone zoom, and a compact header so Settings stays on screen in narrow embeds at any zoom; keyboard friendly throughout
   - Accent colour, 2 or 3 decimals, zoom 70 – 140 %, sample grades for each scale; `?instance=name` keeps several copies on one page separate
+  - **Explains itself** — point at the GPA, a semester’s GPA, the course table, the target planner, the final-exam table and more (or long-press on a phone) for a short tip on how it’s worked out; one-time notes the first time you open it, enter a grade or open the final-exam calculator; **? How it works** in Settings explains the maths on every scale, the planner, the final calculator and how to move your data between devices
 
 - `widget-sounds.html` — Ambient sound mixer with a Notion-native base (Notion's dark grey / white, Inter) and its own mood: soft glowing tiles, each sound in its own colour, with little level bars while it plays. Features:
   - **Eight sounds** — Rain, Thunder, Wind, Waves, Fire, Café, Brown noise and Pink noise, all **made live in the browser** (Web Audio) — no audio files, nothing downloaded, works offline. Rain has drops, fire crackles and pops, thunder rolls in now and then, waves swell and break, the café has cups clinking
