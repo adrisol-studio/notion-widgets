@@ -316,6 +316,18 @@
     .hint b { color: var(--sub); font-weight: 600; }
     #pSet.is-analog .only-dig, #pSet.is-digital .only-ana { display: none; }
 
+    .tip { position: absolute; z-index: 90; max-width: min(260px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; }
+    .tip.show { opacity: 1; transform: none; }
+    .coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .coach button { border: none; background: var(--acc); color: #1b1b1b; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+    .help section { display: flex; flex-direction: column; gap: 6px; }
+    .help h3 { font-size: 13px; font-weight: 700; }
+    .help ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .help b { color: var(--text); font-weight: 600; }
+    .help .keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .help .keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line); vertical-align: top; }
+    .help .keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
     .toast { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
     .toast button { border: none; background: none; color: var(--acc); font-weight: 700; font-size: 12px; cursor: pointer; }
@@ -340,7 +352,7 @@
     <main class="clock" id="clock">
       <div class="mid zp-bottom" id="mid">
       <div class="core lay-dig" id="core">
-      <div class="face" id="face">
+      <div class="face" id="face" data-tip="face">
         <div class="dig" id="dig" aria-hidden="true">
           <span class="hm"><span id="hh">00</span><span class="co" id="co">:</span><span id="mm">00</span></span>
           <span class="tail" id="tail" hidden><span class="ap" id="ap"></span><span class="ss" id="ss"></span></span>
@@ -356,9 +368,9 @@
         </svg>
       </div>
       <div class="info" id="info">
-        <div class="greet" id="greet" hidden></div>
-        <div class="date" id="date"></div>
-        <div class="prog" id="prog" hidden><div class="bar"><i id="pFill"></i></div><div class="pt"><span id="pL"></span><span id="pR"></span></div></div>
+        <div class="greet" id="greet" data-tip="greet" hidden></div>
+        <div class="date" id="date" data-tip="date"></div>
+        <div class="prog" id="prog" data-tip="prog" hidden><div class="bar"><i id="pFill"></i></div><div class="pt"><span id="pL"></span><span id="pR"></span></div></div>
       </div>
       </div>
       <div class="zones" id="zones" hidden></div>
@@ -385,13 +397,14 @@
       <span id="edHidden" style="display:contents"></span>
       <button class="ic" id="edUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
       <button class="ic" id="edGrid" title="Grid — items also snap to it" aria-label="Grid" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
+      <button class="ic" id="edHelp" title="Shortcuts and help" aria-label="Shortcuts and help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
       <button id="edReset" title="Go back to the automatic layout for this shape">Reset</button>
       <button id="edDone" class="pri">Done</button>
     </div>
 
     <!-- ===== Settings ===== -->
     <div class="panel" id="pSet" role="dialog" aria-label="Clock settings">
-      <div class="p-hd"><span>Settings</span><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-hd"><span>Settings</span><button class="ib" id="helpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="p-body">
         <div><label class="lbl">Clock face</label><div class="tg" id="sFace"><button data-v="digital">Digital</button><button data-v="analog">Analog</button></div></div>
 
@@ -474,6 +487,51 @@
 
         <div class="hint">In very small embeds the extras step aside so the time always fits — make the embed taller to see time zones and the greeting.</div>
         <div><button class="link" id="sReset">Reset all settings</button></div>
+      </div>
+    </div>
+
+    <div class="tip" id="tip" role="tooltip"></div>
+    <div class="coach" id="coach" role="status"><span id="coachMsg"></span><button id="coachOk">Got it</button></div>
+
+    <!-- ===== How it works ===== -->
+    <div class="panel" id="pHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="p-hd"><span>How it works</span><button class="ib" id="helpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body help">
+        <p class="hint">Point at anything on the clock (or long-press it on a phone) to see what it means.</p>
+        <section><h3>The clock</h3><ul>
+          <li><b>Tap the clock</b> to switch between digital and analog (you can turn this off in Settings).</li>
+          <li>The <b>greeting</b> changes through the day — morning, afternoon, evening, night — and can use your name.</li>
+          <li>The <b>date</b> can show the week number; point at it for the day of the year.</li>
+          <li>The <b>progress line</b> fills as the day (or your own hours, e.g. 9:00–17:00) goes by and shows what's left.</li>
+          <li><b>Ambient colour</b> makes the accent follow the time of day: dawn pink, morning gold, noon blue, sunset orange, night violet.</li>
+        </ul></section>
+        <section><h3>Other time zones</h3><ul>
+          <li>Each city shows its time, the difference from you, and “Tomorrow” or “Yesterday” when its date is different.</li>
+          <li>As <b>small clocks</b>: a <b>filled</b> dial means it's <b>daytime</b> there (6 am – 6 pm); an <b>outlined</b> dial means it's <b>night</b>.</li>
+          <li>Put the cities above, below, left or right of the clock. In small embeds they step aside so the time always fits.</li>
+        </ul></section>
+        <section><h3>Look</h3><ul>
+          <li><b>Transparent</b> lets your Notion page show through — set the Theme to match Notion (Dark or Light).</li>
+          <li>Each copy of the widget keeps its own settings; add <b>?instance=name</b> to the link to keep copies separate.</li>
+        </ul></section>
+        <section id="hEdit"><h3>Your own layout</h3><ul>
+          <li>Settings → Layout → <b>✎ Edit layout</b>. Drag anything to move it; drag the orange corner to resize; <b>×</b> hides an item (bring it back from the bar).</li>
+          <li><b>Pink lines</b> show when an item lines up with the centre, the margins or another item; <b>pink gap markers</b> show equal spacing; resizing snaps to other items' width or height.</li>
+          <li>Select several to <b>align</b> them (left, centre, right, top, middle, bottom) or <b>space them evenly</b>. With one item selected, it aligns to the widget.</li>
+          <li>Wide and tall embeds keep separate layouts, so a phone keeps its own. <b>Reset</b> goes back to the automatic layout.</li>
+        </ul>
+        <table class="keys">
+          <tr><td>Click</td><td>Select</td></tr>
+          <tr><td>Shift / Ctrl + click</td><td>Select several</td></tr>
+          <tr><td>Alt + drag</td><td>Move without snapping</td></tr>
+          <tr><td>Arrow keys</td><td>Nudge 1% (Shift 5%, Alt 0.2%)</td></tr>
+          <tr><td>+ / −</td><td>Bigger / smaller</td></tr>
+          <tr><td>Delete</td><td>Hide</td></tr>
+          <tr><td>Ctrl + A</td><td>Select everything</td></tr>
+          <tr><td>Ctrl + Z</td><td>Undo</td></tr>
+          <tr><td>Esc</td><td>Clear selection, then finish</td></tr>
+        </table></section>
+        <div><button class="link" id="helpReset">Show the one-time tips again</button></div>
       </div>
     </div>
 
@@ -743,14 +801,14 @@
     ZOFF=[];
     if(S.zones.length){
       const mainDay=Date.UTC(p.y,p.mo-1,p.d);
-      const zh=S.zones.map(z=>{
+      const zh=S.zones.map((z,zi)=>{
         const off=offsetOf(z.tz,now), zp=wall(off,now), dm=off-mainOff;
         ZOFF.push(off);
         const dial=asClocks?zoneDial():'', night=zp.h<6||zp.h>=18;
         const dd=Math.round((Date.UTC(zp.y,zp.mo-1,zp.d)-mainDay)/864e5);
         const a=Math.abs(dm), diff=!dm?'Same time':(dm<0?'−':'+')+(Math.floor(a/60)?Math.floor(a/60)+'h':'')+(a%60?(Math.floor(a/60)?' ':'')+(a%60)+'m':'');
         const day=dd===1?'Tomorrow':dd===-1?'Yesterday':'';
-        return '<div class="zn'+(asClocks&&night?' night':'')+'">'+dial+'<span class="zl">'+esc(z.label||cityOf(z.tz))+'</span><span class="zt">'+hm(zp,true)+'</span><span class="zd">'+diff+(day?' · '+day:'')+'</span></div>';
+        return '<div class="zn'+(asClocks&&night?' night':'')+'" data-tip="zone" data-zi="'+zi+'">'+dial+'<span class="zl">'+esc(z.label||cityOf(z.tz))+'</span><span class="zt">'+hm(zp,true)+'</span><span class="zd">'+diff+(day?' · '+day:'')+'</span></div>';
       });
       if(mounted){ $('zones').innerHTML=''; ITEM_IDS.forEach(id=>{ if(id[0]==='z'&&BOX[id]) BOX[id].firstChild.innerHTML=zh[+id[1]]||''; }); }
       else $('zones').innerHTML=zh.join('');
@@ -1013,7 +1071,7 @@
     $('edGrid').classList.toggle('on',!!S.lay.grid); $('edGrid').setAttribute('aria-pressed',!!S.lay.grid);
     UNDO=[]; $('edUndo').disabled=true; fit(); setSel([]);
     ITEM_IDS.forEach(id=>{ if(BOX[id]) BOX[id].tabIndex=0; });
-    toast('Click to select · Shift-click for more · hold Alt to turn snapping off');
+    coach('edit','Drag to move, drag the corner to resize. Click to select, Shift-click to pick several, then use the align buttons. Hold Alt to move without snapping. The ? button lists every shortcut.');
     const first=ITEM_IDS.map(id=>BOX[id]).find(b=>b&&!b.hidden); if(first) first.focus({preventScroll:true});
   }
   function exitEdit(){
@@ -1301,7 +1359,7 @@
   }
 
   function switchFace(){ S.face=S.face==='digital'?'analog':'digital'; save(); render(true); if($('pSet').classList.contains('open')) prepSettings(); }
-  $('face').addEventListener('click',()=>{ if(S.tap&&!editing) switchFace(); });
+  $('face').addEventListener('click',()=>{ if(tipByPress){ tipByPress=false; return; } if(S.tap&&!editing) switchFace(); });
   $('face').addEventListener('keydown',e=>{ if(S.tap&&!editing&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); switchFace(); } });
 
   let returnFocus=null;
@@ -1319,7 +1377,7 @@
   }
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
   $('gearBtn').onclick=()=>openPanel('pSet');
-  document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(document.querySelector('.panel.open')) closePanels(); else if(editing&&SEL.size) setSel([]); else if(editing) exitEdit(); });
+  document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if($('pHelp').classList.contains('open')) closeHelp(); else if(document.querySelector('.panel.open')) closePanels(); else if(editing&&SEL.size) setSel([]); else if(editing) exitEdit(); });
 
   function tg(id,onPick){
     const el=$(id);
@@ -1341,15 +1399,15 @@
   const setHours =tg('sHours', v=>{ set('hours',v); });
   const setWeek  =tg('sWeek',  v=>set('week',bool(v)));
   const setGreet =tg('sGreet', v=>set('greet',bool(v)));
-  const setProg  =tg('sProg',  v=>set('prog',v));
-  const setZStyle=tg('sZStyle',v=>{ ['wide','tall'].forEach(k=>{ if(S.lay[k]) delete S.lay[k].zd; }); set('zoneStyle',v); });
+  const setProg  =tg('sProg',  v=>{ set('prog',v); if(v!=='off') coach('prog','The line fills as '+(v==='day'?'the day':'your hours')+' go'+(v==='day'?'es':'')+' by. Point at it (or long-press) to see how much is left.'); });
+  const setZStyle=tg('sZStyle',v=>{ ['wide','tall'].forEach(k=>{ if(S.lay[k]) delete S.lay[k].zd; }); set('zoneStyle',v); if(v==='clocks') coach('clocks','Filled dial = daytime in that city, outlined = night there. Point at a city (or long-press) for the time difference.'); });
   const setSide  =tg('sSide',  v=>set('side',v));
   const setLay   =tg('sLay',   v=>{ if(editing) exitEdit(); if(v==='custom'&&!S.lay[shapeNow()]){ enterEdit(); return; } S.lay.mode=v; save(); render(); prepSettings(); });
   $('edBtn').onclick=()=>enterEdit();
   const setZPos  =tg('sZPos',  v=>set('zonePos',v));
   const setTheme =tg('sTheme', v=>set('theme',v));
   const setBg    =tg('sBg',    v=>set('bg',v));
-  const setAmb   =tg('sAmb',   v=>set('ambient',bool(v)));
+  const setAmb   =tg('sAmb',   v=>{ set('ambient',bool(v)); if(v==='1') coach('ambient','The accent colour now follows the time of day: dawn pink, morning gold, noon blue, sunset orange, night violet.'); });
   const setTap   =tg('sTap',   v=>set('tap',bool(v)));
 
   $('sName').addEventListener('input',e=>{ S.name=clip(e.target.value,30); save(); tickOnce(true); });
@@ -1466,11 +1524,108 @@
   });
 
   /* ==========================================================================
+     9b. HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  /* Tips: point at something (or long-press it on a phone) to see what it means. */
+  function diffWords(dm){
+    if(!dm) return 'same time as you';
+    const a=Math.abs(dm), t=(Math.floor(a/60)?Math.floor(a/60)+'h':'')+(a%60?(Math.floor(a/60)?' ':'')+(a%60)+'m':'');
+    return t+(dm<0?' behind you':' ahead of you');
+  }
+  function tipText(el){
+    const k=el.dataset.tip, now=Date.now(), p=wall(mainOff,now);
+    if(k==='face'){
+      const l=[];
+      if(S.tap) l.push('Tap to switch to the '+(S.face==='digital'?'analog':'digital')+' clock');
+      if(S.tz) l.push('Showing '+cityOf(S.tz)+' time');
+      if(S.ambient) l.push('The colour follows the time of day');
+      return l.join('\n');
+    }
+    if(k==='zone'){
+      const z=S.zones[+el.dataset.zi]; if(!z) return '';
+      const off=offsetOf(z.tz,now), zp=wall(off,now), night=zp.h<6||zp.h>=18;
+      const dd=Math.round((Date.UTC(zp.y,zp.mo-1,zp.d)-Date.UTC(p.y,p.mo-1,p.d))/864e5);
+      const dial=S.zoneStyle==='clocks'?(night?' (outlined dial)':' (filled dial)'):'';
+      return (z.label||cityOf(z.tz))+' · '+(night?'night':'daytime')+' there'+dial+'\n'+diffWords(off-mainOff)+(dd===1?' · tomorrow':dd===-1?' · yesterday':' · same day');
+    }
+    if(k==='prog') return $('pL').textContent+' done · '+$('pR').textContent+'\nThe line fills as '+(S.prog==='day'?'the day':'your hours')+' go'+(S.prog==='day'?'es':'')+' by';
+    if(k==='date'){
+      const doy=Math.round((Date.UTC(p.y,p.mo-1,p.d)-Date.UTC(p.y,0,1))/864e5)+1, len=((p.y%4===0&&p.y%100!==0)||p.y%400===0)?366:365;
+      return 'Day '+doy+' of '+len+' · week '+isoWeek(p.y,p.mo,p.d);
+    }
+    if(k==='greet') return 'Changes through the day: morning, afternoon, evening, night'+(S.name?'':'\nAdd your name in Settings');
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=$('tip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=$('app').getBoundingClientRect(), r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    let x=r.left-A.left+r.width/2-tw/2, y=r.top-A.top-th-8;
+    if(y<6) y=r.bottom-A.top+8;
+    if(y+th>A.height-6) y=Math.max(6,(A.height-th)/2);
+    t.style.left=clampN(x,6,A.width-tw-6)+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; $('tip').classList.remove('show'); }
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!editing&&!document.querySelector('.panel.open')?el:null; };
+  $('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  $('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  $('app').addEventListener('pointerdown',e=>{
+    hideTip();
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    clearTimeout(tipT); tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  $('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const endPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); } else { clearTimeout(tipT); } };
+  $('app').addEventListener('pointerup',endPress); $('app').addEventListener('pointercancel',endPress);
+  $('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+
+  /* One-time notes: shown the first time a feature is used, then never again
+     (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='clk1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)) return;
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    $('coachMsg').textContent=text; $('coach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(()=>$('coach').classList.remove('show'),autoHide);
+  }
+  $('coachOk').onclick=()=>{ clearTimeout(coach.t); $('coach').classList.remove('show'); };
+
+  /* The guide */
+  function openHelp(section){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    helpFrom=document.activeElement;
+    $('pHelp').classList.add('open');
+    const body=$('pHelp').querySelector('.p-body');
+    setTimeout(()=>{ body.scrollTop=section?Math.max(0,$(section).offsetTop-body.offsetTop-8):0; $('pHelp').querySelector('.p-hd button').focus({preventScroll:true}); },30);
+  }
+  let helpFrom=null;
+  function closeHelp(){ $('pHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  $('helpBtn').onclick=()=>openHelp();
+  $('edHelp').onclick=()=>openHelp('hEdit');
+  $('helpClose').onclick=closeHelp;
+  $('helpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+
+  /* ==========================================================================
      10. INIT
      ========================================================================== */
   load();
   try{ localStorage.setItem(KEY+'_probe','1'); localStorage.removeItem(KEY+'_probe'); }catch(e){ storageOK=false; }
   render(); schedule();
+  if(S.tap) setTimeout(()=>coach('tap','Tip: tap the clock to switch between digital and analog. Point at anything (or long-press on a phone) to see what it means.',12000),1500);
   if(!storageOK) setTimeout(()=>toast('This browser won\'t save your clock settings'),600);
   </script>
 </body>
