@@ -17,6 +17,9 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
 | 🌧 Matrix Rain | https://adrisol-studio.github.io/notion-widgets/widget-matrix.html |
 | 🗓 Timetable | https://adrisol-studio.github.io/notion-widgets/widget-timetable.html |
 | 🎓 GPA Calculator | https://adrisol-studio.github.io/notion-widgets/widget-gpa.html |
+| 🎧 Ambient Sounds | https://adrisol-studio.github.io/notion-widgets/widget-sounds.html |
+| 🫧 Breathe | https://adrisol-studio.github.io/notion-widgets/widget-breathe.html |
+| ❝ Daily Quote | https://adrisol-studio.github.io/notion-widgets/widget-quote.html |
 
 ---
 
@@ -37,6 +40,12 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
 | Timetable | Narrow | 340px | 520px |
 | GPA Calculator | Full | 560px | 640px |
 | GPA Calculator | Narrow | 340px | 560px |
+| Ambient Sounds | Full | 560px | 560px |
+| Ambient Sounds | Narrow | 340px | 720px |
+| Breathe | — | 420px | 520px |
+| Breathe | Compact | 360px | 300px |
+| Daily Quote | Banner | 600px | 260px |
+| Daily Quote | Small | 320px | 220px |
 
 ---
 
@@ -144,3 +153,31 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Portable link** (`#d=…`), copy-backup / restore, a warning when the browser won't let the embed save, and two open copies stay in sync
   - **Adapts to the device** — course rows stack on phones, bigger tap targets on touch, fields that don't trigger iPhone zoom, and a compact header so Settings stays on screen in narrow embeds at any zoom; keyboard friendly throughout
   - Accent colour, 2 or 3 decimals, zoom 70 – 140 %, sample grades for each scale; `?instance=name` keeps several copies on one page separate
+
+- `widget-sounds.html` — Ambient sound mixer with a Notion-native base (Notion's dark grey / white, Inter) and its own mood: soft glowing tiles, each sound in its own colour, with little level bars while it plays. Features:
+  - **Eight sounds** — Rain, Thunder, Wind, Waves, Fire, Café, Brown noise and Pink noise, all **made live in the browser** (Web Audio) — no audio files, nothing downloaded, works offline. Rain has drops, fire crackles and pops, thunder rolls in now and then, waves swell and break, the café has cups clinking
+  - **Mix freely** — tap a sound to switch it on, each with its own volume; levels are balanced so the same slider position sounds equally loud, and a limiter keeps big mixes from distorting
+  - **Play / pause** with gentle fades (or instant), **master volume**, **Space** to play / pause
+  - **Sleep timer** — 15 / 30 / 45 / 60 / 90 min with a countdown in the header; the last seconds fade out, then it pauses
+  - **Mixes** — Rainy café, Cozy cabin, Thunderstorm, Ocean breeze, Deep focus, Library hush, plus up to 20 of your own (save, rename by saving again, delete with undo)
+  - Opens paused with your last mix ready (browsers only allow sound after a tap) and tells you if the browser blocked sound; a warning if the browser won't save your mix; two open copies share settings and saved mixes
+  - **Adapts to the device** — 4 / 3 / 2 / 1 columns by width, bigger sliders and buttons on touch, keyboard friendly; accent colour, Auto / Dark / Light, zoom 70 – 140 %; `?instance=name` keeps several copies separate
+  - On iPhone, the silent switch also mutes web audio — turn it off if you hear nothing
+
+- `widget-breathe.html` — Guided breathing with a Notion-native base and its own calm mood: a glowing orb that grows as you breathe in, holds, and shrinks as you breathe out, with the phase and a countdown inside it and a ring that fills as the session goes on. Features:
+  - **Patterns** — Box (4-4-4-4), 4-7-8, Calm (4-6), Coherent (5.5-5.5) and **Custom** (breathe in / hold / out / hold, half-second steps)
+  - **Sessions** — 1, 3, 5 or 10 minutes, or open-ended; a session always ends on a whole breath (3 min of Box = 11 breaths), then shows "Well done" with the time and breath count
+  - **Start / Pause / Resume / Reset** — pausing keeps your exact place; Space starts / pauses, R resets; pattern and length lock during a session
+  - **Soft tone** on each phase (rising for in, falling for out, a quiet tick for holds) with its own volume, and an optional **phone vibration**
+  - **Today** minutes and a **day streak** (days with at least 1 minute), kept on this device
+  - **Orb colours** — Aurora, Ocean, Sunset, Forest, Mono (dark text on the light orbs so the countdown stays readable); Auto / Dark / Light; zoom 70 – 140 %; hide the countdown numbers if you prefer
+  - **Calm for everyone** — respects "reduce motion" (the orb brightens and dims instead of changing size); screen readers hear only the phase changes, not every second
+  - **Adapts to the embed** — the orb sizes itself from both width and height; short embeds move the session length into Settings and drop the small line under the orb; touch-sized buttons; keyboard friendly; `?instance=name` keeps copies separate
+
+- `widget-quote.html` — Quote of the day with a Notion-native base and its own mood: type first — the quote is set large and sizes itself to fit any embed, with an accent quote mark. Features:
+  - **52 built-in quotes** in Study, Motivation, Wisdom, Calm and Literary — only lines whose authors are well documented (commonly misattributed quotes are left out)
+  - **New quote every day** (the same one all day; each quote appears once before any repeats and never twice in a row), **every hour**, or **every visit**
+  - **Previous / next** (also ← / → keys and swiping on phones), **♥ favourites** with their own category, **copy** (with a select-and-copy fallback when the embed blocks the clipboard)
+  - **Your own quotes** — add, edit, delete with undo, or **paste a list** ("Quote — Author" per line, or a CSV with a Quote,Author header such as the planner's quotes.csv); duplicates are skipped
+  - **Looks** — Modern, Serif or Handwritten type; Plain, soft Glow or Card background; centred or left-aligned; accent colour; text size 70 – 140 %; Auto / Dark / Light
+  - **Adapts to the embed** — text fits from tiny 260 × 160 boxes to wide banners; touch-sized buttons; keyboard friendly; two open copies share favourites and your quotes; `?instance=name` keeps copies separate
