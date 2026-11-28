@@ -92,7 +92,34 @@
     .qauthor { margin-top: calc(var(--fs, 28px) * .5); font-size: clamp(12px, calc(var(--fs, 28px) * .45), 15px); color: var(--sub); font-weight: 500; display: flex; align-items: center; gap: 8px; }
     .qauthor::before { content: ''; width: 18px; height: 1.5px; background: var(--acc); border-radius: 2px; }
     .align-center .qauthor::before { display: none; }
-    .qbox.swap .qtext, .qbox.swap .qauthor { opacity: 0; transform: translateY(6px); }
+    .qbox.swap .qtext, .qbox.swap .qauthor, .qbox.swap .qsrc { opacity: 0; transform: translateY(6px); }
+    .qauthor { cursor: pointer; }
+    .qauthor:hover { color: var(--text); }
+    .qauthor:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 4px; }
+    .qsrc { margin-top: calc(var(--fs, 28px) * .14); font-size: clamp(10.5px, calc(var(--fs, 28px) * .34), 12.5px); color: var(--faint); line-height: 1.35; max-width: 100%; }
+    @container app (max-height: 200px) { .qsrc { display: none; } }
+    #nextBtn.busy { opacity: .45; animation: qpulse 1s ease-in-out infinite; }
+    @keyframes qpulse { 50% { opacity: .2; } }
+    @media (prefers-reduced-motion: reduce) { #nextBtn.busy { animation: none; } }
+    .about section { display: flex; flex-direction: column; gap: 6px; }
+    .about h3 { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    .about p { font-size: 12.5px; line-height: 1.55; color: var(--sub); }
+    .ab-q { font-family: 'Instrument Serif', Georgia, serif; font-size: 22px; line-height: 1.3; color: var(--text); }
+    .ab-a { font-size: 13px; font-weight: 600; color: var(--sub); margin-top: -6px; }
+    .ab-src { font-size: 12.5px; line-height: 1.5; color: var(--text); }
+    .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; margin-right: 4px; white-space: nowrap; }
+    .badge.ok { background: color-mix(in srgb, #4dab9a 20%, transparent); color: #4dab9a; }
+    .badge.mid { background: color-mix(in srgb, #7aa2f7 20%, transparent); color: #7aa2f7; }
+    .badge.warn { background: color-mix(in srgb, #e9a46a 22%, transparent); color: #d08b4f; }
+    .ab-link { font-size: 12px; font-weight: 600; color: var(--acc); text-decoration: none; align-self: flex-start; }
+    .ab-link:hover { text-decoration: underline; }
+    .who { display: flex; gap: 12px; align-items: center; }
+    .who img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--card2); }
+    .who b { font-size: 14px; color: var(--text); }
+    .ab-think { font-size: 14px !important; color: var(--text) !important; font-style: italic; }
+    .ab-more { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .about .credit { font-size: 11px; color: var(--faint); }
+    .about .credit a { color: var(--faint); }
     @media (prefers-reduced-motion: reduce) { .qtext { transition: none; } }
     .empty { text-align: center; color: var(--sub); font-size: 13px; line-height: 1.6; max-width: 280px; }
     .empty b { color: var(--text); }
@@ -143,6 +170,19 @@
     .ml-it .tx { flex: 1; min-width: 0; line-height: 1.4; }
     .ml-it .tx small { display: block; color: var(--faint); font-size: 11px; margin-top: 2px; }
 
+    .tip { position: absolute; z-index: 90; max-width: min(260px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; }
+    .tip.show { opacity: 1; transform: none; }
+    .coach { position: absolute; left: 50%; top: 50px; transform: translate(-50%, -4px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    @container app (max-height: 240px) { .coach { top: 40px; font-size: 11.5px; padding: 7px 9px; gap: 8px; line-height: 1.35; } .coach button { padding: 4px 8px; font-size: 11.5px; } }
+    .coach button { border: none; background: var(--acc); color: #1b1b1b; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+    .help section { display: flex; flex-direction: column; gap: 6px; }
+    .help h3 { font-size: 13px; font-weight: 700; }
+    .help ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .help b { color: var(--text); font-weight: 600; }
+    .help .keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .help .keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line); vertical-align: top; }
+    .help .keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
     .toast { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
     .toast button { border: none; background: none; color: var(--acc); font-weight: 700; font-size: 12px; cursor: pointer; }
@@ -168,33 +208,41 @@
 <body>
   <div class="app" id="app">
     <header class="hd">
-      <select class="cat" id="catSel" aria-label="Category"></select>
+      <select class="cat" id="catSel" aria-label="Category" data-tip="cat"></select>
       <button class="ib" id="gearBtn" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
       <span class="hd-sp"></span>
-      <span class="when" id="when"></span>
+      <span class="when" id="when" data-tip="when"></span>
     </header>
 
     <div class="stage" id="stage">
       <figure class="qbox" id="qbox">
         <div class="mark" aria-hidden="true">“</div>
         <blockquote class="qtext" id="qtext"></blockquote>
-        <figcaption class="qauthor" id="qauthor"></figcaption>
+        <figcaption class="qauthor" id="qauthor" data-tip="quote" role="button" tabindex="0" aria-label="About this quote"></figcaption>
+        <div class="qsrc" id="qsrc" data-tip="src" hidden></div>
       </figure>
     </div>
 
     <div class="ctl">
       <button class="ib" id="prevBtn" title="Previous quote" aria-label="Previous quote"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
       <button class="ib fav" id="favBtn" title="Favourite" aria-label="Favourite" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.4 8.6 3 5 6.5 5c2 0 3.5 1.2 5.5 3.3C14 6.2 15.5 5 17.5 5 21 5 22.6 8.6 21.2 11.4 19 15.6 12 20 12 20z"/></svg></button>
-      <span class="pos" id="pos"></span>
+      <span class="pos" id="pos" data-tip="pos"></span>
       <button class="ib" id="copyBtn" title="Copy quote" aria-label="Copy quote"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg></button>
+      <button class="ib" id="infoBtn" title="About this quote (I)" aria-label="About this quote"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".7" fill="currentColor"/></svg></button>
       <button class="ib" id="nextBtn" title="Next quote" aria-label="Next quote"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
     </div>
 
     <!-- ===== Settings ===== -->
     <div class="panel" id="pSet" role="dialog" aria-label="Settings">
-      <div class="p-hd"><span>Settings</span><button class="ib" data-close title="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-hd"><span>Settings</span><button class="ib" id="helpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="p-body">
         <div><label class="lbl">New quote</label><div class="tg" id="sMode"><button data-v="day">Every day</button><button data-v="hour">Every hour</button><button data-v="visit">Every visit</button></div></div>
+        <div><label class="lbl">Quotes from</label><div class="tg" id="sSource"><button data-v="web">Wikiquote (internet)</button><button data-v="local">Built-in only</button></div>
+          <div class="hint" style="margin-top:6px">Wikiquote gives thousands of quotes, each with its source. Without internet the 52 built-in quotes are used.</div></div>
+        <div class="row" style="gap:12px">
+          <div style="flex:1;min-width:130px"><label class="lbl">Source under the author</label><div class="tg" id="sShowSrc"><button data-v="1">Show</button><button data-v="0">Hide</button></div></div>
+          <div style="flex:1;min-width:130px"><label class="lbl">Built-in: documented only</label><div class="tg" id="sSrcOnly"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+        </div>
         <div><label class="lbl">Font</label><div class="tg" id="sFont"><button data-v="modern">Modern</button><button data-v="serif">Serif</button><button data-v="hand">Handwritten</button></div></div>
         <div><label class="lbl">Background</label><div class="tg" id="sBg"><button data-v="plain">Plain</button><button data-v="glow">Glow</button><button data-v="card">Card</button><button data-v="clear">Transparent</button></div>
           <div class="hint" id="clearHint" hidden style="margin-top:6px">Transparent lets your Notion page show behind the quote. Set <b>Theme</b> to match Notion — Dark or Light (or Auto if Notion follows your device).</div></div>
@@ -218,6 +266,7 @@
       <div class="p-body">
         <div><label class="lbl" for="aText">Quote</label><textarea class="ta" id="aText" maxlength="400" placeholder="Words worth remembering…"></textarea></div>
         <div><label class="lbl" for="aAuthor">Author (optional)</label><input class="in" id="aAuthor" maxlength="80" placeholder="e.g. Seneca"></div>
+        <div><label class="lbl" for="aSrc">Source (optional)</label><input class="in" id="aSrc" maxlength="160" placeholder="e.g. Letters to Lucilius, letter 13"></div>
         <div class="err" id="aErr"></div>
         <div class="row"><button class="btn pri" id="aSave">Save quote</button><button class="btn" data-close>Cancel</button></div>
       </div>
@@ -238,6 +287,59 @@
     <div class="panel" id="pCopy" role="dialog" aria-label="Copy" style="z-index:60">
       <div class="p-hd"><span>Copy this</span><button class="ib" data-close title="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="p-body"><div class="hint">This page doesn't allow automatic copying. The text is selected — press <b>Ctrl + C</b> (or <b>⌘ + C</b>), or long-press and choose <b>Copy</b>.</div><textarea class="ta" id="cpText" readonly></textarea></div>
+    </div>
+
+    <!-- ===== About this quote ===== -->
+    <div class="panel" id="pAbout" role="dialog" aria-label="About this quote" style="z-index:56">
+      <div class="p-hd"><span>About this quote</span><button class="ib" data-close title="Close" aria-label="Close about this quote"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body about" id="abBody"></div>
+    </div>
+
+    <div class="tip" id="tip" role="tooltip"></div>
+    <div class="coach" id="coach" role="status"><span id="coachMsg"></span><button id="coachOk">Got it</button></div>
+
+    <!-- ===== How it works ===== -->
+    <div class="panel" id="pHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="p-hd"><span>How it works</span><button class="ib" id="helpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body help">
+        <p class="hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Where the quotes come from</h3><ul>
+          <li>With internet, quotes come from <b>Wikiquote</b> — thousands of them, each listed with its source. “All quotes” starts every day with Wikiquote's <b>Quote of the Day</b>, chosen by its editors.</li>
+          <li><b>‹ ›</b> fetch more from respected writers, scientists, leaders and thinkers in the category you pick. Quotes Wikiquote marks as attributed, disputed or misattributed are never shown.</li>
+          <li>Without internet (or with “Built-in only” in Settings) you get the <b>52 built-in quotes</b>, checked by hand.</li>
+          <li>Prefer more change? In Settings choose a new quote <b>every hour</b> or on <b>every visit</b>.</li>
+        </ul></section>
+        <section><h3>The story behind a quote</h3><ul>
+          <li>Tap the <b>author's name</b> or <b>ⓘ</b> (or press I) to open <b>About this quote</b>: where it comes from, a short biography and photo of the person, and space for your own thoughts.</li>
+          <li>Each source gets an honest label: <b>✓ Documented / Translated / Sourced</b> (in the author's own work), <b>Reported</b> (written down by someone else), <b>From the film</b>, <b>Traditional</b>, or <b>Attributed</b> (widely credited, but no original found).</li>
+          <li>The built-in quotes also explain <b>what it means</b>, give an <b>example from real life</b> and a small <b>“Try this”</b>. Internet quotes give you a question to think about instead.</li>
+          <li><b>My thoughts</b> saves your own notes with each quote, on this device.</li>
+          <li>The short source under the author can be hidden in Settings, and “Built-in: documented only” hides the built-in quotes whose origin can't be confirmed.</li>
+        </ul></section>
+        <section><h3>Browsing</h3><ul>
+          <li><b>‹ ›</b> (or the ← → keys, or a swipe on a phone) show the previous / next quote. The number in the middle (e.g. 3 / 52) is where you are in the list.</li>
+          <li>The menu at the top picks a <b>category</b> — Study, Motivation, Wisdom, Calm, Literary — or <b>♥ Favourites</b> and <b>My quotes</b>.</li>
+        </ul></section>
+        <section><h3>Favourites &amp; your own quotes</h3><ul>
+          <li><b>♥</b> keeps a quote in your Favourites; tap it again to remove it.</li>
+          <li>In Settings, <b>+ Add a quote</b>, or <b>Paste a list</b> — one per line like “Quote — Author”, or a CSV with a Quote,Author header (like the planner's quotes.csv). Duplicates are skipped.</li>
+          <li>Edit or delete your quotes in Settings; a deleted quote can be brought back with Undo.</li>
+          <li>The <b>copy</b> button copies the quote and its author. If Notion blocks copying, the text appears selected so you can copy it yourself.</li>
+        </ul></section>
+        <section><h3>Look</h3><ul>
+          <li><b>Modern, Serif or Handwritten</b> type; <b>Plain, Glow, Card</b> or <b>Transparent</b> background (match the Theme to Notion); centred or left-aligned; accent colour; text size.</li>
+          <li>The built-in quotes only use authors who are well documented.</li>
+          <li>Favourites, your quotes and your thoughts are kept on this device; add <b>?instance=name</b> to the link to keep separate copies.</li>
+          <li>Quotes from <a href="https://en.wikiquote.org" target="_blank" rel="noopener">Wikiquote</a>, biographies from <a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0).</li>
+        </ul></section>
+        <section><h3>Keys</h3>
+        <table class="keys">
+          <tr><td>← / →</td><td>Previous / next quote</td></tr>
+          <tr><td>I</td><td>About this quote</td></tr>
+          <tr><td>Esc</td><td>Close Settings or this guide</td></tr>
+        </table></section>
+        <div><button class="link" id="helpReset">Show the one-time tips again</button></div>
+      </div>
     </div>
 
     <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
@@ -316,8 +418,8 @@
      ========================================================================== */
   const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
   const KEY='qte1_'+INSTANCE;
-  const DEF={theme:'dark',accent:'#e9a46a',font:'modern',bg:'glow',align:'center',mode:'day',cat:'all',zoom:100};
-  let S={...DEF}, FAVS=[], MINE=[], storageOK=true;
+  const DEF={theme:'dark',accent:'#e9a46a',font:'modern',bg:'glow',align:'center',mode:'day',cat:'all',zoom:100,source:'web',showSrc:true,srcOnly:false};
+  let S={...DEF}, FAVS=[], MINE=[], FAVW=[], NOTES={}, storageOK=true;   // FAVW: favourite internet quotes (kept whole); NOTES: your thoughts per quote
   let offset=0;              // how far prev/next has moved from today's pick
   let visitSeed=Math.random();
 
@@ -329,7 +431,7 @@
   function uid(){ return Math.random().toString(36).slice(2,10); }
   function clip(v,n){ return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,n); }
 
-  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({s:S,favs:FAVS,mine:MINE})); storageOK=true; }catch(e){ storageOK=false; } }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({s:S,favs:FAVS,mine:MINE,favw:FAVW,notes:NOTES})); storageOK=true; }catch(e){ storageOK=false; } }
   function clean(p){
     const s=p&&p.s||{}, o={...DEF};
     if(['auto','dark','light'].includes(s.theme)) o.theme=s.theme;
@@ -340,12 +442,17 @@
     if(['day','hour','visit'].includes(s.mode)) o.mode=s.mode;
     if(CATS.some(c=>c[0]===s.cat)) o.cat=s.cat;
     const z=+s.zoom; if(z>=70&&z<=140) o.zoom=z;
-    const mine=(p&&Array.isArray(p.mine)?p.mine:[]).slice(0,500).map(q=>({id:/^c[a-z0-9]{4,12}$/.test(q&&q.id||'')?q.id:'c'+uid(),text:clip(q&&q.text,400),author:clip(q&&q.author,80),cat:'mine'})).filter(q=>q.text);
-    const ids=new Set([...BUILTIN,...mine].map(q=>q.id));
+    if(['web','local'].includes(s.source)) o.source=s.source;
+    if(typeof s.showSrc==='boolean') o.showSrc=s.showSrc;
+    if(typeof s.srcOnly==='boolean') o.srcOnly=s.srcOnly;
+    const mine=(p&&Array.isArray(p.mine)?p.mine:[]).slice(0,500).map(q=>({id:/^c[a-z0-9]{4,12}$/.test(q&&q.id||'')?q.id:'c'+uid(),text:clip(q&&q.text,400),author:clip(q&&q.author,80),src:clip(q&&q.src,160),cat:'mine'})).filter(q=>q.text);
+    const favw=(p&&Array.isArray(p.favw)?p.favw:[]).slice(0,1000).filter(q=>q&&/^w[a-z0-9]{3,12}$/.test(q.id||'')&&q.text).map(q=>({id:q.id,text:clip(q.text,400),author:clip(q.author,80),src:clip(q.src,200),page:clip(q.page,120),cat:'web'}));
+    const ids=new Set([...BUILTIN,...mine,...favw].map(q=>q.id));
     const favs=(p&&Array.isArray(p.favs)?p.favs:[]).filter(id=>ids.has(id)).slice(0,1000);
-    return {s:o,mine,favs};
+    const notes={}; if(p&&p.notes&&typeof p.notes==='object') Object.keys(p.notes).slice(0,500).forEach(k=>{ if(/^[bcw][a-z0-9]{1,13}$/.test(k)&&typeof p.notes[k]==='string'&&p.notes[k].trim()) notes[k]=p.notes[k].slice(0,2000); });
+    return {s:o,mine,favs,favw:favw.filter(q=>favs.includes(q.id)),notes};
   }
-  function load(){ try{ const raw=localStorage.getItem(KEY); if(raw){ const c=clean(JSON.parse(raw)); S=c.s; MINE=c.mine; FAVS=c.favs; } }catch(e){} }
+  function load(){ try{ const raw=localStorage.getItem(KEY); if(raw){ const c=clean(JSON.parse(raw)); S=c.s; MINE=c.mine; FAVS=c.favs; FAVW=c.favw; NOTES=c.notes; } }catch(e){} }
 
   /* ==========================================================================
      3. PICKING
@@ -354,9 +461,9 @@
      quote all day and a different one tomorrow. Prev / next walk that order.
      ========================================================================== */
   function pool(){
-    const all=[...BUILTIN,...MINE];
+    if(S.cat==='fav') return [...BUILTIN,...MINE,...FAVW].filter(q=>FAVS.includes(q.id));
+    const all=[...BUILTIN.filter(q=>!S.srcOnly||isSolid(q)),...MINE];   // "Documented sources only" hides built-ins with weak origins
     if(S.cat==='all') return all;
-    if(S.cat==='fav') return all.filter(q=>FAVS.includes(q.id));
     return all.filter(q=>q.cat===S.cat);
   }
   /* Whole days since 1 Jan 2020 in local time (DST-safe via rounding). */
@@ -383,7 +490,7 @@
   function current(){
     const o=order(); if(!o.length) return null;
     const n=o.length, i=(((baseIndex(n)+offset)%n)+n)%n;
-    return {q:[...BUILTIN,...MINE].find(x=>x.id===o[i]), i, n};
+    return {q:[...BUILTIN,...MINE,...FAVW].find(x=>x.id===o[i]), i, n};
   }
 
   /* ==========================================================================
@@ -419,14 +526,20 @@
     stage.className='stage bg-'+S.bg+' align-'+S.align+' f-'+S.font;
     $('app').classList.toggle('bg-glow',S.bg==='glow');
     document.documentElement.classList.toggle('clear',S.bg==='clear');
-    const cur=current();
+    const cur=cq();
     const box=$('qbox');
     const paint=()=>{
-      if(!cur){
+      $('nextBtn').classList.toggle('busy',webOn()&&WEB.loading);
+      if(cur&&cur.loading){
+        $('qtext').innerHTML='<span class="empty">Finding a quote…</span>';
+        $('qauthor').hidden=true; $('qsrc').hidden=true; box.querySelector('.mark').hidden=true;
+        ['favBtn','copyBtn','prevBtn','nextBtn','infoBtn'].forEach(id=>$(id).disabled=true);
+        $('pos').textContent=''; $('when').textContent='';
+      }else if(!cur){
         $('qtext').innerHTML=S.cat==='fav'?'<span class="empty">No favourites yet — tap <b>♥</b> on a quote you love.</span>'
           :'<span class="empty">No quotes of your own yet — add some in <b>Settings ⚙</b>.</span>';
-        $('qauthor').textContent=''; $('qauthor').hidden=true; box.querySelector('.mark').hidden=true;
-        $('favBtn').disabled=$('copyBtn').disabled=$('prevBtn').disabled=$('nextBtn').disabled=true;
+        $('qauthor').textContent=''; $('qauthor').hidden=true; $('qsrc').hidden=true; box.querySelector('.mark').hidden=true;
+        $('favBtn').disabled=$('copyBtn').disabled=$('prevBtn').disabled=$('nextBtn').disabled=$('infoBtn').disabled=true;
         $('pos').textContent=''; $('when').textContent='';
       }else{
         $('qtext').textContent=cur.q.text;
@@ -434,11 +547,19 @@
         box.querySelector('.mark').hidden=false;
         const fav=FAVS.includes(cur.q.id);
         $('favBtn').classList.toggle('on',fav); $('favBtn').setAttribute('aria-pressed',fav); $('favBtn').title=fav?'Remove from favourites':'Add to favourites';
-        $('favBtn').disabled=$('copyBtn').disabled=false;
-        $('prevBtn').disabled=$('nextBtn').disabled=cur.n<2;
-        $('pos').textContent=cur.n>1?(cur.i+1)+' / '+cur.n:'';
-        $('when').textContent=offset===0?whenLabel():'';
+        $('favBtn').disabled=$('copyBtn').disabled=$('infoBtn').disabled=false;
+        const sl=srcLine(cur.q); $('qsrc').textContent=sl; $('qsrc').hidden=!S.showSrc||!sl;
+        if(cur.web){
+          $('prevBtn').disabled=cur.i<=0; $('nextBtn').disabled=!!WEB.loading;
+          $('pos').textContent='';
+          $('when').textContent=cur.i===0?(cur.q.qotd?'Quote of the day':whenLabel()):'';
+        }else{
+          $('prevBtn').disabled=$('nextBtn').disabled=cur.n<2;
+          $('pos').textContent=cur.n>1?(cur.i+1)+' / '+cur.n:'';
+          $('when').textContent=S.source==='web'&&WEB.failed&&WEB_CATS.includes(S.cat)?'Offline · built-in quotes':offset===0?whenLabel():'';
+        }
       }
+      $('pos').hidden=!$('pos').textContent;
       fit();
     };
     if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){ box.classList.add('swap'); setTimeout(()=>{ paint(); box.classList.remove('swap'); },160); }
@@ -448,26 +569,28 @@
   /* ==========================================================================
      6. CONTROLS
      ========================================================================== */
-  function step(d){ offset+=d; render(true); }
+  function step(d){ if(webOn()) return webStep(d); offset+=d; render(true); }
   $('prevBtn').onclick=()=>step(-1);
   $('nextBtn').onclick=()=>step(1);
-  $('catSel').onchange=e=>{ S.cat=e.target.value; offset=0; save(); render(true); };
+  $('catSel').onchange=e=>{ S.cat=e.target.value; offset=0; save(); if(S.source==='web'&&WEB_CATS.includes(S.cat)){ WEB.failed=false; webInit(); } else render(true); };
   $('favBtn').onclick=()=>{
-    const cur=current(); if(!cur) return;
+    const cur=cq(); if(!cur||!cur.q) return;
     const i=FAVS.indexOf(cur.q.id);
+    if(cur.q.cat==='web'){ const w=FAVW.findIndex(x=>x.id===cur.q.id); if(i>=0){ if(w>=0) FAVW.splice(w,1); } else if(w<0){ const q=cur.q; FAVW.push({id:q.id,text:q.text,author:q.author,src:q.src||'',page:q.page||'',cat:'web'}); } }
     if(i>=0){ FAVS.splice(i,1); toast('Removed from favourites'); }
-    else{ FAVS.push(cur.q.id); toast('Added to favourites ♥'); }
+    else{ FAVS.push(cur.q.id); if(!coach('fav','Saved to ♥ Favourites. Pick “♥ Favourites” from the menu at the top to see only the ones you love.')) toast('Added to favourites ♥'); }
     save(); renderCats();
     // In the Favourites list, un-favouriting moves on to the next one.
     if(S.cat==='fav'&&i>=0&&offset>0) offset--;
     render(S.cat==='fav'&&i>=0);
   };
-  $('copyBtn').onclick=()=>{ const cur=current(); if(cur) copyOrShow('“'+cur.q.text+'”'+(cur.q.author?' — '+cur.q.author:''),'Quote copied'); };
+  $('copyBtn').onclick=()=>{ const cur=cq(); if(cur&&cur.q) copyOrShow('“'+cur.q.text+'”'+(cur.q.author?' — '+cur.q.author:''),'Quote copied'); };
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape') return closePanels();
+    if(e.key==='Escape') return $('pHelp').classList.contains('open')?closeHelp():closePanels();
     if(document.querySelector('.panel.open')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     if(e.key==='ArrowRight') step(1);
     if(e.key==='ArrowLeft') step(-1);
+    if((e.key==='i'||e.key==='I')&&!e.ctrlKey&&!e.metaKey&&!$('infoBtn').disabled) openAbout();
   });
   // Swipe left / right on touch to change quote.
   let sx=null;
@@ -478,7 +601,7 @@
   },{passive:true});
   // Day / hour rolls over while the page is open: show the new quote.
   let lastSeed=null;
-  setInterval(()=>{ if(S.mode==='visit') return; const s=seedNow(); if(lastSeed!==null&&s!==lastSeed&&offset===0&&!document.querySelector('.panel.open')) render(true); lastSeed=s; },30000);
+  setInterval(()=>{ if(S.mode==='visit') return; const s=seedNow(); if(lastSeed!==null&&s!==lastSeed&&!document.querySelector('.panel.open')){ if(webOn()){ if(WEB.i<=0) webInit(); } else if(offset===0) render(true); } lastSeed=s; },30000);
 
   /* ==========================================================================
      7. COPY (with a fallback when the embed blocks the clipboard)
@@ -493,29 +616,331 @@
   }
 
   /* ==========================================================================
+     7b. QUOTES FROM THE INTERNET (Wikiquote) + "ABOUT THIS QUOTE"
+     - The daily quote (All quotes, every day) is Wikiquote's Quote of the Day.
+     - ‹ › fetch more: a random author from the category, then a random quote
+       from their Wikiquote page — only quotes listed with a source, in
+       English, that read well on their own. Sections marked Attributed,
+       Disputed, Misattributed or "Quotes about" are skipped.
+     - "About" shows the source, a biography + photo from Wikipedia, and for
+       the built-in quotes a hand-written explanation (quote-info.json).
+     - Everything fetched is cached; without internet the 52 built-in
+       quotes are used.
+     ========================================================================== */
+  const WQ='https://en.wikiquote.org/w/api.php?format=json&formatversion=2&origin=*&';
+  const WEB_AUTHORS={
+    study:['Albert Einstein','Isaac Newton','Marie Curie','Richard Feynman','Carl Sagan','Jane Goodall','Leonardo da Vinci','Charles Darwin','Nikola Tesla','John Dewey','Maria Montessori','Booker T. Washington','Malala Yousafzai','Stephen Hawking','A. P. J. Abdul Kalam','Francis Bacon','Rachel Carson','Neil deGrasse Tyson','Benjamin Franklin','Florence Nightingale'],
+    motivation:['Theodore Roosevelt','Winston Churchill','Helen Keller','Martin Luther King Jr.','Eleanor Roosevelt','Seneca the Younger','Michelle Obama','Muhammad Ali','Abraham Lincoln','Mahatma Gandhi','Thomas Edison','Walt Disney','Amelia Earhart','Ralph Waldo Emerson','Nelson Mandela','Swami Vivekananda','Frederick Douglass','Bruce Lee','Louisa May Alcott','James Baldwin'],
+    wisdom:['Socrates','Plato','Aristotle','Laozi','Confucius','Gautama Buddha','Marcus Aurelius','Friedrich Nietzsche','Søren Kierkegaard','Baruch Spinoza','Immanuel Kant','Michel de Montaigne','Voltaire','Bertrand Russell','Albert Camus','Simone de Beauvoir','Leo Tolstoy','Rabindranath Tagore','Viktor Frankl','Carl Jung'],
+    calm:['Thich Nhat Hanh','Rumi','Khalil Gibran','Henry David Thoreau','Rainer Maria Rilke','Hermann Hesse','Alan Watts','Mary Oliver','Emily Dickinson','Walt Whitman','John Muir','Jiddu Krishnamurti','William Blake','14th Dalai Lama','Hafez','William Wordsworth','Lucy Maud Montgomery','Ram Dass','Anne Frank','Fred Rogers'],
+    literary:['William Shakespeare','Jane Austen','Charles Dickens','Virginia Woolf','Oscar Wilde','Fyodor Dostoevsky','Victor Hugo','George Orwell','Ernest Hemingway','Mark Twain','Toni Morrison','Franz Kafka','J. R. R. Tolkien','C. S. Lewis','Charlotte Brontë','Haruki Murakami','Robert Louis Stevenson','Maya Angelou','Jorge Luis Borges','Anton Chekhov']
+  };
+  const WEB_CATS=['all','study','motivation','wisdom','calm','literary'];
+  const THINK=['What does this quote mean to you, in one sentence?','Where could this idea help you this week?','Do you agree with it? Why, or why not?','Who do you know who lives by this?','What would change if you followed this advice for one day?','When did you last experience what this quote describes?','How would you explain this to a younger friend?','What is one small action this quote suggests?'];
+  const BADGE={
+    doc:['✓ Documented','The words appear in the author’s own published work, speech or letter.','ok'],
+    trans:['✓ Translated','Documented in the author’s own work. These are translated words, so wording varies a little between translations.','ok'],
+    rep:['Reported','Recorded by someone else who heard or reported it, rather than written by the author.','mid'],
+    film:['From the film','A line from a film adaptation, not from the original book.','warn'],
+    trad:['Traditional','The traditional wording of an old story’s lesson, passed on by later retellers.','warn'],
+    attr:['Attributed','Widely credited to this person, but no original source has been found. Treat it with care.','warn'],
+    wq:['✓ Sourced','Listed on Wikiquote with its source. Quotes Wikiquote marks as attributed, disputed or misattributed are never shown.','ok'],
+    wqrep:['Reported','Listed on Wikiquote as quoted in a later book or article, not the author’s own work.','mid'],
+    qotd:['Quote of the Day','Chosen by Wikiquote’s editors for today.','ok'],
+    mine:['Your quote','A quote you added yourself.','mid']
+  };
+  /* How solid each built-in quote's origin is (same order as Q) — used for
+     the "Documented sources only" setting even before quote-info.json loads. */
+  const QK='attr doc doc doc trans rep rep doc attr trans rep trans trans trans trans trans doc doc attr rep doc doc doc film rep trans trans trans trans trans trans doc attr doc trans doc doc trad rep doc film doc doc doc doc doc doc doc doc doc doc rep'.split(' ');
+  const SOLID=['doc','trans','rep'];
+  const isSolid=q=>q.id[0]!=='b'||SOLID.includes(QK[+q.id.slice(1)]);
+
+  /* --- small helpers --- */
+  function hash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); }
+  function ymd(d=new Date()){ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  async function getJSON(url,ms=9000){
+    const c=new AbortController(), t=setTimeout(()=>c.abort(),ms);
+    try{ const r=await fetch(url,{signal:c.signal}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); }
+    finally{ clearTimeout(t); }
+  }
+  const CK='qte1__c:';
+  function cget(k,maxAge){ try{ const v=JSON.parse(localStorage.getItem(CK+k)||'null'); if(v&&Date.now()-v.t<maxAge) return v.d; }catch(e){} return null; }
+  function cset(k,d){
+    const v=JSON.stringify({t:Date.now(),d});
+    try{ localStorage.setItem(CK+k,v); }catch(e){
+      // Storage full: drop the oldest half of the cache and try once more.
+      try{ const ks=Object.keys(localStorage).filter(x=>x.startsWith(CK)).map(x=>{ let t=0; try{ t=JSON.parse(localStorage.getItem(x)).t; }catch(e2){} return [x,t]; }).sort((a,b)=>a[1]-b[1]);
+        ks.slice(0,Math.ceil(ks.length/2)).forEach(([x])=>localStorage.removeItem(x)); localStorage.setItem(CK+k,v); }catch(e3){}
+    }
+  }
+  const DAY=864e5;
+
+  /* --- reading a Wikiquote author page --- */
+  const tidy=s=>String(s||'').replace(/\[\s*\d+\s*\]|\[citation needed\]|\[edit\]/gi,'').replace(/\s+/g,' ').trim().replace(/^["“”'‘’]+|["“”'‘’]+$/g,'').trim();
+  const isEng=s=>{ const L=s.match(/\p{L}/gu)||[]; if(L.length<12) return false; return L.filter(c=>/[A-Za-z]/.test(c)).length/L.length>.93&&/\b(the|and|is|to|of|a|in|it|you|not|be|that|we|i)\b/i.test(s); };
+  const ownText=n=>[...n.childNodes].filter(c=>!(c.nodeType===1&&/^(UL|OL|DL)$/.test(c.tagName))).map(c=>c.textContent).join('');
+  const SKIP=/attribut|disputed|misquot|quotes? about|^about\b|see also|external links|references|^sources?$|^notes$|unsourced|dialogue|^cast$|quotes from (others|films?)/i;
+  const KEYW=/\b(life|live|living|love|world|people|man|men|woman|human|mind|heart|soul|time|truth|true|know|knowledge|learn|learning|wisdom|wise|think|thought|happy|happiness|joy|hope|fear|courage|dream|work|success|fail|failure|change|future|past|never|always|every|nothing|everything|great|good|best|freedom|free|kind|kindness|peace|nature|beauty|believe|faith|power|strength|education|read|books?|ideas?|imagination|friends?|yourself|ourselves)\b/i;
+  const HARSH=/\b(rap(e|es|ed|ist|ists)|kill(s|ed|ing)?|murder\w*|suicid\w*|sex(ual)?|naked|whore\w*|slut\w*|bitch\w*|damn\w*|fuck\w*|shit\w*|nigg\w*|negro\w*|drunk\w*|bloody|corpse\w*|tortur\w*|bastard\w*)\b/i;
+  function goodQuote(t){
+    return t.length>=40&&t.length<=230&&/^[A-Z“"'‘(]/.test(t)&&/[.!?”"’)]$/.test(t)
+      &&!/^(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d/i.test(t)
+      &&!HARSH.test(t)&&KEYW.test(t);
+  }
+  function parseAuthor(html,keepAll){
+    const doc=new DOMParser().parseFromString(html,'text/html'), root=doc.querySelector('.mw-parser-output'); if(!root) return [];
+    const out=[]; let stop2=false, stop3=false, work='';
+    for(const el of root.children){
+      const h=el.matches('h2,h3,h4')?el:(el.classList.contains('mw-heading')?el.querySelector('h2,h3,h4'):null);
+      if(h){ const t=tidy(h.textContent);
+        if(h.tagName==='H2'){ stop2=SKIP.test(t); stop3=false; work=/^quotes$/i.test(t)?'':t; }
+        else { stop3=SKIP.test(t); if(h.tagName==='H3') work=t; }
+        continue; }
+      if(stop2||stop3||el.tagName!=='UL') continue;
+      for(const li of el.children){
+        if(li.tagName!=='LI') continue;
+        const sub=li.querySelector(':scope > ul > li'); if(!sub) continue;          // no source line → skip
+        let text=tidy(ownText(li)), srcLi=sub; const subsub=sub.querySelector(':scope > ul > li');
+        if(!isEng(text)){ if(subsub&&isEng(tidy(ownText(sub)))){ text=tidy(ownText(sub)); srcLi=subsub; } else continue; }   // original language + English translation
+        text=text.replace(/\s*\((?:[^()]*\btranslat\w*[^()]*)\)\s*$/i,'').trim();
+        let src=tidy(ownText(srcLi)); if(!src||src.length<2) continue;
+        const w=work.replace(/\s*\([^)]*\)\s*$/,'').trim();
+        if(w&&!/^\d{3,4}s$/.test(w)&&!src.toLowerCase().includes(w.toLowerCase().slice(0,14))) src=w+', '+src;
+        src=src.replace(/^\d{3,4}s,\s*/,'');
+        if(!keepAll&&!goodQuote(text)) continue;
+        out.push({t:text,s:src.slice(0,200)});
+      }
+    }
+    return out;
+  }
+  const WQMEM={};
+  async function wqAuthor(title){
+    if(WQMEM[title]) return WQMEM[title];
+    let d=cget('wq:'+title,30*DAY);
+    if(!d){
+      const j=await getJSON(WQ+'action=parse&prop=text&redirects=1&page='+encodeURIComponent(title));
+      if(!j.parse) throw new Error('no page');
+      d={title:j.parse.title,q:parseAuthor(j.parse.text)}; cset('wq:'+title,d);
+    }
+    return WQMEM[title]=d;
+  }
+  const nameOf=title=>String(title||'').replace(/_/g,' ').replace(/\s*\([^)]*\)$/,'').replace(/^Tenzin Gyatso, /,'');
+  function mkWeb(text,author,src,page,qotd){ return {id:'w'+hash(text+'|'+author),text,author,src:src||'',page:page||'',cat:'web',qotd:!!qotd}; }
+
+  /* --- today's Quote of the Day (Wikiquote main page) --- */
+  async function wqQotd(){
+    const key='qotd:'+ymd(); let d=cget(key,2*DAY);
+    if(!d){
+      const j=await getJSON(WQ+'action=parse&prop=text&page=Main_Page');
+      const doc=new DOMParser().parseFromString(j.parse.text,'text/html'), t=doc.querySelector('table.cquote');
+      if(!t) throw new Error('no quote of the day');
+      const tds=t.querySelector('tr').querySelectorAll('td'), a=t.querySelector('cite a');
+      d={text:tidy((tds[1]||tds[0]).textContent),author:a?tidy(a.textContent):'',page:a?decodeURIComponent((a.getAttribute('href')||'').replace(/^\/wiki\//,'')).replace(/_/g,' '):''};
+      if(!d.text) throw new Error('empty');
+      cset(key,d);
+    }
+    return mkWeb(d.text,d.author,'',d.page,true);
+  }
+  /* Find the source of a quote on its author's page (used for the Quote of the Day). */
+  async function findSource(q){
+    if(!q.page||q.src) return q.src;
+    try{
+      const j=await getJSON(WQ+'action=parse&prop=text&redirects=1&page='+encodeURIComponent(q.page));
+      const key=q.text.slice(0,40).toLowerCase(), hit=parseAuthor(j.parse.text,true).find(x=>x.t.toLowerCase().startsWith(key));
+      if(hit) q.src=hit.s;
+    }catch(e){}
+    return q.src;
+  }
+
+  /* --- picking quotes --- */
+  let SEENQ=[]; try{ SEENQ=JSON.parse(localStorage.getItem('qte1__seenq')||'[]').slice(-300); }catch(e){}
+  function markSeen(q){ SEENQ.push(q.id); SEENQ=SEENQ.slice(-300); try{ localStorage.setItem('qte1__seenq',JSON.stringify(SEENQ)); }catch(e){} }
+  function catAuthors(cat){ return cat==='all'?Object.values(WEB_AUTHORS).flat():(WEB_AUTHORS[cat]||[]); }
+  async function webPick(cat,rnd,fresh){
+    const list=catAuthors(cat); let lastErr=null;
+    for(let tries=0;tries<5;tries++){
+      const title=list[Math.floor(rnd()*list.length)];
+      try{
+        const a=await wqAuthor(title); let qs=a.q;
+        if(fresh){ const f=qs.filter(x=>!SEENQ.includes(mkWeb(x.t,nameOf(a.title)).id)); if(f.length) qs=f; }
+        if(qs.length<3&&tries<4) continue;                     // thin page — try another author
+        if(!qs.length) continue;
+        const x=qs[Math.floor(rnd()*qs.length)];
+        return mkWeb(x.t,nameOf(a.title),x.s,a.title);
+      }catch(e){ lastErr=e; }
+    }
+    throw lastErr||new Error('no quote');
+  }
+  async function webAnotherBy(page){
+    const a=await wqAuthor(page), cur=cq();
+    const qs=a.q.filter(x=>!cur||x.t!==cur.q.text); if(!qs.length) throw new Error('none');
+    const x=qs[Math.floor(Math.random()*qs.length)]; return mkWeb(x.t,nameOf(a.title),x.s,a.title);
+  }
+
+  /* --- the internet "engine": a history you can step back through --- */
+  const WEB={hist:[],i:-1,loading:false,failed:false,token:0};
+  function webOn(){ return S.source==='web'&&WEB_CATS.includes(S.cat)&&!WEB.failed; }
+  function webCur(){ if(WEB.i<0) return WEB.loading?{loading:true}:null; return {q:WEB.hist[WEB.i],i:WEB.i,n:WEB.hist.length,web:true}; }
+  async function webInit(){
+    if(S.source!=='web'||!WEB_CATS.includes(S.cat)) return;
+    const tok=++WEB.token; WEB.hist=[]; WEB.i=-1; WEB.loading=true; WEB.failed=false; render();
+    try{
+      let q;
+      if(S.mode==='day'&&S.cat==='all'){ try{ q=await wqQotd(); }catch(e){ q=null; } }
+      if(!q){
+        const seed=S.mode==='visit'?null:seedNow()*7+S.cat.length*131+S.cat.charCodeAt(0);
+        q=await webPick(S.cat,seed==null?Math.random:rng(seed),seed==null);
+      }
+      if(tok!==WEB.token) return;
+      WEB.hist=[q]; WEB.i=0; WEB.loading=false; markSeen(q); render(true);
+    }catch(e){
+      if(tok!==WEB.token) return;
+      WEB.loading=false; WEB.failed=true; render(true);
+      toast(navigator.onLine===false?'You’re offline — showing built-in quotes':'Couldn’t reach Wikiquote — showing built-in quotes');
+    }
+  }
+  function webStep(d){
+    if(WEB.loading) return;
+    if(d<0){ if(WEB.i>0){ WEB.i--; render(true); } return; }
+    if(WEB.i<WEB.hist.length-1){ WEB.i++; render(true); return; }
+    const tok=WEB.token; WEB.loading=true; render();
+    webPick(S.cat,Math.random,true).then(q=>{
+      if(tok!==WEB.token) return;
+      WEB.hist.push(q); if(WEB.hist.length>60) WEB.hist.shift(); WEB.i=WEB.hist.length-1; WEB.loading=false; markSeen(q); render(true);
+    }).catch(()=>{ if(tok!==WEB.token) return; WEB.loading=false; render(); toast('Couldn’t load another quote — check your connection'); });
+  }
+  function webShow(q){ WEB.hist=WEB.hist.slice(0,WEB.i+1); WEB.hist.push(q); WEB.i=WEB.hist.length-1; markSeen(q); render(true); }
+  window.addEventListener('online',()=>{ if(WEB.failed&&S.source==='web'){ WEB.failed=false; webInit(); } });
+
+  /* The quote on screen, from whichever engine is in use. */
+  function cq(){ return webOn()?webCur():current(); }
+
+  /* --- background for the built-in quotes (quote-info.json, cached) --- */
+  let INFOJ=cget('info',7*DAY), infoLoading=null;
+  function loadInfo(){
+    if(INFOJ) return Promise.resolve(INFOJ);
+    if(!infoLoading) infoLoading=getJSON('quote-info.json').then(d=>{ if(d&&Array.isArray(d.info)){ INFOJ=d; cset('info',d); render(); } return INFOJ; }).catch(()=>null);
+    return infoLoading;
+  }
+  /* A short source line shown under the author. */
+  function srcLine(q){
+    if(!q) return '';
+    let s='';
+    if(q.cat==='web') s=q.src||(q.qotd?'Wikiquote · Quote of the Day':'');
+    else if(q.cat==='mine') s=q.src||'';
+    else if(q.id[0]==='b'&&INFOJ){ const r=INFOJ.info[+q.id.slice(1)]; s=r?(r[1]||(r[0]==='attr'?'Attributed — source unknown':'')):''; }
+    s=s.replace(/^As quoted in\s+/i,'Quoted in ');
+    return s.length>80?s.slice(0,78).replace(/[\s,;:]+\S*$/,'')+'…':s;
+  }
+
+  /* --- Wikipedia: biography + photo --- */
+  async function wpSummary(title){
+    if(!title) return null;
+    let d=cget('wp:'+title,30*DAY);
+    if(!d){
+      const j=await getJSON('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title.replace(/ /g,'_'))+'?redirect=true');
+      if(!j||j.type==='disambiguation'||!j.extract) return null;
+      d={title:j.title,desc:j.description||'',extract:j.extract,img:j.thumbnail?j.thumbnail.source:'',url:j.content_urls&&j.content_urls.desktop?j.content_urls.desktop.page:'https://en.wikipedia.org/wiki/'+encodeURIComponent(j.title.replace(/ /g,'_'))};
+      cset('wp:'+title,d);
+    }
+    return d;
+  }
+  async function wpFind(name){
+    const k='wpf:'+name.toLowerCase(); let t=cget(k,30*DAY);
+    if(t==null){ const j=await getJSON('https://en.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&origin=*&search='+encodeURIComponent(name)); t=(j&&j[1]&&j[1][0])||''; cset(k,t); }
+    return t;
+  }
+
+  /* --- "About this quote" --- */
+  let ABOUT=null, notesT=null;
+  function openAbout(){
+    const cur=cq(); if(!cur||!cur.q) return;
+    const q=ABOUT=cur.q, kind=q.cat==='web'?(q.qotd&&!q.src?'qotd':(/^as quoted in|\bas quoted\b/i.test(q.src)?'wqrep':'wq')):q.cat==='mine'?'mine':QK[+q.id.slice(1)];
+    const b=BADGE[kind]||BADGE.attr, idx=q.id[0]==='b'?+q.id.slice(1):-1;
+    const think=THINK[parseInt(hash(q.id),36)%THINK.length];
+    const wqLink=q.page?'https://en.wikiquote.org/wiki/'+encodeURIComponent(q.page.replace(/ /g,'_')):'';
+    $('abBody').innerHTML=
+      '<blockquote class="ab-q">'+esc(q.text)+'</blockquote>'+(q.author?'<div class="ab-a">— '+esc(q.author)+'</div>':'')+
+      '<section><h3>Where it comes from</h3><div class="ab-src"><span class="badge '+b[2]+'">'+esc(b[0])+'</span> <span id="abSrcTxt">'+esc(idx>=0?(INFOJ?INFOJ.info[idx][2]:'Loading the source…'):(q.cat==='mine'?(q.src||'No source added — you can add one when you edit this quote.'):(q.src||'Looking up the source…')))+'</span></div><p class="hint">'+esc(b[1])+'</p>'+
+        (wqLink?'<a class="ab-link" href="'+wqLink+'" target="_blank" rel="noopener">See it on Wikiquote ↗</a>':'')+'</section>'+
+      (q.author?'<section id="abWho"><h3>Who said it</h3><div class="hint">Loading…</div></section>':'')+
+      '<section id="abMean"></section>'+
+      '<section><h3>My thoughts</h3><textarea class="ta" id="abNote" maxlength="2000" placeholder="'+esc(think)+'"></textarea><div class="hint" id="abSaved">Kept on this device with this quote.</div></section>'+
+      '<section id="abMore"></section>'+
+      '<p class="hint credit">'+(q.cat==='web'?'Quote from <a href="https://en.wikiquote.org" target="_blank" rel="noopener">Wikiquote</a> · ':'')+'Biographies from <a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>';
+    $('abNote').value=NOTES[q.id]||'';
+    $('abNote').addEventListener('input',e=>{ clearTimeout(notesT); notesT=setTimeout(()=>{ const v=e.target.value.slice(0,2000); if(v.trim()) NOTES[q.id]=v; else delete NOTES[q.id]; save(); $('abSaved').textContent='Saved ✓'; },400); });
+    fillMeaning(q,idx,think); fillMore(q,idx); fillWho(q,idx);
+    if(q.cat==='web'&&!q.src&&q.page) findSource(q).then(s=>{ if(ABOUT===q&&s){ $('abSrcTxt').textContent=s; render(); } });
+    if(idx>=0&&!INFOJ) loadInfo().then(()=>{ if(ABOUT===q&&INFOJ){ $('abSrcTxt').textContent=INFOJ.info[idx][2]; fillMeaning(q,idx,think); fillWho(q,idx); } else if(ABOUT===q) $('abSrcTxt').textContent='Couldn’t load the details — check your connection.'; });
+    openPanel('pAbout');
+    coach('about','This is the story behind the quote: where it really comes from, who said it, and space for your own thoughts.');
+  }
+  function fillMeaning(q,idx,think){
+    const el=$('abMean'); if(!el) return;
+    const r=idx>=0&&INFOJ?INFOJ.info[idx]:null;
+    el.innerHTML=r?'<h3>What it means</h3><p>'+esc(r[3])+'</p><h3>In real life</h3><p>'+esc(r[4])+'</p><h3>Try this</h3><p>'+esc(r[5])+'</p>'
+      :'<h3>Think about it</h3><p class="ab-think">'+esc(think)+'</p>';
+  }
+  function fillMore(q,idx){
+    const el=$('abMore'); if(!el) return;
+    if(idx>=0){
+      const others=BUILTIN.filter(x=>x.author===q.author&&x.id!==q.id);
+      el.innerHTML=others.length?'<h3>More from '+esc(q.author)+'</h3><ul class="ab-more">'+others.map(x=>'<li>“'+esc(x.text)+'”</li>').join('')+'</ul>':'';
+    }else if(q.cat==='web'&&q.page&&webOn()){
+      el.innerHTML='<button class="btn" id="abAnother">Another quote by '+esc(q.author)+'</button>';
+      $('abAnother').onclick=()=>{ $('abAnother').disabled=true; $('abAnother').textContent='Finding one…';
+        webAnotherBy(q.page).then(nq=>{ closePanels(); webShow(nq); }).catch(()=>{ $('abAnother').textContent='Couldn’t load one — try again'; $('abAnother').disabled=false; }); };
+    }else el.innerHTML='';
+  }
+  async function fillWho(q,idx){
+    const el=$('abWho'); if(!el) return;
+    const local=INFOJ&&INFOJ.authors[q.author];
+    let title=q.cat==='web'?(q.page||q.author):local?local[3]:'', guessed=false;
+    let d=null;
+    try{
+      if(!title&&q.cat==='mine'&&q.author){ title=await wpFind(q.author); guessed=true; }
+      d=await wpSummary(title);
+    }catch(e){ d=null; }
+    if(ABOUT!==q||!$('abWho')) return;
+    if(d){
+      el.innerHTML='<h3>Who said it</h3><div class="who">'+(d.img?'<img src="'+esc(d.img)+'" alt="" loading="lazy">':'')+'<div><b>'+esc(d.title)+'</b>'+(d.desc?'<div class="hint">'+esc(d.desc)+'</div>':'')+'</div></div><p>'+esc(d.extract)+'</p>'+
+        (guessed?'<p class="hint">Best match on Wikipedia — it may not be the right person.</p>':'')+
+        (local&&local[2]?'<p class="hint"><b>Known for:</b> '+esc(local[2])+'</p>':'')+
+        '<a class="ab-link" href="'+esc(d.url)+'" target="_blank" rel="noopener">Read more on Wikipedia ↗</a>';
+    }else if(local){
+      el.innerHTML='<h3>Who said it</h3><p><b>'+esc(q.author)+'</b> <span class="hint">('+esc(local[0])+')</span></p><p>'+esc(local[1])+'</p><p class="hint"><b>Known for:</b> '+esc(local[2])+'</p>';
+    }else el.innerHTML='<h3>Who said it</h3><p class="hint">'+(navigator.onLine===false?'You’re offline — the biography will load when you’re back online.':'No biography found for '+esc(q.author)+'.')+'</p>';
+  }
+  $('infoBtn').onclick=openAbout;
+  $('qauthor').addEventListener('click',()=>{ if(tipByPress){ tipByPress=false; return; } openAbout(); });
+  $('qauthor').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openAbout(); } });
+
+  /* ==========================================================================
      8. YOUR OWN QUOTES
      ========================================================================== */
   let editId=null;
   function openAdd(id){
     const q=id?MINE.find(x=>x.id===id):null; editId=q?q.id:null;
     $('addTitle').textContent=q?'Edit quote':'Add a quote';
-    $('aText').value=q?q.text:''; $('aAuthor').value=q?q.author:''; $('aErr').textContent='';
+    $('aText').value=q?q.text:''; $('aAuthor').value=q?q.author:''; $('aSrc').value=q?(q.src||''):''; $('aErr').textContent='';
     openPanel('pAdd');
   }
   function saveQuote(){
-    const text=clip($('aText').value,400).replace(/^["“”']+|["“”']+$/g,'').trim(), author=clip($('aAuthor').value,80).replace(/^[—–-]\s*/,'');
+    const text=clip($('aText').value,400).replace(/^["“”']+|["“”']+$/g,'').trim(), author=clip($('aAuthor').value,80).replace(/^[—–-]\s*/,''), src=clip($('aSrc').value,160);
     if(!text){ $('aErr').textContent='Write the quote first.'; return; }
     if(MINE.length>=500&&!editId){ $('aErr').textContent='You can keep up to 500 of your own quotes.'; return; }
     let showId=editId;
-    if(editId){ const q=MINE.find(x=>x.id===editId); q.text=text; q.author=author; }
-    else{ showId='c'+uid(); MINE.push({id:showId,text,author,cat:'mine'}); S.cat='mine'; }
+    if(editId){ const q=MINE.find(x=>x.id===editId); q.text=text; q.author=author; q.src=src; }
+    else{ showId='c'+uid(); MINE.push({id:showId,text,author,src,cat:'mine'}); S.cat='mine'; }
     // Jump straight to the quote just added / edited (the list is shuffled).
     const cur=current(), at=order().indexOf(showId); if(cur&&at>=0) offset+=at-cur.i;
     save(); closePanels(); renderCats(); drawMine();
-    render(true); toast(editId?'Quote updated':'Quote added');
+    render(true); if(editId||!coach('mine','Your quotes live in “My quotes” (menu at the top) and also mix into “All quotes”. Edit or delete them in Settings ⚙.')) toast(editId?'Quote updated':'Quote added');
   }
   $('aSave').onclick=saveQuote;
   $('aAuthor').addEventListener('keydown',e=>{ if(e.key==='Enter') saveQuote(); });
+  $('aSrc').addEventListener('keydown',e=>{ if(e.key==='Enter') saveQuote(); });
   $('addBtn').onclick=()=>openAdd(null);
   function drawMine(){
     $('myList').innerHTML=MINE.length?MINE.map(q=>`<div class="ml-it"><span class="tx">${esc(q.text)}${q.author?`<small>— ${esc(q.author)}</small>`:''}</span><button class="ib" data-edit="${q.id}" title="Edit" aria-label="Edit quote"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button><button class="ib" data-del="${q.id}" title="Delete" aria-label="Delete quote"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>`).join('')
@@ -565,7 +990,7 @@
     const fresh=parsed.filter(q=>!have.has(q.text.toLowerCase())).slice(0,500-MINE.length);
     fresh.forEach(q=>MINE.push({id:'c'+uid(),text:q.text,author:q.author,cat:'mine'}));
     save(); closePanels(); S.cat='mine'; offset=0; save(); renderCats(); drawMine(); render(true);
-    toast('Added '+fresh.length+' quote'+(fresh.length===1?'':'s'));
+    if(!coach('mine','Your quotes live in “My quotes” (menu at the top) and also mix into “All quotes”. Edit or delete them in Settings ⚙.')) toast('Added '+fresh.length+' quote'+(fresh.length===1?'':'s'));
   };
   $('importBtn').onclick=()=>{ $('iText').value=''; $('iMsg').innerHTML=''; $('iGo').disabled=true; openPanel('pImport'); };
 
@@ -578,7 +1003,7 @@
     document.querySelectorAll('.panel.open').forEach(p=>{ if(p.id!==id&&id!=='pCopy') p.classList.remove('open'); });
     if(id==='pSet') prepSettings();
     const p=$(id); p.classList.add('open');
-    setTimeout(()=>{ if(p.contains(document.activeElement)) return; const f=p.querySelector('.p-body textarea, .p-body input, .p-body button'); (f||p.querySelector('.p-hd button')).focus({preventScroll:true}); },30);
+    setTimeout(()=>{ if(p.contains(document.activeElement)) return; const f=id==='pAbout'?null:p.querySelector('.p-body textarea, .p-body input, .p-body button'); (f||p.querySelector('.p-hd button')).focus({preventScroll:true}); if(id==='pAbout') p.querySelector('.p-body').scrollTop=0; },30);
   }
   function closePanels(){
     const was=!!document.querySelector('.panel.open');
@@ -598,7 +1023,10 @@
     document.documentElement.setAttribute('data-theme',effectiveTheme());
     document.documentElement.style.setProperty('--acc',isHex(S.accent)?S.accent:DEF.accent);
   }
-  const setMode=tg('sMode',v=>{ S.mode=v; setMode(v); offset=0; visitSeed=Math.random(); save(); render(true); });
+  const setMode=tg('sMode',v=>{ S.mode=v; setMode(v); offset=0; visitSeed=Math.random(); save(); if(S.source==='web'&&WEB_CATS.includes(S.cat)){ WEB.failed=false; webInit(); } else render(true); });
+  const setSource=tg('sSource',v=>{ S.source=v; setSource(v); offset=0; save(); if(v==='web'&&WEB_CATS.includes(S.cat)){ WEB.failed=false; webInit(); } else render(true); });
+  const setShowSrc=tg('sShowSrc',v=>{ S.showSrc=v==='1'; setShowSrc(v); save(); render(); });
+  const setSrcOnly=tg('sSrcOnly',v=>{ S.srcOnly=v==='1'; setSrcOnly(v); offset=0; save(); render(true); });
   const setFont=tg('sFont',v=>{ S.font=v; setFont(v); save(); render(); });
   const setBg=tg('sBg',v=>{ S.bg=v; setBg(v); $('clearHint').hidden=v!=='clear'; save(); render(); });
   const setAlign=tg('sAlign',v=>{ S.align=v; setAlign(v); save(); render(); });
@@ -613,14 +1041,14 @@
   $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; fit(); });
   $('sZoom').addEventListener('change',save);
   function prepSettings(){
-    setMode(S.mode); setFont(S.font); setBg(S.bg); $('clearHint').hidden=S.bg!=='clear'; setAlign(S.align); setTheme(S.theme); drawAccents(); drawMine();
+    setMode(S.mode); setSource(S.source); setShowSrc(S.showSrc?'1':'0'); setSrcOnly(S.srcOnly?'1':'0'); setFont(S.font); setBg(S.bg); $('clearHint').hidden=S.bg!=='clear'; setAlign(S.align); setTheme(S.theme); drawAccents(); drawMine();
     $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%';
   }
   _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
   let resetArmed=false;
   $('sReset').onclick=()=>{
     if(!resetArmed){ resetArmed=true; $('sReset').textContent='Tap again — also deletes your quotes and favourites'; return; }
-    S={...DEF}; FAVS=[]; MINE=[]; offset=0; save(); applyTheme(); closePanels(); renderCats(); render(true); toast('Everything reset');
+    S={...DEF}; FAVS=[]; MINE=[]; FAVW=[]; NOTES={}; offset=0; save(); applyTheme(); closePanels(); renderCats(); WEB.failed=false; webInit(); render(true); toast('Everything reset');
   };
 
   let toastT, toastUndo=null;
@@ -634,8 +1062,94 @@
 
   window.addEventListener('storage',e=>{
     if(e.key!==KEY||e.newValue==null) return;
-    try{ const c=clean(JSON.parse(e.newValue)); S=c.s; MINE=c.mine; FAVS=c.favs; applyTheme(); renderCats(); render(); }catch(err){}
+    try{ const was=S.source+S.cat+S.mode; const c=clean(JSON.parse(e.newValue)); S=c.s; MINE=c.mine; FAVS=c.favs; FAVW=c.favw; NOTES=c.notes; applyTheme(); renderCats(); if(was!==S.source+S.cat+S.mode&&S.source==='web'){ WEB.failed=false; webInit(); } else render(); }catch(err){}
   });
+
+  /* ==========================================================================
+     9b. HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const catName=()=>{ const c=CATS.find(c=>c[0]===S.cat); return c?c[1]:'All quotes'; };
+  function tipText(el){
+    const k=el.dataset.tip, cur=cq(); if(cur&&cur.loading) return '';
+    if(k==='when'){
+      if(S.mode==='day') return 'The same quote all day, and a new one tomorrow\nEvery quote shows once before any repeats';
+      if(S.mode==='hour') return 'A new quote every hour';
+      return '';
+    }
+    if(k==='src') return 'Where these words come from — tap the name or ⓘ for the full story';
+    if(k==='pos') return cur&&!cur.web?'Quote '+(cur.i+1)+' of '+cur.n+' in “'+catName()+'”\n← → (or swipe) to browse':'';
+    if(k==='quote'){
+      if(!cur) return '';
+      const l=[];
+      l.push('Tap the name (or ⓘ) for who said it, where it comes from and what it means');
+      if(cur.q.cat==='mine') l.push('One of your own quotes — edit it in Settings ⚙');
+      l.push(FAVS.includes(cur.q.id)?'In your ♥ Favourites':'Tap ♥ below to keep this one');
+      l.push('← → (or swipe) for another');
+      return l.join('\n');
+    }
+    if(k==='cat') return 'Choose a category — or ♥ Favourites, or My quotes';
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=$('tip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=$('app').getBoundingClientRect(), r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    let x=r.left-A.left+r.width/2-tw/2, y=r.top-A.top-th-8;
+    if(y<6) y=r.bottom-A.top+8;
+    if(y+th>A.height-6) y=Math.max(6,(A.height-th)/2);
+    t.style.left=clampN(x,6,A.width-tw-6)+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; $('tip').classList.remove('show'); }
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!document.querySelector('.panel.open')?el:null; };
+  $('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  $('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  $('app').addEventListener('pointerdown',e=>{
+    hideTip();
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||el.tagName==='SELECT') return;   // a press on the menu opens the menu
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  $('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const endPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); } else clearTimeout(tipT); };
+  $('app').addEventListener('pointerup',endPress); $('app').addEventListener('pointercancel',endPress);
+  $('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='qte1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)) return false;
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    $('coachMsg').textContent=text; $('coach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(()=>$('coach').classList.remove('show'),autoHide);
+    return true;
+  }
+  $('coachOk').onclick=()=>{ clearTimeout(coach.t); $('coach').classList.remove('show'); };
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; $('pHelp').classList.add('open');
+    const body=$('pHelp').querySelector('.p-body');
+    setTimeout(()=>{ body.scrollTop=0; $('helpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ $('pHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  $('helpBtn').onclick=openHelp;
+  $('helpClose').onclick=closeHelp;
+  $('helpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
 
   /* ==========================================================================
      10. INIT
@@ -643,6 +1157,8 @@
   load();
   try{ localStorage.setItem(KEY+'_probe','1'); localStorage.removeItem(KEY+'_probe'); }catch(e){ storageOK=false; }
   applyTheme(); renderCats(); render(); lastSeed=seedNow();
+  loadInfo(); webInit();
+  setTimeout(()=>coach('first','A new quote every day, with thousands more on ‹ ›. Tap the author (or ⓘ) for the story behind it. ♥ keeps it.',12000),1500);
   if(!storageOK) setTimeout(()=>toast('This browser won\'t save favourites or your quotes'),600);
   </script>
 </body>
