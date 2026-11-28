@@ -152,6 +152,18 @@
     .link { background: none; border: none; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
     .warn { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; border: none; color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
 
+    .tip { position: absolute; z-index: 90; max-width: min(260px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; }
+    .tip.show { opacity: 1; transform: none; }
+    .coach { position: absolute; left: 50%; top: 58px; transform: translate(-50%, -4px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--c2); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .coach button { border: none; background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+    .help section { display: flex; flex-direction: column; gap: 6px; }
+    .help h3 { font-size: 13px; font-weight: 700; }
+    .help ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .help b { color: var(--text); font-weight: 600; }
+    .help .keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .help .keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line); vertical-align: top; }
+    .help .keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
     .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -187,11 +199,11 @@
       <span class="hd-title">Breathe</span>
       <button class="ib" id="gearBtn" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
       <span class="hd-sp"></span>
-      <span class="today" id="today"></span>
+      <span class="today" id="today" data-tip="today"></span>
     </header>
 
     <div class="stage">
-      <div class="orbwrap" id="orbwrap">
+      <div class="orbwrap" id="orbwrap" data-tip="orb">
         <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="trk" cx="50" cy="50" r="48"/><circle class="fill" id="ringFill" cx="50" cy="50" r="48" stroke-dasharray="301.6" stroke-dashoffset="301.6"/></svg>
         <div class="halo" id="halo"></div>
         <div class="orb" id="orb"></div>
@@ -211,7 +223,7 @@
 
     <!-- ===== Settings ===== -->
     <div class="panel" id="pSet" role="dialog" aria-label="Settings">
-      <div class="p-hd"><span>Settings</span><button class="ib" data-close title="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-hd"><span>Settings</span><button class="ib" id="helpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="p-body">
         <div class="box">
           <label class="lbl" style="margin:0">Custom pattern (seconds)</label>
@@ -235,6 +247,49 @@
         <div><label class="lbl" for="sZoom">Zoom</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div></div>
         <div class="hint">Breathing at your own pace is fine — stop if you feel light-headed. “Today” and the streak are kept on this device only.</div>
         <div><button class="link" id="sReset">Reset settings &amp; history</button></div>
+      </div>
+    </div>
+
+    <div class="tip" id="tip" role="tooltip"></div>
+    <div class="coach" id="coach" role="status"><span id="coachMsg"></span><button id="coachOk">Got it</button></div>
+
+    <!-- ===== How it works ===== -->
+    <div class="panel" id="pHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="p-hd"><span>How it works</span><button class="ib" id="helpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body help">
+        <p class="hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Breathing with the orb</h3><ul>
+          <li>Press <b>Start</b>, then follow the orb: <b>breathe in</b> as it grows, <b>hold</b> while it stays, <b>breathe out</b> as it shrinks.</li>
+          <li>The word in the middle tells you what to do; the number counts down the seconds of that step.</li>
+          <li>The <b>ring</b> around the orb fills as the session goes on. A session always ends on a whole breath.</li>
+          <li><b>Pause</b> keeps your exact place; <b>Reset</b> starts over.</li>
+        </ul></section>
+        <section><h3>Patterns</h3><ul>
+          <li><b>Box</b> — in 4 · hold 4 · out 4 · hold 4. Even and steady, good for focus.</li>
+          <li><b>4-7-8</b> — in 4 · hold 7 · out 8. The long out-breath helps you wind down.</li>
+          <li><b>Calm</b> — in 4 · out 6. A longer out-breath slows you down.</li>
+          <li><b>Coherent</b> — in 5.5 · out 5.5. About 5–6 slow breaths a minute.</li>
+          <li><b>Custom</b> — your own timings, set in Settings (half-second steps; a hold of 0 is skipped).</li>
+          <li>The pattern and session length are locked while a session runs, so the timing never jumps mid-breath.</li>
+        </ul></section>
+        <section><h3>Sessions &amp; your history</h3><ul>
+          <li>Choose <b>1, 3, 5 or 10 minutes</b>, or <b>∞</b> to breathe until you press Pause.</li>
+          <li><b>Today</b> at the top adds up your minutes; the <b>streak</b> counts days in a row with at least 1 minute. Both stay on this device.</li>
+        </ul></section>
+        <section><h3>Sound, vibration &amp; look</h3><ul>
+          <li>A <b>soft tone</b> marks each step — rising for in, falling for out, a quiet tick for holds. Set its volume or turn it off.</li>
+          <li>On phones the widget can <b>vibrate</b> gently on each step.</li>
+          <li><b>Orb colours</b>, Auto / Dark / Light, a <b>transparent</b> background (match the Theme to Notion), zoom, and an option to hide the countdown numbers.</li>
+          <li>If your device asks for less motion, the orb brightens and dims instead of changing size.</li>
+        </ul></section>
+        <section><h3>Keys</h3>
+        <table class="keys">
+          <tr><td>Space</td><td>Start / pause / resume</td></tr>
+          <tr><td>R</td><td>Reset</td></tr>
+          <tr><td>Esc</td><td>Close Settings or this guide</td></tr>
+        </table></section>
+        <p class="hint">Breathe at a pace that feels comfortable, and stop if you feel light-headed.</p>
+        <div><button class="link" id="helpReset">Show the one-time tips again</button></div>
       </div>
     </div>
 
@@ -439,6 +494,7 @@
     if(state==='idle'||state==='done'){ acc=0; committed=0; lastPhaseKey=''; endAt=sessionEnd(); }
     state='running'; runStart=performance.now();
     if(!lastPhaseKey) setTimeout(()=>cue('in'),0);       // first breath gets its cue too
+    coach('start','Breathe in as the orb grows, hold while it stays, breathe out as it shrinks. Space pauses, R resets.',9000);
     cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
     renderCtl();
   }
@@ -461,11 +517,12 @@
     $('orbwrap').style.setProperty('--s',(MIN+MAX)/2);
     if(S.sound==='on') tone('in');
     renderCtl();
+    coach('history','“Today” at the top adds up your minutes. Breathe at least 1 minute a day to build a streak — kept on this device only.');
   }
   $('goBtn').onclick=()=>state==='running'?pause():start();
   $('resetBtn').onclick=reset;
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape') return closePanels();
+    if(e.key==='Escape') return $('pHelp').classList.contains('open')?closeHelp():closePanels();
     if(document.querySelector('.panel.open')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     if(e.key===' '&&document.activeElement.tagName!=='BUTTON'){ e.preventDefault(); state==='running'?pause():start(); }
     if((e.key==='r'||e.key==='R')&&state!=='idle') reset();
@@ -486,11 +543,11 @@
     $('patterns').innerHTML=Object.entries(PATTERNS).map(([k,v])=>{
       const secs=patLabel(k==='custom'?S.custom:v.p,'-');
       const on=k===S.pattern, busy=(state==='running'||state==='paused')&&!on;
-      return `<button class="chip${on?' on':''}" data-pat="${k}" aria-pressed="${on}" title="${esc(v.tip)}"${busy?' disabled':''}>${esc(v.name)}<small>${secs}</small></button>`;
+      return `<button class="chip${on?' on':''}" data-pat="${k}" data-tip="pat" aria-pressed="${on}"${busy?' disabled':''}>${esc(v.name)}<small>${secs}</small></button>`;
     }).join('');
     $('lengths').innerHTML='<span class="lbl-s">Session</span>'+LENGTHS.map(m=>{
       const on=m===S.len, busy=(state==='running'||state==='paused')&&!on;
-      return `<button class="chip${on?' on':''}" data-len="${m}" aria-pressed="${on}"${busy?' disabled':''}>${m?m+' min':'∞'}</button>`;
+      return `<button class="chip${on?' on':''}" data-len="${m}" data-tip="len" aria-pressed="${on}"${busy?' disabled':''}>${m?m+' min':'∞'}</button>`;
     }).join('');
   }
   $('patterns').addEventListener('click',e=>{
@@ -499,7 +556,7 @@
     if(state==='done') state='idle';
     if(state==='idle') showIdle();
     renderCtl();
-    if(S.pattern==='custom') toast('Set your custom pattern in Settings ⚙');
+    if(S.pattern==='custom'&&!coach('custom','Custom uses your own timings. Set breathe in / hold / out / hold in Settings ⚙ (half-second steps).')) toast('Set your custom pattern in Settings ⚙');
   });
   $('lengths').addEventListener('click',e=>{
     const b=e.target.closest('[data-len]'); if(!b||b.disabled) return;
@@ -593,9 +650,96 @@
   /* ==========================================================================
      10. INIT
      ========================================================================== */
+  /* ==========================================================================
+     9b. HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const PAT_HELP={
+    box:'Breathe in 4 · hold 4 · out 4 · hold 4\nEven and steady — good for focus',
+    relax:'Breathe in 4 · hold 7 · out 8\nThe long out-breath helps you wind down',
+    calm:'Breathe in 4 · out 6\nA longer out-breath slows you down',
+    coherent:'Breathe in 5.5 · out 5.5\nAbout 5–6 slow breaths a minute',
+    custom:'Your own timings — set them in Settings ⚙'
+  };
+  function tipText(el){
+    const k=el.dataset.tip;
+    if(k==='orb'){
+      if(state==='running') return 'Follow the orb: breathe in as it grows, hold while it stays, breathe out as it shrinks\nThe ring fills as the session goes on · Space pauses';
+      if(state==='paused') return 'Paused — press Resume (or Space) to carry on from here';
+      if(state==='done') return 'Session finished — the time and the number of breaths are shown here';
+      return 'Press Start, then follow the orb: it grows as you breathe in and shrinks as you breathe out';
+    }
+    if(k==='pat'){ const p=el.dataset.pat; return PAT_HELP[p]==null?'':(p==='custom'?PAT_HELP.custom+'\nNow: '+patLabel(S.custom,' · ')+' s':PAT_HELP[p]); }
+    if(k==='len'){ const m=+el.dataset.len; return m?'A '+m+'-minute session — it ends on a whole breath':'Open-ended — breathe until you press Pause'; }
+    if(k==='today') return 'Today: the minutes you have breathed today\nStreak: days in a row with at least 1 minute\nKept on this device only';
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=$('tip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=$('app').getBoundingClientRect(), r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    let x=r.left-A.left+r.width/2-tw/2, y=r.top-A.top-th-8;
+    if(y<6) y=r.bottom-A.top+8;
+    if(y+th>A.height-6) y=Math.max(6,(A.height-th)/2);
+    t.style.left=clampN(x,6,A.width-tw-6)+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; $('tip').classList.remove('show'); }
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!document.querySelector('.panel.open')?el:null; };
+  $('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  $('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  $('app').addEventListener('pointerdown',e=>{
+    hideTip();
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  $('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const endPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); } else clearTimeout(tipT); };
+  $('app').addEventListener('pointerup',endPress); $('app').addEventListener('pointercancel',endPress);
+  $('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press the chip under it. */
+  ['patterns','lengths'].forEach(id=>$(id).addEventListener('click',e=>{ if(tipByPress){ tipByPress=false; e.stopImmediatePropagation(); } },true));
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='brt1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)) return false;
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    $('coachMsg').textContent=text; $('coach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(()=>$('coach').classList.remove('show'),autoHide);
+    return true;
+  }
+  $('coachOk').onclick=()=>{ clearTimeout(coach.t); $('coach').classList.remove('show'); };
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; $('pHelp').classList.add('open');
+    const body=$('pHelp').querySelector('.p-body');
+    setTimeout(()=>{ body.scrollTop=0; $('helpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ $('pHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  $('helpBtn').onclick=openHelp;
+  $('helpClose').onclick=closeHelp;
+  $('helpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+
   load();
   try{ localStorage.setItem(KEY+'_probe','1'); localStorage.removeItem(KEY+'_probe'); }catch(e){ storageOK=false; }
   applyTheme(); showIdle(); renderCtl(); renderToday();
+  setTimeout(()=>coach('first','Pick a pattern, press Start and follow the orb. Point at anything (or long-press on a phone) to see what it means.',12000),1500);
   if(!storageOK) setTimeout(()=>toast('This browser won\'t save your settings — they reset on reload'),600);
   </script>
 </body>
