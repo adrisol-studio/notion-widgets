@@ -186,11 +186,12 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Adapts to the embed** — text fits from tiny 260 × 160 boxes to wide banners; touch-sized buttons; keyboard friendly; two open copies share favourites and your quotes; `?instance=name` keeps copies separate
 
 - `widget-clock.html` — A minimalist clock with a Notion-native base and its own quiet mood: lots of space, thin type, one small accent. Out of the box it is just the time and the date; everything else is optional. Features:
+  - **Layouts** — digital shows the greeting and date above the time; analog puts the dial beside a panel with the greeting, date, progress and time zones (right or left of the dial), and stacks them under the dial in narrower or squarer embeds such as phones
   - **Two faces** — **Digital** (thin numbers, inline 10:42 or **stacked**, optional seconds and blinking colon) and **Analog** (hairline hands; dots, lines, 12 · 3 · 6 · 9 or 1 – 12 markers; sweeping, ticking or no second hand; plain, ring or disc dial). Tap or press Enter on the clock to switch
   - **Type** — Modern, Serif, Mono or Rounded in Thin, Light, Regular or Bold
   - **Date** — full, short, numbers or day only, with an optional week number; 12 / 24 hour or automatic from your device
   - **Greeting** — "Good morning / afternoon / evening / night", with your name if you like
-  - **More time zones** — up to 3 extra cities with optional labels, showing the time difference and "Tomorrow / Yesterday"; you can also set the main clock to another time zone
+  - **More time zones** — up to 3 extra cities with optional labels, showing the time difference and "Tomorrow / Yesterday", as text or as **small clocks** (each city gets its own mini analog dial — filled by day, outlined at night; shorter embeds show the cities as text), placed **below, above, left or right** of the digital clock (left / right move below it in embeds narrower than about 540px) or in the analog side panel; you can also set the main clock to another time zone
   - **Day progress** — a thin line for the whole day or your own hours (e.g. 09:00 – 17:00 study hours, overnight ranges work too) with time left
   - **Ambient colour** — the accent drifts through the day: dawn pink, morning gold, noon blue, sunset orange, night violet; or pick your own accent
   - **Looks** — Auto / Dark / Light; solid, soft glow or **transparent** background (your Notion page shows through — set the theme to match Notion); size 70 – 140 %

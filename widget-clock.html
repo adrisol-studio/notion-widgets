@@ -76,7 +76,15 @@
 
     /* ===== Clock layout ===== */
     .clock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: clamp(10px, 6cqmin, 36px) clamp(12px, 6cqmin, 40px); gap: clamp(2px, 1.8cqmin, 12px); }
+      padding: clamp(10px, 6cqmin, 36px) clamp(12px, 6cqmin, 40px); --g: clamp(2px, 1.8cqmin, 12px); gap: var(--g); }
+    /* .mid holds the clock (.core = face + date) and the other time zones,
+       which can sit below, above, left or right of it. */
+    .mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--g); width: 100%; min-width: 0; min-height: 0; flex-shrink: 0; }
+    .mid.zp-top { flex-direction: column-reverse; }
+    .mid.zp-left { flex-direction: row-reverse; gap: clamp(16px, 7cqmin, 56px); }
+    .mid.zp-right { flex-direction: row; gap: clamp(16px, 7cqmin, 56px); }
+    .core { display: flex; flex-direction: column; align-items: center; gap: var(--g); width: 100%; min-width: 0; }
+    .mid.zp-left .core, .mid.zp-right .core { width: auto; }
     .face { flex: 0 0 auto; min-height: 0; width: 100%; display: grid; place-items: center; position: relative; border-radius: 12px; outline: none; overflow: hidden; }
     .face.tap { cursor: pointer; }
     .face:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
@@ -127,7 +135,36 @@
     .greet, .date { flex-shrink: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
     .greet { font-size: calc(clamp(11px, 4.4cqmin, 19px) * var(--z)); color: var(--sub); font-weight: 400; letter-spacing: -.005em; }
     .date { font-size: calc(clamp(11px, 4.8cqmin, 21px) * var(--z)); color: var(--sub); font-weight: 400; letter-spacing: -.005em; margin-top: clamp(2px, 1.6cqmin, 10px); }
-    .face-analog .date { margin-top: clamp(2px, 2.4cqmin, 14px); }
+    /* Three layouts for the clock and its text (set by applyLayout()):
+       lay-dig   digital: greeting + date above the time, progress below.
+       lay-side  analog, wide embeds: the dial beside a panel holding the
+                 greeting, date, progress and the other time zones.
+       lay-stack analog, narrow embeds: greeting + date under the dial. */
+    .core.lay-dig .info, .core.lay-stack .info { display: contents; }
+    .core.lay-dig .greet { order: 1; }
+    .core.lay-dig .date { order: 2; margin-top: 0; margin-bottom: clamp(0px, 1cqmin, 8px); }
+    .core.lay-dig .greet:not([hidden]) ~ .date { margin-top: calc(var(--g) * -.7); }
+    .core.lay-dig .face { order: 3; }
+    .core.lay-dig .prog { order: 4; }
+    .core.lay-stack .face { order: 1; }
+    .core.lay-stack .greet { order: 2; color: var(--text); font-size: calc(clamp(11px, 4.8cqmin, 21px) * var(--z)); margin-top: clamp(2px, 2.4cqmin, 14px); }
+    .core.lay-stack .date { order: 3; }
+    .core.lay-stack .greet:not([hidden]) ~ .date { margin-top: calc(var(--g) * -.7); }
+    .core.lay-stack .prog { order: 4; }
+    .core.lay-side { flex-direction: row; align-items: center; gap: clamp(20px, 7cqmin, 64px); width: auto; }
+    .core.lay-side.side-left { flex-direction: row-reverse; }
+    .core.lay-side .info { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: clamp(3px, 1.2cqmin, 8px); min-width: 0; max-width: 44cqw; }
+    .core.lay-side.side-left .info { align-items: flex-end; }
+    .core.lay-side .info > * { text-align: inherit; }
+    .core.lay-side.side-left .info { text-align: right; }
+    .core.lay-side .greet { font-size: calc(clamp(11px, 3.8cqmin, 18px) * var(--z)); }
+    .core.lay-side .date { margin: 0; color: var(--text); font-size: calc(clamp(15px, 6.2cqmin, 32px) * var(--z)); letter-spacing: -.015em; }
+    .core.lay-side .prog { width: calc(230px * var(--z)); max-width: 100%; margin-top: clamp(4px, 1.6cqmin, 12px); }
+    .core.lay-side .zones { justify-content: flex-start; margin-top: clamp(8px, 3cqmin, 22px); gap: 8px clamp(14px, 4.4cqmin, 30px); }
+    .core.lay-side.side-left .zones { justify-content: flex-end; }
+    .core.lay-side .zdial { width: calc(clamp(38px, min(11cqmin, 13cqh), 74px) * var(--z)); height: calc(clamp(38px, min(11cqmin, 13cqh), 74px) * var(--z)); }
+    @container app (max-height: 400px) { .core.lay-side .zdial { display: block; } }
+    @container app (max-height: 300px) { .core.lay-side .zdial { display: none; } }
     .date b { font-weight: 500; color: var(--text); }
     .date .wk { color: var(--faint); }
     .zones { flex-shrink: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px clamp(14px, 6cqmin, 34px); max-width: 100%; margin-top: clamp(0px, 1cqmin, 6px); }
@@ -136,6 +173,38 @@
     .zn .zt { font-size: calc(clamp(13px, 4.6cqmin, 20px) * var(--z)); color: var(--text); font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
     .zn .zt small { font-size: .62em; color: var(--sub); margin-left: 2px; text-transform: uppercase; letter-spacing: .06em; font-weight: 500; }
     .zn .zd { font-size: calc(clamp(9.5px, 2.8cqmin, 11.5px) * var(--z)); color: var(--faint); white-space: nowrap; }
+    /* Small clocks for the other time zones: filled dial by day, outline at night. */
+    .zones.as-clocks { gap: 8px clamp(18px, 7cqmin, 40px); margin-top: clamp(2px, 1.6cqmin, 10px); }
+    .zdial { width: calc(clamp(46px, 15cqmin, 92px) * var(--z)); height: calc(clamp(46px, 15cqmin, 92px) * var(--z)); margin-bottom: clamp(3px, 1cqmin, 7px); overflow: visible; display: block; }
+    .zdial .zf { fill: var(--card2); stroke: var(--line2); stroke-width: 1; }
+    [data-theme="light"] .zdial .zf { fill: var(--card3); stroke: rgba(55,53,47,.12); }
+    .zn.night .zdial .zf { fill: none; stroke: var(--line2); stroke-width: 1.6; }
+    .zdial .zk { fill: var(--faint); }
+    .zdial .zh, .zdial .zm { stroke: var(--text); stroke-linecap: round; }
+    .zdial .zh { stroke-width: 3.6; }
+    .zdial .zm { stroke-width: 2.4; }
+    .zdial .zs { stroke: var(--acc); stroke-width: 1.2; stroke-linecap: round; }
+    .zdial .zc { fill: var(--text); }
+    .zdial .zs ~ .zc { fill: var(--acc); }
+    /* Not enough height for dials: the cities show as text instead. */
+    @container app (max-height: 400px) { .zdial { display: none; } .zones.as-clocks { gap: 4px clamp(14px, 6cqmin, 34px); margin-top: clamp(0px, 1cqmin, 6px); } }
+    /* Beside the clock: the cities stack in a column. Dials size from the
+       height there, so they fit in shorter embeds than below / above. */
+    .zones.side { flex-direction: column; flex-wrap: nowrap; margin: 0; gap: clamp(8px, 3.4cqh, 22px) 0; }
+    .zones.side.as-clocks { margin: 0; gap: clamp(8px, 3.4cqh, 22px) 0; }
+    .zones.side .zdial { width: calc(clamp(36px, min(15cqmin, 11cqh), 84px) * var(--z)); height: calc(clamp(36px, min(15cqmin, 11cqh), 84px) * var(--z)); }
+    @container app (max-height: 400px) { .zones.side .zdial { display: block; } }
+    @container app (max-height: 330px) { .zones.side .zdial { display: none; } }
+    /* Too narrow (under ~540px) to sit beside the clock: the cities go below it in a row. */
+    @container app (max-width: 540px) {
+      .mid.zp-left, .mid.zp-right { flex-direction: column; gap: var(--g); }
+      .mid.zp-left .core, .mid.zp-right .core { width: 100%; }
+      .zones.side { flex-direction: row; flex-wrap: wrap; gap: 4px clamp(14px, 6cqmin, 34px); margin-top: clamp(0px, 1cqmin, 6px); }
+      .zones.side .zdial { width: calc(clamp(46px, 15cqmin, 92px) * var(--z)); height: calc(clamp(46px, 15cqmin, 92px) * var(--z)); }
+    }
+    @container app (max-width: 540px) and (max-height: 400px) { .zones.side .zdial { display: none; } }
+    .zones.tight .zdial { display: none !important; }
+    .zones.gone { display: none !important; }
     .prog { flex-shrink: 0; width: min(100%, calc(340px * var(--z))); display: flex; flex-direction: column; gap: 5px; margin-top: clamp(2px, 1.4cqmin, 8px); }
     .bar { height: 3px; border-radius: 3px; background: var(--line2); overflow: hidden; }
     .bar i { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 3px; transition: width .6s ease; }
@@ -146,6 +215,8 @@
 
     /* Extras step aside in small embeds so the time always has room. */
     @container app (max-height: 270px) { .zones { display: none; } }
+    @container app (max-height: 270px) and (min-width: 541px) { .zones.side { display: flex; } }
+    @container app (max-height: 190px) { .zones.side { display: none; } }
     @container app (max-width: 250px) { .zones { display: none; } }
     @container app (max-height: 215px) { .greet { display: none; } }
     @container app (max-height: 150px) { .date, .prog { display: none; } }
@@ -211,7 +282,8 @@
     <button class="ib gear" id="gearBtn" title="Settings" aria-label="Clock settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
 
     <main class="clock" id="clock">
-      <div class="greet" id="greet" hidden></div>
+      <div class="mid zp-bottom" id="mid">
+      <div class="core lay-dig" id="core">
       <div class="face" id="face">
         <div class="dig" id="dig" aria-hidden="true">
           <span class="hm"><span id="hh">00</span><span class="co" id="co">:</span><span id="mm">00</span></span>
@@ -227,9 +299,14 @@
           <circle class="pin" r="1.1"/>
         </svg>
       </div>
-      <div class="date" id="date"></div>
+      <div class="info" id="info">
+        <div class="greet" id="greet" hidden></div>
+        <div class="date" id="date"></div>
+        <div class="prog" id="prog" hidden><div class="bar"><i id="pFill"></i></div><div class="pt"><span id="pL"></span><span id="pR"></span></div></div>
+      </div>
+      </div>
       <div class="zones" id="zones" hidden></div>
-      <div class="prog" id="prog" hidden><div class="bar"><i id="pFill"></i></div><div class="pt"><span id="pL"></span><span id="pR"></span></div></div>
+      </div>
     </main>
 
     <!-- ===== Settings ===== -->
@@ -252,6 +329,8 @@
             <div><label class="lbl">Second hand</label><div class="tg" id="sSec"><button data-v="off">Off</button><button data-v="tick">Tick</button><button data-v="sweep">Sweep</button></div></div>
             <div><label class="lbl">Dial</label><div class="tg" id="sDial"><button data-v="plain">Plain</button><button data-v="ring">Ring</button><button data-v="disc">Disc</button></div></div>
           </div>
+          <div class="only-ana"><label class="lbl">Date, greeting &amp; time zones</label><div class="tg" id="sSide"><button data-v="left">Left of the dial</button><button data-v="right">Right of the dial</button></div>
+            <div class="hint" style="margin-top:6px">In embeds narrower than about 600px, or about as tall as they are wide (like phones), they sit under the dial instead.</div></div>
         </div>
 
         <div class="box">
@@ -274,6 +353,12 @@
           <div class="box-t">More time zones</div>
           <div id="zList" style="display:flex;flex-direction:column;gap:8px"></div>
           <button class="btn" id="zAdd">+ Add a time zone</button>
+          <div id="zStyleRow" style="display:flex;flex-direction:column;gap:12px">
+            <div><label class="lbl">Show as</label><div class="tg" id="sZStyle"><button data-v="text">Text</button><button data-v="clocks">Small clocks</button></div>
+              <div class="hint" id="zStyleHint" hidden style="margin-top:6px">Each city gets its own small clock — filled by day, outlined at night. Shorter embeds show the cities as text.</div></div>
+            <div class="only-dig"><label class="lbl">Position</label><div class="tg" id="sZPos"><button data-v="top">Top</button><button data-v="bottom">Bottom</button><button data-v="left">Left</button><button data-v="right">Right</button></div>
+              <div class="hint" id="zPosHint" hidden style="margin-top:6px">Left / right need an embed wider than about 540px — narrower embeds put the cities below the clock.</div></div>
+          </div>
           <div class="hint">Up to 3 — family abroad, a friend, an exam board. The label is optional.</div>
         </div>
 
@@ -333,7 +418,7 @@
   const DEF={face:'digital',font:'modern',weight:'thin',layout:'inline',secs:false,blink:false,
     marks:'dots',sec:'sweep',dial:'plain',
     date:'full',hours:'auto',week:false,tz:'',
-    greet:false,name:'',zones:[],
+    greet:false,name:'',side:'right',zones:[],zoneStyle:'text',zonePos:'bottom',
     prog:'off',pStart:'09:00',pEnd:'17:00',pLabel:'',
     theme:'dark',bg:'plain',ambient:false,accent:'#ff7a59',zoom:100,tap:true};
   let S=JSON.parse(JSON.stringify(DEF)), storageOK=true;
@@ -361,7 +446,7 @@
     pick('layout',['inline','stack']); pick('marks',['none','dots','lines','quarter','numbers']);
     pick('sec',['off','tick','sweep']); pick('dial',['plain','ring','disc']);
     pick('date',['full','short','numeric','day','none']); pick('hours',['auto','12','24']);
-    pick('prog',['off','day','custom']); pick('theme',['auto','dark','light']); pick('bg',['plain','glow','clear']);
+    pick('prog',['off','day','custom']); pick('zoneStyle',['text','clocks']); pick('side',['right','left']); pick('zonePos',['bottom','top','left','right']); pick('theme',['auto','dark','light']); pick('bg',['plain','glow','clear']);
     ['secs','blink','week','greet','ambient','tap'].forEach(k=>{ if(typeof s[k]==='boolean') o[k]=s[k]; });
     if(s.tz===''||validTz(s.tz)) o.tz=s.tz||'';
     o.name=clip(s.name,30); o.pLabel=clip(s.pLabel,24);
@@ -494,10 +579,29 @@
     $('hS').setAttribute('transform','rotate('+(s*6).toFixed(3)+')');
   }
 
+  /* Small clocks for the other time zones (hands set by setZoneHands). */
+  let ZDOTS=null;
+  function zoneDial(){
+    if(!ZDOTS){ ZDOTS=''; for(let i=0;i<12;i++){ const a=i/12*2*Math.PI, q=i%3===0; ZDOTS+='<circle class="zk" cx="'+(Math.sin(a)*39).toFixed(2)+'" cy="'+(-Math.cos(a)*39).toFixed(2)+'" r="'+(q?2.2:1.3)+'"/>'; } }
+    return '<svg class="zdial" viewBox="-50 -50 100 100" aria-hidden="true"><circle class="zf" r="47"/>'+ZDOTS
+      +'<line class="zh" x1="0" y1="5" x2="0" y2="-24"/><line class="zm" x1="0" y1="6" x2="0" y2="-35"/>'
+      +(S.sec==='off'?'':'<line class="zs" x1="0" y1="9" x2="0" y2="-38"/>')+'<circle class="zc" r="2.6"/></svg>';
+  }
+  function setZoneHands(now,smooth){
+    const dials=$('zones').querySelectorAll('.zdial');
+    dials.forEach((d,i)=>{
+      if(ZOFF[i]==null) return;
+      const p=wall(ZOFF[i],now), s=p.s+(smooth?p.ms/1000:0), m=p.mi+s/60, h=(p.h%12)+m/60;
+      d.querySelector('.zh').setAttribute('transform','rotate('+(h*30).toFixed(2)+')');
+      d.querySelector('.zm').setAttribute('transform','rotate('+(m*6).toFixed(2)+')');
+      const sh=d.querySelector('.zs'); if(sh) sh.setAttribute('transform','rotate('+(s*6).toFixed(2)+')');
+    });
+  }
+
   /* ==========================================================================
      6. DRAWING
      ========================================================================== */
-  let mainOff=0, lastMinKey='', lastShape='';
+  let mainOff=0, lastMinKey='', lastShape='', ZOFF=[];
   function sweeping(){ return S.face==='analog'&&S.sec==='sweep'&&!_rm.matches&&!document.hidden; }
 
   function drawDigital(p){
@@ -526,15 +630,21 @@
     $('date').innerHTML=esc(dateTxt)+(dateTxt&&wk?' <span class="wk">· '+wk+'</span>':wk?'<span class="wk">'+wk+'</span>':'');
     // Other time zones
     $('zones').hidden=!S.zones.length;
+    const asClocks=S.zoneStyle==='clocks';
+    $('zones').classList.toggle('as-clocks',asClocks);
+    ZOFF=[];
     if(S.zones.length){
       const mainDay=Date.UTC(p.y,p.mo-1,p.d);
       $('zones').innerHTML=S.zones.map(z=>{
         const off=offsetOf(z.tz,now), zp=wall(off,now), dm=off-mainOff;
+        ZOFF.push(off);
+        const dial=asClocks?zoneDial():'', night=zp.h<6||zp.h>=18;
         const dd=Math.round((Date.UTC(zp.y,zp.mo-1,zp.d)-mainDay)/864e5);
         const a=Math.abs(dm), diff=!dm?'Same time':(dm<0?'−':'+')+(Math.floor(a/60)?Math.floor(a/60)+'h':'')+(a%60?(Math.floor(a/60)?' ':'')+(a%60)+'m':'');
         const day=dd===1?'Tomorrow':dd===-1?'Yesterday':'';
-        return '<div class="zn"><span class="zl">'+esc(z.label||cityOf(z.tz))+'</span><span class="zt">'+hm(zp,true)+'</span><span class="zd">'+diff+(day?' · '+day:'')+'</span></div>';
+        return '<div class="zn'+(asClocks&&night?' night':'')+'">'+dial+'<span class="zl">'+esc(z.label||cityOf(z.tz))+'</span><span class="zt">'+hm(zp,true)+'</span><span class="zd">'+diff+(day?' · '+day:'')+'</span></div>';
       }).join('');
+      if(asClocks) setZoneHands(now,false);
     }
     // Day progress
     $('prog').hidden=S.prog==='off';
@@ -572,6 +682,7 @@
     else if(!sweeping()) setHands(p,false);
     const mk=p.y+'-'+p.mo+'-'+p.d+' '+p.h+':'+p.mi+'|'+mainOff;
     if(force||mk!==lastMinKey){ lastMinKey=mk; drawMinute(now,p); fit(); }
+    else if(S.zoneStyle==='clocks'&&S.zones.length&&!sweeping()) setZoneHands(now,false);
   }
 
   /* ==========================================================================
@@ -580,7 +691,7 @@
      ========================================================================== */
   let tickT=null, raf=null;
   function schedule(){ clearTimeout(tickT); tickT=setTimeout(()=>{ tickOnce(false); schedule(); },1000-(Date.now()%1000)+5); }
-  function frame(){ raf=null; if(!sweeping()) return; const now=Date.now(); setHands(wall(mainOff,now),true); raf=requestAnimationFrame(frame); }
+  function frame(){ raf=null; if(!sweeping()) return; const now=Date.now(); setHands(wall(mainOff,now),true); if(S.zoneStyle==='clocks'&&ZOFF.length) setZoneHands(now,true); raf=requestAnimationFrame(frame); }
   function startSweep(){ if(sweeping()&&!raf) raf=requestAnimationFrame(frame); if(!sweeping()&&raf){ cancelAnimationFrame(raf); raf=null; } }
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ tickOnce(true); schedule(); } startSweep(); });
   _rm.addEventListener('change',()=>{ render(); });
@@ -596,29 +707,78 @@
   /* The space left for the clock = the clock area minus the extras that are
      showing (greeting, date, zones, progress). The face is then sized to its
      content, so the time and its extras sit together as one centred group. */
+  /* Pick the layout for the current face and embed width (see the CSS for
+     lay-dig / lay-side / lay-stack). In the analog side panel the other time
+     zones move into the panel, under the date. */
+  let lastLayout='';
+  function applyLayout(){
+    const c=$('clock'), side=S.face==='analog'&&c.clientWidth>=600&&c.clientWidth>=c.clientHeight*1.15;
+    const lay=S.face==='digital'?'lay-dig':side?'lay-side side-'+S.side:'lay-stack';
+    const zp=S.face==='digital'?S.zonePos:'bottom';
+    const key=lay+'|'+zp; if(key===lastLayout) return; lastLayout=key;
+    $('core').className='core '+lay;
+    $('mid').className='mid zp-'+zp;
+    const z=$('zones');
+    z.classList.toggle('side',S.face==='digital'&&(zp==='left'||zp==='right'));
+    if(side){ if(z.parentElement!==$('info')) $('info').appendChild(z); }
+    else if(z.parentElement!==$('mid')) $('mid').appendChild(z);
+  }
+  const shownEl=el=>!el.hidden&&getComputedStyle(el).display!=='none';
+  const outerH=el=>{ const m=getComputedStyle(el); return el.offsetHeight+parseFloat(m.marginTop)+parseFloat(m.marginBottom); };
+  const outerW=el=>{ const m=getComputedStyle(el); return el.offsetWidth+parseFloat(m.marginLeft)+parseFloat(m.marginRight); };
   function freeSpace(){
-    const c=$('clock'), cs=getComputedStyle(c);
-    const W=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    applyLayout();
+    const c=$('clock'), cs=getComputedStyle(c), mid=$('mid'), ms=getComputedStyle(mid);
+    let W=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
     let H=c.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-    const gap=parseFloat(cs.rowGap)||0; let shown=0;
-    [...c.children].forEach(el=>{ if(el.id==='face') return; if(getComputedStyle(el).display==='none') return;
-      const m=getComputedStyle(el); H-=el.offsetHeight+parseFloat(m.marginTop)+parseFloat(m.marginBottom); shown++; });
-    H-=gap*shown;
-    return {W:Math.max(0,W),H:Math.max(0,H)};
+    const zs=$('zones'); zs.classList.remove('tight','gone');
+    // Analog side panel: the dial gets the width the panel leaves. If the
+    // panel is taller than the embed, its cities show as text, then step aside.
+    if($('core').classList.contains('lay-side')){
+      const info=$('info');
+      if(shownEl(zs)&&info.offsetHeight>H) zs.classList.add('tight');
+      if(shownEl(zs)&&info.offsetHeight>H) zs.classList.add('gone');
+      W-=outerW(info)+(parseFloat(getComputedStyle($('core')).columnGap)||0);
+      return {W:Math.max(0,W),H:Math.max(0,H),row:true};
+    }
+    // A column of cities beside the clock must fit the full height: if not,
+    // show them as text, and if that still doesn't fit, leave them out.
+    if(ms.flexDirection.startsWith('row')&&shownEl(zs)){
+      if(zs.offsetHeight>H) zs.classList.add('tight');
+      if(zs.offsetHeight>H) zs.classList.add('gone');
+    }
+    // Greeting, date and progress line sit above / below the face
+    const cg=parseFloat(getComputedStyle($('core')).rowGap)||0;
+    [$('greet'),$('date'),$('prog')].forEach(el=>{ if(shownEl(el)) H-=outerH(el)+cg; });
+    // Other time zones: beside the clock take width, above / below take height
+    const z=$('zones');
+    if(shownEl(z)){
+      if(ms.flexDirection.startsWith('row')) W-=outerW(z)+(parseFloat(ms.columnGap)||0);
+      else{
+        // Small dials below an analog clock must not squeeze it: if the dial
+        // would get less than ~40% of the embed, show the cities as text.
+        const H0=H, dials=[...z.querySelectorAll('.zdial')].some(shownEl);
+        H-=outerH(z)+(parseFloat(ms.rowGap)||0);
+        if(dials&&S.face==='analog'&&H<.4*Math.min(W,c.clientHeight)){ z.classList.add('tight'); H=H0-outerH(z)-(parseFloat(ms.rowGap)||0); }
+      }
+    }
+    return {W:Math.max(0,W),H:Math.max(0,H),row:ms.flexDirection.startsWith('row')};
   }
   function fit(){
-    const {W,H}=freeSpace(); if(!W||H<10) return;
+    const {W,H,row}=freeSpace(); if(W<10||H<10) return;
     const z=S.zoom/100, f=$('face');
     if(S.face==='analog'){
       const m=Math.min(W,H), d=Math.max(30,Math.min(m*.98,m*.84*z));
       $('ana').style.setProperty('--d',d.toFixed(1)+'px');
       f.style.height=Math.ceil(d+4)+'px';
+      f.style.width=row?Math.ceil(d+4)+'px':'';
     }else{
       const dig=$('dig'); dig.style.setProperty('--fs','100px');
       const b=bbox(dig); if(!b.w||!b.h) return;
       const full=100*Math.min(W*.96/b.w,H*.9/b.h), fs=Math.max(12,Math.min(full,full*.84*z));
       dig.style.setProperty('--fs',fs.toFixed(1)+'px');
       f.style.height=Math.ceil(b.h*fs/100+Math.min(16,fs*.12))+'px';
+      f.style.width=row?Math.ceil(b.w*fs/100+8)+'px':'';
     }
   }
   new ResizeObserver(()=>fit()).observe($('clock'));
@@ -642,6 +802,7 @@
     const app=$('app'), face=$('face');
     app.className='app face-'+S.face+' f-'+S.font+' dial-'+S.dial+(S.bg==='glow'?' bg-glow':'');
     document.documentElement.classList.toggle('clear',S.bg==='clear');
+    lastLayout=''; applyLayout();
     const r=document.documentElement.style;
     r.setProperty('--ff',FONTS[S.font]); r.setProperty('--fw',S.font==='serif'?400:WEIGHTS[S.weight]); r.setProperty('--z',S.zoom/100);
     $('dig').classList.toggle('stack',S.layout==='stack');
@@ -702,6 +863,9 @@
   const setWeek  =tg('sWeek',  v=>set('week',bool(v)));
   const setGreet =tg('sGreet', v=>set('greet',bool(v)));
   const setProg  =tg('sProg',  v=>set('prog',v));
+  const setZStyle=tg('sZStyle',v=>set('zoneStyle',v));
+  const setSide  =tg('sSide',  v=>set('side',v));
+  const setZPos  =tg('sZPos',  v=>set('zonePos',v));
   const setTheme =tg('sTheme', v=>set('theme',v));
   const setBg    =tg('sBg',    v=>set('bg',v));
   const setAmb   =tg('sAmb',   v=>set('ambient',bool(v)));
@@ -721,6 +885,7 @@
     $('zList').querySelectorAll('select').forEach(sel=>{ const z=S.zones[+sel.dataset.zi]; ensureOption(sel,z.tz); sel.value=z.tz; });
     $('zAdd').disabled=S.zones.length>=3;
     $('zAdd').textContent=S.zones.length>=3?'3 time zones is the most':'+ Add a time zone';
+    $('zStyleRow').hidden=!S.zones.length;
   }
   $('zList').addEventListener('change',e=>{
     const sel=e.target.closest('select[data-zi]'); if(!sel) return;
@@ -768,7 +933,7 @@
     const serif=S.font==='serif';
     $('sWeight').querySelectorAll('button').forEach(b=>b.disabled=serif); $('wHint').hidden=!serif;
     $('sBlink').querySelectorAll('button').forEach(b=>b.disabled=_rm.matches&&b.dataset.v==='1');
-    $('nameRow').hidden=!S.greet; $('clearHint').hidden=S.bg!=='clear';
+    $('nameRow').hidden=!S.greet; setSide(S.side); $('clearHint').hidden=S.bg!=='clear';
     if(document.activeElement!==$('sName')) $('sName').value=S.name;
     $('progRow').hidden=S.prog!=='custom'; $('progLbl').hidden=S.prog==='off';
     $('sStart').value=S.pStart; $('sEnd').value=S.pEnd;
@@ -778,6 +943,8 @@
     if(!tzSel.options.length) tzSel.innerHTML='<option value="">This device'+(DEVICE_TZ?' — '+esc(cityOf(DEVICE_TZ)):'')+'</option>'+tzOptionsHTML();
     ensureOption(tzSel,S.tz); tzSel.value=S.tz;
     if(!$('zList').contains(document.activeElement)) drawZoneList();
+    setZStyle(S.zoneStyle); $('zStyleRow').hidden=!S.zones.length; $('zStyleHint').hidden=S.zoneStyle!=='clocks';
+    setZPos(S.zonePos); $('zPosHint').hidden=S.zonePos!=='left'&&S.zonePos!=='right';
     drawAccents();
     $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%';
   }
