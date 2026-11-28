@@ -182,7 +182,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **New quote every day** (the same one all day; each quote appears once before any repeats and never twice in a row), **every hour**, or **every visit**
   - **Previous / next** (also ← / → keys and swiping on phones), **♥ favourites** with their own category, **copy** (with a select-and-copy fallback when the embed blocks the clipboard)
   - **Your own quotes** — add, edit, delete with undo, or **paste a list** ("Quote — Author" per line, or a CSV with a Quote,Author header such as the planner's quotes.csv); duplicates are skipped
-  - **Looks** — Modern, Serif or Handwritten type; Plain, soft Glow or Card background; centred or left-aligned; accent colour; text size 70 – 140 %; Auto / Dark / Light
+  - **Looks** — Modern, Serif or Handwritten type; Plain, soft Glow, Card or **Transparent** background (your Notion page shows through — set the theme to match Notion); centred or left-aligned; accent colour; text size 70 – 140 %; Auto / Dark / Light
   - **Adapts to the embed** — text fits from tiny 260 × 160 boxes to wide banners; touch-sized buttons; keyboard friendly; two open copies share favourites and your quotes; `?instance=name` keeps copies separate
 
 - `widget-clock.html` — A minimalist clock with a Notion-native base and its own quiet mood: lots of space, thin type, one small accent. Out of the box it is just the time and the date; everything else is optional. Features:

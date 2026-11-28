@@ -76,6 +76,11 @@
         radial-gradient(55% 45% at 22% 32%, color-mix(in srgb, var(--acc) 18%, transparent), transparent 72%),
         radial-gradient(55% 50% at 82% 72%, color-mix(in srgb, var(--acc) 10%, transparent), transparent 72%),
         var(--bg); }
+    /* Transparent: the Notion page shows through. The colour scheme must
+       match the page around the embed, or the browser paints the frame solid. */
+    html.clear, html.clear body { background: transparent; }
+    html.clear[data-theme="dark"] { color-scheme: dark; }
+    html.clear[data-theme="light"] { color-scheme: light; }
     .stage.bg-card .qbox { background: var(--card); border: 1px solid var(--line2); border-radius: 16px; padding: clamp(16px, 5cqmin, 34px); box-shadow: var(--shadow); }
     .qbox { position: relative; max-width: 760px; width: 100%; max-height: 100%; display: flex; flex-direction: column; }
     .align-center .qbox { text-align: center; align-items: center; }
@@ -191,10 +196,9 @@
       <div class="p-body">
         <div><label class="lbl">New quote</label><div class="tg" id="sMode"><button data-v="day">Every day</button><button data-v="hour">Every hour</button><button data-v="visit">Every visit</button></div></div>
         <div><label class="lbl">Font</label><div class="tg" id="sFont"><button data-v="modern">Modern</button><button data-v="serif">Serif</button><button data-v="hand">Handwritten</button></div></div>
-        <div class="row" style="gap:12px">
-          <div style="flex:1;min-width:140px"><label class="lbl">Background</label><div class="tg" id="sBg"><button data-v="plain">Plain</button><button data-v="glow">Glow</button><button data-v="card">Card</button></div></div>
-          <div style="flex:1;min-width:120px"><label class="lbl">Align</label><div class="tg" id="sAlign"><button data-v="center">Centre</button><button data-v="left">Left</button></div></div>
-        </div>
+        <div><label class="lbl">Background</label><div class="tg" id="sBg"><button data-v="plain">Plain</button><button data-v="glow">Glow</button><button data-v="card">Card</button><button data-v="clear">Transparent</button></div>
+          <div class="hint" id="clearHint" hidden style="margin-top:6px">Transparent lets your Notion page show behind the quote. Set <b>Theme</b> to match Notion — Dark or Light (or Auto if Notion follows your device).</div></div>
+        <div><label class="lbl">Align</label><div class="tg" id="sAlign"><button data-v="center">Centre</button><button data-v="left">Left</button></div></div>
         <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
         <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
         <div><label class="lbl" for="sZoom">Text size</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div></div>
@@ -331,7 +335,7 @@
     if(['auto','dark','light'].includes(s.theme)) o.theme=s.theme;
     if(isHex(s.accent)) o.accent=s.accent;
     if(['modern','serif','hand'].includes(s.font)) o.font=s.font;
-    if(['plain','glow','card'].includes(s.bg)) o.bg=s.bg;
+    if(['plain','glow','card','clear'].includes(s.bg)) o.bg=s.bg;
     if(['center','left'].includes(s.align)) o.align=s.align;
     if(['day','hour','visit'].includes(s.mode)) o.mode=s.mode;
     if(CATS.some(c=>c[0]===s.cat)) o.cat=s.cat;
@@ -414,6 +418,7 @@
     const stage=$('stage');
     stage.className='stage bg-'+S.bg+' align-'+S.align+' f-'+S.font;
     $('app').classList.toggle('bg-glow',S.bg==='glow');
+    document.documentElement.classList.toggle('clear',S.bg==='clear');
     const cur=current();
     const box=$('qbox');
     const paint=()=>{
@@ -595,7 +600,7 @@
   }
   const setMode=tg('sMode',v=>{ S.mode=v; setMode(v); offset=0; visitSeed=Math.random(); save(); render(true); });
   const setFont=tg('sFont',v=>{ S.font=v; setFont(v); save(); render(); });
-  const setBg=tg('sBg',v=>{ S.bg=v; setBg(v); save(); render(); });
+  const setBg=tg('sBg',v=>{ S.bg=v; setBg(v); $('clearHint').hidden=v!=='clear'; save(); render(); });
   const setAlign=tg('sAlign',v=>{ S.align=v; setAlign(v); save(); render(); });
   const setTheme=tg('sTheme',v=>{ S.theme=v; setTheme(v); save(); applyTheme(); });
   function drawAccents(){
@@ -608,7 +613,7 @@
   $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; fit(); });
   $('sZoom').addEventListener('change',save);
   function prepSettings(){
-    setMode(S.mode); setFont(S.font); setBg(S.bg); setAlign(S.align); setTheme(S.theme); drawAccents(); drawMine();
+    setMode(S.mode); setFont(S.font); setBg(S.bg); $('clearHint').hidden=S.bg!=='clear'; setAlign(S.align); setTheme(S.theme); drawAccents(); drawMine();
     $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%';
   }
   _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
