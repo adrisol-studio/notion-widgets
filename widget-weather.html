@@ -317,6 +317,41 @@
       .loc-input { height: 40px; font-size: 16px; }
       .cpk-hex-input { height: 36px; font-size: 16px; }
     }
+    :root { --hw-bg: #ffffff; --hw-card: #ffffff; --hw-line: #ececec; --hw-text: #222222; --hw-sub: #5f5f5f; --hw-faint: #9a9a9a; --hw-acc: #337ea9; --hw-shadow: 0 8px 28px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.05); }
+    body.hw-dark { --hw-bg: #1e1e1e; --hw-card: #2a2a2a; --hw-line: #363636; --hw-text: #e6e6e6; --hw-sub: #aaaaaa; --hw-faint: #777777; --hw-shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); }
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--hw-card); color: var(--hw-text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--hw-shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left; font-family: 'Inter', sans-serif; }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--hw-card); color: var(--hw-text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--hw-shadow); border-left: 3px solid var(--hw-acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left; font-family: 'Inter', sans-serif; }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--hw-acc); color: #fff; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--hw-bg); color: var(--hw-text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left; font-family: 'Inter', sans-serif; }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--hw-line); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--hw-sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--hw-line); color: var(--hw-text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--hw-sub); }
+    .hw-body b { color: var(--hw-text); font-weight: 600; }
+    .hw-hint { font-size: 12px; color: var(--hw-faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--hw-sub); border-bottom: 1px solid var(--hw-line); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--hw-text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--hw-sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+    .hw-help { position: fixed; }
+    /* Small blocks: a more compact note so it covers less of the weather. */
+    @media (max-height: 280px), (max-width: 330px) {
+      .hw-coach { font-size: 11.5px; line-height: 1.4; padding: 7px 9px; gap: 8px; bottom: 6px; border-radius: 10px; }
+      .hw-coach button { font-size: 11px; padding: 5px 8px; }
+      .hw-tip { font-size: 11.5px; padding: 6px 9px; }
+    }
+    .pop-hd .hw-q { margin-left: auto; margin-right: 4px; color: inherit; opacity: .55; }
+    .pop-hd .hw-q:hover { opacity: 1; background: rgba(128,128,128,.14); }
     @keyframes swipeIn { from { opacity: 0; transform: translateX(var(--dx, 0)); } to { opacity: 1; transform: none; } }
     .swiped { animation: swipeIn .22s ease-out; }
   </style>
@@ -331,12 +366,28 @@
       </button>
       <div id="content"><div class="spinner"></div></div>
     </div>
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:230">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Reading it</h3><ul><li>The big number is the <b>temperature now</b>, with <b>Feels like</b> (wind and humidity counted) and the conditions beside it.</li><li><b>☔ %</b> is today’s chance of rain. It only appears when at least 2 mm is expected, so a few drops don’t raise a false alarm. <b>AQI</b> is the air quality now on the US scale: green good, yellow moderate, orange and red unhealthy.</li><li>The strip shows the next 12 hours (the arrows show more); below it are the coming days with their highs and lows. Point at any hour or day for the details.</li><li>Today’s icon shows the conditions right now; other days show what it will be like around midday.</li></ul></section>
+        <section><h3>Where the forecast comes from</h3><ul><li>From <b>Open-Meteo</b> (free, no account). Five weather models — European, American, German, Canadian and Japanese — are blended and the middle value is used, so one odd model can’t throw the forecast off.</li><li>It refreshes every 20 minutes and as soon as you’re back online. If a refresh fails, the last forecast stays on screen.</li></ul></section>
+        <section><h3>Cities</h3><ul><li>Search for a city in <b>Settings ⚙</b> (top-left corner) — up to 5 are saved.</li><li>With 2 or more, tabs appear at the top right: tap one to switch, or swipe the widget left or right on a phone. Remove a city with <b>×</b> in Settings.</li><li>When all 5 are saved, a new city replaces the one you’re viewing.</li></ul></section>
+        <section><h3>Settings</h3><ul><li><b>°C / °F</b>; <b>3, 5 or 7</b> forecast days; <b>Full</b> or <b>Compact</b> (just the weather now with today’s high and low); short or full day names.</li><li>Theme <b>Auto</b> follows your device’s light or dark setting. Pick any background (including transparent) and text colour.</li><li><b>Display</b>: Ambient (the background follows the sky), Hourly (off = an Hourly button instead), AQI, Feels-like, Rain chance (today), Forecast rain (on each day), Dates, Condition, Animate (moving icons), Greyscale (one-colour icons).</li><li><b>Zoom</b> sets the size — the widget still shrinks to fit a small block. <b>Reset to defaults</b> keeps your cities.</li><li>Settings are saved on this device.</li></ul></section>
+
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Enter</td><td>In the city search: search</td></tr><tr><td>Esc</td><td>Close Settings or this guide</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
   </div>
 
   <!-- Settings popup -->
   <div class="ov" id="ov"></div>
   <div class="pop pop-light" id="pop">
-    <div class="pop-hd"><span>Settings</span><button class="pop-x" id="popX">✕</button></div>
+    <div class="pop-hd"><span>Settings</span><button class="hw-q " id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="pop-x" id="popX" aria-label="Close settings">✕</button></div>
 
     <div class="lbl">Location</div>
     <div class="loc-row">
@@ -724,8 +775,8 @@
     // AQI + rain chips.
     let chips='';
     // Percentages are medians of 5 models, so they can be halves (62.5) — round them.
-    if(S.rain&&popToday!=null&&rainToday!=null&&rainToday>=2) chips+=`<span class="chip">☔ ${Math.round(popToday)}%</span>`;
-    if(S.aqi&&AQ&&AQ.current&&AQ.current.us_aqi!=null){ const b=aqiBand(AQ.current.us_aqi); chips+=`<span class="chip"><span class="dot" style="background:${b.c}"></span>AQI ${Math.round(AQ.current.us_aqi)} · ${b.l}</span>`; }
+    if(S.rain&&popToday!=null&&rainToday!=null&&rainToday>=2) chips+=`<span class="chip" data-tip="rainchip">☔ ${Math.round(popToday)}%</span>`;
+    if(S.aqi&&AQ&&AQ.current&&AQ.current.us_aqi!=null){ const b=aqiBand(AQ.current.us_aqi); chips+=`<span class="chip" data-tip="aqi"><span class="dot" style="background:${b.c}"></span>AQI ${Math.round(AQ.current.us_aqi)} · ${b.l}</span>`; }
 
     // Hourly toggle button (only shown when hourly strip is disabled in settings).
     let toggleBtnHtml='';
@@ -737,14 +788,14 @@
 
     const locStamp=locationStamp();
     let html=`<div class="now">
-      <div class="now-icon">${iconSVG(info.t,isDay)}</div>
+      <div class="now-icon" data-tip="nowicon">${iconSVG(info.t,isDay)}</div>
       <div class="now-main">
-        <div class="loc">${esc(S.place)}${locStamp?`<span class="loc-time"> · ${locStamp}</span>`:''}</div>
-        <div class="temp-row"><span class="temp">${temp}<span class="deg">°</span></span><div class="temp-side">${S.cond?`<div class="cond">${info.l}</div>`:''}${S.feels?`<div class="feels">Feels like ${feels}°</div>`:''}</div></div>
+        <div class="loc" data-tip="loc">${esc(S.place)}${locStamp?`<span class="loc-time"> · ${locStamp}</span>`:''}</div>
+        <div class="temp-row"><span class="temp" data-tip="temp">${temp}<span class="deg">°</span></span><div class="temp-side">${S.cond?`<div class="cond" data-tip="cond">${info.l}</div>`:''}${S.feels?`<div class="feels" data-tip="feels">Feels like ${feels}°</div>`:''}</div></div>
         ${toggleBtnHtml+chips?`<div class="meta-row">${toggleBtnHtml+chips}</div>`:''}
       </div>
     </div>
-    <div class="compact-bottom"><div class="compact-hilo"><span class="hi">H ${Math.round(day.temperature_2m_max[0])}°</span><span class="lo">L ${Math.round(day.temperature_2m_min[0])}°</span></div>${chips?`<div class="compact-meta">${chips}</div>`:''}</div>`;
+    <div class="compact-bottom"><div class="compact-hilo" data-tip="hilo"><span class="hi">H ${Math.round(day.temperature_2m_max[0])}°</span><span class="lo">L ${Math.round(day.temperature_2m_min[0])}°</span></div>${chips?`<div class="compact-meta">${chips}</div>`:''}</div>`;
 
     // Build hourly strip HTML.
     let hourlyHtml='';
@@ -758,7 +809,7 @@
         const di=codeInfo(resolveCode(DATA.hourly.weather_code[i], DATA.hourly.precipitation[i], DATA.hourly.cloud_cover?DATA.hourly.cloud_cover[i]:null));
         const hDay=hh>=6&&hh<19;
         const label=(i===start)?'Now':hr12(hh);
-        hourlyHtml+=`<div class="hr-item"><div class="hr-time">${label}</div><div class="hr-icon">${iconSVG(di.t,hDay)}</div><div class="hr-temp">${Math.round(DATA.hourly.temperature_2m[i])}°</div></div>`;
+        hourlyHtml+=`<div class="hr-item" data-tip="hr" data-i="${i}"><div class="hr-time">${label}</div><div class="hr-icon">${iconSVG(di.t,hDay)}</div><div class="hr-temp">${Math.round(DATA.hourly.temperature_2m[i])}°</div></div>`;
       }
       hourlyHtml+='</div>'
         +`<button class="hr-nav hr-next" id="hrNext" title="Later" aria-label="Scroll to later hours"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`
@@ -777,7 +828,7 @@
       const dstr=`${MONTHS[d.getMonth()]} ${d.getDate()}`;
       const pop=day.precipitation_probability_max?day.precipitation_probability_max[i]:null;
       const rainSum=day.precipitation_sum?day.precipitation_sum[i]:null;
-      dailyHtml+=`<div class="fc-day">
+      dailyHtml+=`<div class="fc-day" data-tip="fc" data-i="${i}">
         <div class="fc-name">${name}</div>
         ${S.dates?`<div class="fc-date">${dstr}</div>`:''}
         <div class="fc-icon">${iconSVG(di.t,true)}</div>
@@ -805,6 +856,8 @@
       lEl.style.left=`${tEl.offsetWidth*(1-sx)/2}px`;
     }
     fitTabs(); fitScale();
+    if(!render.coached){ render.coached=true;
+      setTimeout(()=>coach('first',DEVICE.touch?'Long-press anything to see what it means. Tap ⚙ in the top-left corner for your city, units and display options.':'Point at anything to see what it means — every hour and day has details. Settings ⚙ appears in the top-left corner when you hover.',12000),1500); }
 
     // Update the local date + clock in the location name every 15 s.
     // Must rewrite the whole stamp, not just the time, or the date gets wiped.
@@ -927,6 +980,7 @@
     const p=document.getElementById('pop');
     p.classList.remove('pop-light','pop-dark');
     p.classList.add(effectiveTheme()==='dark'?'pop-dark':'pop-light');
+    b.classList.toggle('hw-dark',effectiveTheme()==='dark');
     applyAmbient();
     fitTabs(); fitScale();
   }
@@ -1014,8 +1068,10 @@
     if(!Array.isArray(S.savedLocations)) S.savedLocations=[];
     let idx=S.savedLocations.findIndex(c=>c.lat===city.lat&&c.lon===city.lon);
     if(idx<0){
-      if(S.savedLocations.length>=5){ idx=S.activeIdx; delete cache[cityKey(S.savedLocations[idx])]; S.savedLocations[idx]=city; }   // list full: overwrite active slot
-      else{ S.savedLocations.push(city); idx=S.savedLocations.length-1; }
+      if(S.savedLocations.length>=5){ idx=S.activeIdx; const old=S.savedLocations[idx]; delete cache[cityKey(old)]; S.savedLocations[idx]=city;   // list full: overwrite active slot
+        coach('full','You can save up to 5 cities, so '+city.place+' replaced '+old.place+' (the city you were viewing). To keep a city, remove another one with × first.'); }
+      else{ S.savedLocations.push(city); idx=S.savedLocations.length-1;
+        if(S.savedLocations.length===2) coach('cities','Saved! '+(S.layout==='compact'?'Switch cities here in Settings':'Switch cities with the tabs at the top right')+(DEVICE.touch?', or swipe the widget left or right':'')+'. Up to 5 cities.'); }
     }
     switchCity(idx);
   }
@@ -1033,7 +1089,7 @@
     const el=document.getElementById('cityTabs'); if(!el) return;
     const list=S.savedLocations||[];
     if(list.length<2){ el.innerHTML=''; fitTabs(); return; }   // tabs only appear with 2+ cities
-    el.innerHTML=list.map((c,i)=>`<button class="city-tab${i===S.activeIdx?' on':''}" data-i="${i}" title="${esc(c.place)}">${esc(abbr(c.place))}</button>`).join('');
+    el.innerHTML=list.map((c,i)=>`<button class="city-tab${i===S.activeIdx?' on':''}" data-i="${i}" data-tip="tab" aria-label="${esc(c.place)}">${esc(abbr(c.place))}</button>`).join('');
     el.querySelectorAll('.city-tab').forEach(b=>b.addEventListener('click',()=>{ const i=parseInt(b.dataset.i); if(i!==S.activeIdx) switchCity(i); }));
     fitTabs();
   }
@@ -1147,7 +1203,7 @@
 
   function setupSw(id,key,cb){ const el=document.getElementById(id); el.addEventListener('click',()=>{ S[key]=!S[key]; el.classList.toggle('on',S[key]); save(); if(cb) cb(); }); }
   function syncSw(id,val){ document.getElementById(id).classList.toggle('on',!!val); }
-  setupSw('swAmbient','ambient',()=>{ applyAll(); render(); });
+  setupSw('swAmbient','ambient',()=>{ applyAll(); render(); if(S.ambient) coach('ambient','The background now follows the sky in '+S.place+' — warm for sun, grey for cloud and rain, deep blue at night. Your own background colour comes back when you turn it off.'); });
   setupSw('swHourly','hourly',()=>{ S.hourlyExpanded=false; save(); render(); });
   setupSw('swAqi','aqi',()=>{ if(S.aqi&&!AQ) fetchAQI(); else render(); });
   setupSw('swFeels','feels',render);
@@ -1204,6 +1260,110 @@
 
   // Back online after a dropped connection → refresh straight away.
   window.addEventListener('online',()=>fetchWeather());
+
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+
+    const deg=S.unit==='f'?'°F':'°C', touch=DEVICE.touch;
+    if(k==='temp') return 'The temperature now in '+S.place+' ('+deg+')\nFive weather models are blended, so one odd forecast can’t throw it off';
+    if(k==='feels') return 'How warm or cold it actually feels, counting wind and humidity';
+    if(k==='cond'||k==='nowicon'){ const night=DATA&&DATA.current&&DATA.current.is_day!==1;
+      return 'Conditions now: '+codeInfo(curResolvedCode()).l+(night?' (night)':'')+'\nRain only shows when at least 2 mm is expected'; }
+    if(k==='loc') return 'The date and time in '+S.place+' right now'+((S.savedLocations||[]).length>1?'\nSwitch cities with the tabs'+(touch?' or by swiping the widget':''):'\nChange the city in Settings ⚙');
+    if(k==='rainchip') return 'Chance of rain today\nShown only when at least 2 mm of rain is expected';
+    if(k==='aqi'){ const v=AQ&&AQ.current?Math.round(AQ.current.us_aqi):null;
+      return 'Air quality now'+(v!=null?': '+v+' — '+aqiBand(v).l.replace('(S)','for sensitive groups'):'')+'\nUS AQI: 0–50 good · 51–100 moderate · 101–150 unhealthy for sensitive groups · 151+ unhealthy for everyone'; }
+    if(k==='hilo') return 'Today’s high and low';
+    if(k==='tab'){ const c=(S.savedLocations||[])[+el.dataset.i]; if(!c) return '';
+      return c.place+(c.country?', '+c.country:'')+(+el.dataset.i===S.activeIdx?' — showing now':' — tap to switch')+(touch?'\nOr swipe the widget left or right':''); }
+    if(k==='hr'&&DATA&&DATA.hourly){ const i=+el.dataset.i, H=DATA.hourly;
+      const hh=new Date(H.time[i]+'Z').getUTCHours(), p=H.precipitation[i], fl=H.apparent_temperature?H.apparent_temperature[i]:null;
+      const lbl=el.querySelector('.hr-time').textContent==='Now'?'Now':hr12(hh);
+      return lbl+': '+codeInfo(resolveCode(H.weather_code[i],p,H.cloud_cover?H.cloud_cover[i]:null)).l+', '+Math.round(H.temperature_2m[i])+'°'
+        +(fl!=null?'\nFeels like '+Math.round(fl)+'°':'')+(p!=null&&p>=0.1?' · '+(Math.round(p*10)/10)+' mm of rain':''); }
+    if(k==='fc'&&DATA&&DATA.daily){ const i=+el.dataset.i, d=DATA.daily, dt=new Date(d.time[i]+'T00:00');
+      const code=i===0?curResolvedCode():(noonCode(d.time[i])??d.weather_code[i]);
+      const pop=d.precipitation_probability_max?d.precipitation_probability_max[i]:null, sum=d.precipitation_sum?d.precipitation_sum[i]:null;
+      return (i===0?'Today':DAYS_FULL[dt.getDay()])+', '+MONTHS[dt.getMonth()]+' '+dt.getDate()+': '+codeInfo(code).l
+        +'\nHigh '+Math.round(d.temperature_2m_max[i])+'° · Low '+Math.round(d.temperature_2m_min[i])+'°'
+        +(pop!=null?'\nRain chance '+Math.round(pop)+'%'+(sum!=null&&sum>=0.1?' · '+(Math.round(sum*10)/10)+' mm':''):'')
+        +(i===0?'\nThe icon shows the conditions now':'\nThe icon shows the conditions around midday'); }
+
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('cont').getBoundingClientRect(), z=(1)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,W-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.pop.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('cont').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('cont').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('cont').addEventListener('pointerdown',e=>{
+    hideTip();
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('cont').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); } else clearTimeout(tipT); };
+  hwEl('cont').addEventListener('pointerup',hwEndPress); hwEl('cont').addEventListener('pointercancel',hwEndPress);
+  hwEl('cont').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['content','cityTabs'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='ww2__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)) return false;
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(()=>hwEl('hwCoach').classList.remove('show'),autoHide);
+    return true;
+  }
+  hwEl('hwCoachOk').onclick=()=>{ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); };
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} (m=>{ hwEl('hwHelpReset').textContent='✓ '+m; })('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+  /* Esc closes the guide (above), then Settings. */
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&pop.classList.contains('open')) closePop(); });
+  document.getElementById('hwHelpBtn').onclick=()=>openHelp();
 
   /* ==========================================================================
      15. INIT

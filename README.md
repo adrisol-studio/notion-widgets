@@ -67,6 +67,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Multi-model consensus** — blends five forecast models (ECMWF, GFS, ICON, GEM, JMA) and takes the median of every value, so one outlier model can't show a false storm
   - **Smart rain detection** — weather codes are reconciled against actual precipitation amount (mm) and cloud cover, so dramatic icons and the rain chip only appear when rain is genuinely forecast
   - Custom inline-SVG weather icons (clear/cloud/fog/drizzle/rain/snow/thunder, day & night variants) with optional CSS animation; location-local clock; "Weather by Open-Meteo" attribution (CC BY 4.0)
+  - **Explains itself** — point at any hour or day (or long-press on a phone) for its conditions, feels-like temperature, rain chance and millimetres; the temperature, AQI, rain chip and city tabs have tips too; one-time notes the first time you open it, save a second city, hit the 5-city limit or turn on Ambient; **? How it works** in Settings explains the readings, where the forecast comes from, cities and every setting. Esc now closes Settings
 
 - `widget-flip-clock.html` — Flip clock with Standard (4-tile) and Compact (2-tile) modes. Settings include:
   - **Fonts** — Anton, Bebas Neue, Oswald, JetBrains Mono, Squada One, Chakra Petch
