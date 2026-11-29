@@ -77,6 +77,36 @@
       .gear svg { width: 18px; height: 18px; }
     }
 
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: #262626; color: #e0e0e0; font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left; font-family: 'Inter', sans-serif; }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: #262626; color: #e0e0e0; font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07); border-left: 3px solid #e0e0e0; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left; font-family: 'Inter', sans-serif; }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: #e0e0e0; color: #181818; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: #181818; color: #e0e0e0; display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left; font-family: 'Inter', sans-serif; }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #2a2a2a; flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: #a8a8a8; cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: #2a2a2a; color: #e0e0e0; }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: #a8a8a8; }
+    .hw-body b { color: #e0e0e0; font-weight: 600; }
+    .hw-hint { font-size: 12px; color: #6e6e6e; line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: #a8a8a8; border-bottom: 1px solid #2a2a2a; vertical-align: top; }
+    .hw-keys td:first-child { color: #e0e0e0; font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: #a8a8a8; font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+    .hw-coach, .hw-help { position: fixed; }
+    .hw-coach { z-index: 200; }
+    .hw-help { inset: 8px; width: auto; max-width: 560px; margin: 0 auto; border: 1px solid #2a2a2a; border-radius: 14px; box-shadow: 0 16px 60px rgba(0,0,0,.85); }
+    .hw-pq { left: auto !important; right: 0; }
+    .hw-pq svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
     /* ===== Settings popup panel ===== */
     .pop {
       position: fixed;
@@ -342,10 +372,11 @@
   <!-- Settings popup -->
   <div class="pop" id="pop">
     <div class="pop-hdr">
-      <button class="pop-x" id="popX" title="Close">
+      <button class="pop-x" id="popX" aria-label="Close settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
       <div class="pop-ttl">Settings</div>
+      <button class="pop-x hw-pq" id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
     </div>
 
     <div class="pop-body">
@@ -353,7 +384,7 @@
       <!-- Theme + Style (two cards side by side) -->
       <div class="blk-row">
         <div class="blk">
-          <div class="lb">Theme</div>
+          <div class="lb" data-tip="theme">Theme</div>
           <div class="tg" id="gTheme">
             <button class="tb" data-v="auto">Auto</button>
             <button class="tb" data-v="dark">Dark</button>
@@ -361,7 +392,7 @@
           </div>
         </div>
         <div class="blk">
-          <div class="lb">Style</div>
+          <div class="lb" data-tip="style">Style</div>
           <div class="tg" id="gBold">
             <button class="tb" data-v="true">Bold</button>
             <button class="tb" data-v="false">Normal</button>
@@ -373,18 +404,18 @@
       <div class="blk">
         <div class="lb">Characters</div>
         <div class="cgrid" id="gCharset">
-          <button class="cbtn" data-v="katakana"><span class="csm">カ</span><span class="cnm">Matrix</span></button>
-          <button class="cbtn" data-v="latin"><span class="csm">A</span><span class="cnm">Alpha</span></button>
-          <button class="cbtn" data-v="binary"><span class="csm">01</span><span class="cnm">Binary</span></button>
-          <button class="cbtn" data-v="numbers"><span class="csm">7</span><span class="cnm">Digits</span></button>
-          <button class="cbtn" data-v="symbols"><span class="csm">#</span><span class="cnm">Glitch</span></button>
-          <button class="cbtn" data-v="mixed"><span class="csm">∆</span><span class="cnm">Chaos</span></button>
+          <button class="cbtn" data-v="katakana" data-tip="cs"><span class="csm">カ</span><span class="cnm">Matrix</span></button>
+          <button class="cbtn" data-v="latin" data-tip="cs"><span class="csm">A</span><span class="cnm">Alpha</span></button>
+          <button class="cbtn" data-v="binary" data-tip="cs"><span class="csm">01</span><span class="cnm">Binary</span></button>
+          <button class="cbtn" data-v="numbers" data-tip="cs"><span class="csm">7</span><span class="cnm">Digits</span></button>
+          <button class="cbtn" data-v="symbols" data-tip="cs"><span class="csm">#</span><span class="cnm">Glitch</span></button>
+          <button class="cbtn" data-v="mixed" data-tip="cs"><span class="csm">∆</span><span class="cnm">Chaos</span></button>
         </div>
       </div>
 
       <!-- Colour: preset swatches + custom-colour wheel + HSV picker -->
       <div class="blk">
-        <div class="lb">Colour</div>
+        <div class="lb" data-tip="color">Colour</div>
         <div class="sr" id="gColor">
           <div class="sw sw-cu" id="cuSw"></div>
         </div>
@@ -393,23 +424,39 @@
 
       <!-- Sliders -->
       <div class="blk">
-        <div class="sl-hd"><span class="sl-lbl">Speed</span><span class="sl-val" id="speedLb"></span></div>
+        <div class="sl-hd" data-tip="speed"><span class="sl-lbl">Speed</span><span class="sl-val" id="speedLb"></span></div>
         <div class="sl-row"><span class="sl-cap">Slow</span><input type="range" class="zs" id="speedSl" min="1" max="4" step="0.25"><span class="sl-cap r">Fast</span></div>
       </div>
 
       <div class="blk">
-        <div class="sl-hd"><span class="sl-lbl">Font Size</span><span class="sl-val" id="sizeLb"></span></div>
+        <div class="sl-hd" data-tip="size"><span class="sl-lbl">Font Size</span><span class="sl-val" id="sizeLb"></span></div>
         <div class="sl-row"><span class="sl-cap">−</span><input type="range" class="zs" id="sizeSl" min="8" max="20" step="1"><span class="sl-cap r">+</span></div>
       </div>
 
       <div class="blk">
-        <div class="sl-hd"><span class="sl-lbl">Trail Length</span><span class="sl-val" id="trailLb"></span></div>
+        <div class="sl-hd" data-tip="trail"><span class="sl-lbl">Trail Length</span><span class="sl-val" id="trailLb"></span></div>
         <div class="sl-row"><span class="sl-cap">Short</span><input type="range" class="zs" id="trailSl" min="2" max="14" step="1"><span class="sl-cap r">Long</span></div>
       </div>
 
       <button class="rst" id="rstBtn">Reset to defaults</button>
     </div>
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
   </div>
+
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:230">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>What you’re seeing</h3><ul><li>Matrix-style digital rain: each column falls at its own speed, with a bright head and a fading trail. Characters a stream has passed keep a faint glow.</li><li>It fills the whole block and is drawn at your screen’s full sharpness.</li></ul></section>
+        <section><h3>Settings</h3><ul><li><b>⚙</b> sits in the top-left corner — with a mouse it appears when you point at the widget. The panel has no dark backdrop, so you see every change live.</li><li><b>Theme</b> (Auto follows your device) and <b>Style</b> (Bold or Normal).</li><li><b>Characters</b>: Matrix (Japanese katakana), Alpha (letters and digits), Binary (0 and 1), Digits, Glitch (symbols) or Chaos (all of them mixed).</li><li><b>Colour</b>: six presets or any colour you like. The presets change with the theme — bright on dark, deeper on light — and switching theme swaps to the matching shade.</li><li><b>Speed</b> (1–4), <b>Font Size</b> (8–20 px; smaller fits more columns) and <b>Trail Length</b> (2–14). <b>Reset to defaults</b> starts over. Settings are saved on this device.</li></ul></section>
+        <section><h3>Link options</h3><ul><li>You can set things in the embed link itself, e.g. <b>?charset=katakana&amp;color=00ff41</b>. Options: charset (katakana, latin, binary, numbers, symbols, mixed), theme (dark, light), color (a hex colour), speed (1–4), size (8–20) and trail (2–14).</li><li>They’re applied every time the widget loads, so they win over changes made in Settings. Values that aren’t valid are ignored.</li></ul></section>
+
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Esc</td><td>Close this guide or Settings</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
 
   <script>
   /* ==========================================================================
@@ -862,6 +909,97 @@
     save(); syncAll(); applyTheme(); restart();
   });
 
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+
+    if(k==='cs'){ const D={katakana:'Japanese katakana — the classic digital-rain look',latin:'Capital letters A–Z and digits',binary:'Just 0 and 1',numbers:'Digits 0–9',symbols:'Punctuation and symbols like ! @ # { }',mixed:'A mix of katakana, letters, digits and symbols'};
+      return D[el.dataset.v]||''; }
+    if(k==='theme') return 'The background behind the rain\nAuto follows your device’s light or dark setting';
+    if(k==='style') return 'Bold draws thicker characters; Normal is lighter';
+    if(k==='color') return 'The colour of the rain\nThe swatches change with the theme (bright on dark, deeper on light) so the rain stays visible';
+    if(k==='speed') return 'How fast the streams fall — each column still keeps its own pace';
+    if(k==='size') return 'Character size — smaller fits more columns of rain';
+    if(k==='trail') return 'How long each falling stream is, from its bright head to the faded tail';
+
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('pop').getBoundingClientRect(), z=(1)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,W-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('#hwNeverBusy')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('pop').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('pop').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('pop').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('pop').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('pop').addEventListener('pointerup',hwEndPress); hwEl('pop').addEventListener('pointercancel',hwEndPress);
+  hwEl('pop').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['pop'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='wmx3__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} (m=>{ hwEl('hwHelpReset').textContent='✓ '+m; })('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+  hwEl('hwHelpBtn').onclick=()=>openHelp();
+
   // Boot: load settings, apply URL overrides, sync UI, then start animating.
   load(); applyUrl();
   // Bootstrap Auto's derived colour: DEF's colour assumes a dark baseline, so
@@ -877,6 +1015,7 @@
   }
   save();
   syncAll(); applyTheme(); initColorPicker(); resize(); restart();
+  setTimeout(()=>coach('first',document.documentElement.dataset.touch==='1'?'Tap ⚙ in the top-left corner to change the characters, colour, speed and more.':'Point at the top-left corner to find ⚙ — it changes the characters, colour, speed and more.',12000),1500);
   </script>
 </body>
 </html>

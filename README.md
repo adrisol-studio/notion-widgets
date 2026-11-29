@@ -67,6 +67,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Multi-model consensus** — blends five forecast models (ECMWF, GFS, ICON, GEM, JMA) and takes the median of every value, so one outlier model can't show a false storm
   - **Smart rain detection** — weather codes are reconciled against actual precipitation amount (mm) and cloud cover, so dramatic icons and the rain chip only appear when rain is genuinely forecast
   - Custom inline-SVG weather icons (clear/cloud/fog/drizzle/rain/snow/thunder, day & night variants) with optional CSS animation; location-local clock; "Weather by Open-Meteo" attribution (CC BY 4.0)
+  - **Explains itself** — point at any hour or day (or long-press on a phone) for its conditions, feels-like temperature, rain chance and millimetres; the temperature, AQI, rain chip and city tabs have tips too; one-time notes the first time you open it, save a second city, hit the 5-city limit or turn on Ambient; **? How it works** in Settings explains the readings, where the forecast comes from, cities and every setting. Esc now closes Settings
 
 - `widget-flip-clock.html` — Flip clock with Standard (4-tile) and Compact (2-tile) modes. Settings include:
   - **Fonts** — Anton, Bebas Neue, Oswald, JetBrains Mono, Squada One, Chakra Petch
@@ -80,6 +81,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Tile presets keep the numbers readable** — picking a light tile (Parchment) under white numbers, or a dark tile under black ones, switches the numbers to black / white
   - **Adapts to the device** — works in the Notion mobile app: bigger tap targets on touchscreens and a settings popup that fits small screens; the time re-syncs instantly when you come back to the tab
   - Responsive layout for narrow embeds; gear icon auto-adapts to tile brightness
+  - **Explains itself** — point at the time, AM/PM, the date or ⚙ (or long-press on a phone) for a short tip; a one-time note shows where ⚙ is, and another explains when a tile preset switches the numbers to black or white; **? How it works** in Settings covers reading it and every setting. Esc closes Settings or the guide
 
 - `widget-pomodoro.html` — Pomodoro timer with focus/break cycles and session tracking. Settings include:
   - **Theme** — Auto (follows your system), Dark or Light
@@ -95,6 +97,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - Accurate in background tabs — the countdown follows the real clock, and a running timer carries on after a reload
   - Session history panel grouped by month and day, with editable entries (1 – 480 min); deleting a whole month or day takes two taps; dots indicator shows cycle progress
   - **Adapts to the device** — works in the Notion mobile app: bigger tap targets on touchscreens, history edit / delete buttons always visible on touch, and number fields that don't trigger iPhone zoom
+  - **Explains itself** — point at the time (including what +MM:SS overtime means), the ring, the session dots, ▶ / ↺ (reset still saves your focus time) or a mode tab (or long-press on a phone) for a short tip; one-time notes the first time you open it, reach overtime, save a session or earn a long break; **? How it works** in Settings covers the timer, overtime, history and every setting. Esc closes History, Settings or the guide
 
 - `widget-pomodoro-scenic.html` — Scenic Pomodoro inspired by studywithme.io: a full-bleed animated background with minimal white UI floating on top (no card or border). Fonts are Fredoka (timer digits) + Quicksand (UI). Settings include:
   - **Background** — 19 built-in scenes drawn in inline SVG (no image files), grouped by the motion they use: **Pan** (Ocean, Forest, City Skyline, Autumn Forest, Lavender Field, Countryside, Desert Dunes, Mountain Valley, Winter Village), **Zoom** (Night, Sakura, Snowy Peaks, Dreamy Clouds, Lily Pond, Rainy Lake), **Ken Burns** (Sunset, Misty Lake, Starry Sky) and **Cinemagraph** (Noir, a rainy street). Switching backgrounds crossfades smoothly
@@ -108,6 +111,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Controls** — start / pause, skip to the next session, reset; keyboard shortcuts: Space start / pause · R reset · S skip · 1 / 2 / 3 modes · Esc closes settings
   - Timestamp-based countdown that stays accurate across tab throttling, and a running timer (with its session dots) carries on after a reload or switching Notion pages; session dots under the mode pills fill as focus sessions complete; dark settings modal with General / Timers / Sounds tabs
   - **Adapts to the device** — works in the Notion mobile app: bigger tap targets on touchscreens, fields that don't trigger iPhone zoom, and on narrow embeds the settings tabs move to the top so the options get the full width
+  - **Explains itself** — point at a mode pill, the session dots, the time, start, skip (a skipped pomodoro still counts) or reset (or long-press on a phone) for a short tip, with its keyboard shortcut on a computer; one-time notes the first time you open it, finish a pomodoro or skip one; **? How it works** (next to ✕ in Settings) covers the timer, backgrounds, timers & sounds and every shortcut
 
 - `widget-music-player.html` — Embedded Spotify or YouTube player. Settings include:
   - **Theme** — Auto (follows your system), Minimal, Dark, OLED, Mono
@@ -118,6 +122,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Presets** — built-in focus presets plus your own saved ones (saving the same link again just renames it); removed built-ins can be restored; recent links history shows preset names
   - **Adapts to the device** — works in the Notion mobile app: bigger tap targets on touchscreens, link fields that don't trigger iPhone zoom, settings popup that fits narrow embeds
   - Switches automatically between Spotify and YouTube embed based on the pasted URL; `?instance=name` keeps several copies on one page separate
+  - **Explains itself** — point at any header button, the link box or a recent link (or long-press on a phone) for what it does; one-time notes the first time you open it, play Spotify (full songs need you signed in to Spotify, otherwise 30-second previews), play YouTube (some videos can't play on other sites) or save a preset; **? How it works** in Settings covers links, the buttons and every setting
 
 - `widget-matrix.html` — Fullscreen Matrix-style digital rain. Settings include:
   - **Theme** — Auto (follows your system), Dark or Light canvas background
@@ -131,6 +136,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - Fills any embed size; settings accessible via gear icon (always visible on touchscreens), Esc closes the panel
   - **Adapts to the device** — characters are drawn at the screen's real resolution, so they stay sharp on phones and Retina screens; the settings panel fits narrow embeds
   - **Link options** — `?charset=katakana|latin|binary|numbers|symbols|mixed&theme=dark|light&color=00ff41&speed=1-4&size=8-20&trail=2-14`; values that aren't valid are ignored
+  - **Explains itself** — in Settings, point at a character set, the theme, colour, speed, size or trail (or long-press on a phone) for what it does; a one-time note shows where ⚙ is; **? How it works** in Settings covers what you're seeing, every setting and the link options (which apply on every load)
 
 - `widget-timetable.html` — Class timetable in the Dark XP look (Dark, Light or Auto). Features:
   - **AI import** — the widget provides a ready-made prompt; paste it into Claude, ChatGPT or Gemini with a photo of your timetable, paste the JSON reply back, preview it (bad rows are listed and skipped), then **Replace all** or **Add to current**. Holiday dates shown on the timetable come through too
@@ -145,6 +151,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Safe with your data** — if the browser won't let the embed save (private mode, blocked storage) a warning points you to the portable link; the same widget open in two tabs stays in sync instead of overwriting each other
   - **Keyboard friendly** — every button, class and colour is reachable with Tab, opens with Enter / Space, panels close with Esc and return focus where you were
   - **Samples** — try it before importing: a hypothetical **B.Tech CSE** 3rd-semester timetable (Mon–Sat, labs, tutorials, mid-sem exams + a winter break) or a **General college** timetable
+  - **Explains itself** — point at the class happening now, the progress bar, a free gap, a holiday or exam banner, Week A/B, a cancelled class and more (or long-press on a phone) for a short tip; one-time notes the first time you open it, cancel a class, add a holiday, import with AI or switch to Week; **? How it works** in Settings covers adding classes, AI import, cancelling, holidays, Week A/B and moving your data between devices
   - Accent colour, 12 / 24 h, week starts Mon / Sun, zoom 70 – 140 %; `?instance=name` keeps several copies on one page separate
 
 - `widget-gpa.html` — GPA / CGPA calculator with a Notion-native minimal look: Notion's own dark grey (#191919) or white page colours (or Auto), clean Inter type with large numbers, a thin progress bar with your target marked on it, and flat cards; accent colours from Notion's palette (mint by default, blue, purple, orange, pink, yellow) or custom. Features:
