@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Currency Converter</title>
+
+  <!--
+    ============================================================================
+    CURRENCY CONVERTER  —  self-contained currency widget for Notion (/embed)
+    ============================================================================
+    • Notion-native look, teal accent; Auto / Dark / Light, zoom.
+    • 160+ currencies with daily rates from ExchangeRate-API (open access,
+      credited in the widget); falls back to European Central Bank rates via
+      Frankfurter. Rates are cached, so it keeps working offline.
+    • Convert both ways, swap, type sums (1200 + 350). See the amount in your
+      pinned currencies at once. Add a bank / card fee to see what you'd
+      really get. A 1-month to 1-year trend for major currencies.
+    • Recent conversions; copy the result.
+    • Saved per ?instance= in localStorage ('fx1_<instance>'); the rate cache is
+      shared ('fx1__rates').
+    ============================================================================
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --acc: #0f8b8d; }
+
+    [data-theme="dark"] {
+      --bg: #191919; --card: #202020; --card2: #252525; --card3: #2f2f2f;
+      --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.11);
+      --text: rgba(255,255,255,.92); --sub: rgba(255,255,255,.6); --faint: rgba(255,255,255,.36);
+      --red: #ff7369; --green: #4dab9a; --gold: #dfab01; --on-acc: #fff;
+      --shadow: 0 12px 40px rgba(0,0,0,.5);
+    }
+    [data-theme="light"] {
+      --bg: #ffffff; --card: #ffffff; --card2: #f7f7f5; --card3: #ededeb;
+      --line: rgba(55,53,47,.09); --line2: rgba(55,53,47,.16);
+      --text: #37352f; --sub: rgba(55,53,47,.65); --faint: rgba(55,53,47,.42);
+      --red: #d44c47; --green: #448361; --gold: #b07d00; --on-acc: #fff;
+      --shadow: 0 12px 40px rgba(15,15,15,.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+    .app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; container-name: app; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Header */
+    .hd { display: flex; align-items: center; gap: 6px; padding: 10px 12px 8px; flex-shrink: 0; min-width: 0; }
+    .logo { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc); flex-shrink: 0; }
+    .logo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .hd-title { font-weight: 700; font-size: 14px; white-space: nowrap; letter-spacing: -.01em; margin: 0 4px 0 2px; }
+    .seg { display: flex; gap: 2px; flex-shrink: 0; }
+    .seg button { border: none; background: none; font-size: 12.5px; font-weight: 500; padding: 5px 9px; cursor: pointer; color: var(--sub); white-space: nowrap; border-radius: 6px; }
+    .seg button:hover { background: var(--card2); color: var(--text); }
+    .seg button.on { background: var(--card3); color: var(--text); font-weight: 600; }
+    .seg .sh { display: none; }
+    .seg .n { font-size: 11px; color: var(--faint); margin-left: 3px; font-weight: 600; }
+    .hd-sp { flex: 1; min-width: 0; }
+    .ib { position: relative; width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--sub); flex-shrink: 0; }
+    .ib:hover { background: var(--card2); color: var(--text); }
+    .ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .main { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+    .card-t { font-size: 12px; font-weight: 600; color: var(--sub); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .card-t .sp { flex: 1; }
+    .lbl { font-size: 11.5px; font-weight: 500; color: var(--sub); margin-bottom: 4px; display: block; }
+    .in, .sel, .ta { width: 100%; min-width: 0; background: var(--card2); border: 1px solid var(--line2); border-radius: 6px; padding: 7px 10px; font-size: 13px; color: var(--text); outline: none; transition: border-color .12s, box-shadow .12s; }
+    .sel { cursor: pointer; }
+    .in:focus, .sel:focus, .ta:focus { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 20%, transparent); }
+    .in.bad { border-color: var(--red); }
+    .in::placeholder, .ta::placeholder { color: var(--faint); }
+    [data-theme="dark"] .in, [data-theme="dark"] .sel, [data-theme="dark"] .ta { color-scheme: dark; }
+    .in[type=number] { -moz-appearance: textfield; }
+    .in[type=number]::-webkit-outer-spin-button, .in[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .ta { min-height: 70px; resize: vertical; line-height: 1.45; }
+    .grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+    @container app (max-width: 420px) { .grid3 { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
+    .pre { position: relative; }
+    .pre > span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--faint); pointer-events: none; }
+    .pre > .in { padding-left: 26px; }
+    .suf { position: relative; }
+    .suf > span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--faint); pointer-events: none; font-weight: 600; }
+    .suf > .in { padding-right: 28px; }
+    .hint { font-size: 12px; color: var(--faint); line-height: 1.5; }
+    .hint b { color: var(--sub); font-weight: 600; }
+    .err { font-size: 12.5px; color: var(--red); line-height: 1.5; }
+    .btn { border: none; border-radius: 6px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: var(--card3); color: var(--text); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.pri { background: var(--acc); color: var(--on-acc); }
+    .btn:disabled { opacity: .45; cursor: default; filter: none; }
+    .btn.sm { padding: 5px 9px; font-size: 11.5px; }
+    .btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .link { background: none; border: none; color: var(--sub); font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; padding: 0; }
+    .link:hover { color: var(--text); }
+    .chip { border: 1px solid var(--line2); background: var(--card2); border-radius: 20px; padding: 4px 11px; font-size: 12px; color: var(--sub); cursor: pointer; font-weight: 500; white-space: nowrap; }
+    .chip:hover { color: var(--text); border-color: var(--acc); }
+    .chip.on { background: color-mix(in srgb, var(--acc) 20%, var(--card2)); border-color: var(--acc); color: var(--text); font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tg { display: flex; background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+    .tg button { flex: 1; border: none; background: none; padding: 6px 4px; font-size: 11.5px; font-weight: 600; border-radius: 4px; cursor: pointer; color: var(--sub); white-space: nowrap; }
+    .tg button.on { background: var(--card3); color: var(--text); }
+    .big { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .kv { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .kv:last-child { border-bottom: none; }
+    .kv span { color: var(--sub); }
+    .kv b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .tbl th { text-align: right; font-weight: 500; color: var(--faint); font-size: 11.5px; padding: 5px 6px; white-space: nowrap; }
+    .tbl th:first-child, .tbl td:first-child { text-align: left; }
+    .tbl td { padding: 6px; border-top: 1px solid var(--line); text-align: right; }
+    .empty { text-align: center; color: var(--faint); font-size: 13px; padding: 30px 12px; line-height: 1.6; }
+    .empty b { color: var(--sub); }
+    .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 10px; letter-spacing: .02em; white-space: nowrap; }
+
+    /* Panels */
+    .panel { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: opacity .22s, transform .22s, visibility 0s linear .22s; }
+    .panel.open { opacity: 1; pointer-events: auto; transform: none; visibility: visible; transition-delay: 0s; }
+    .p-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .p-hd > span { font-weight: 700; font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .sw-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .sw { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--c); }
+    .sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+    .sw-cu { position: relative; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #34d399, #22d3ee, #818cf8, #e879f9, #f87171); cursor: pointer; border: 2px solid transparent; }
+    .sw-cu.on { border-color: var(--text); }
+    .sw-cu input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; width: 40px; height: 40px; }
+    .zr { display: flex; align-items: center; gap: 10px; }
+    .zr input { flex: 1; accent-color: var(--acc); }
+    .zr span { font-size: 11.5px; font-weight: 600; color: var(--sub); min-width: 38px; text-align: right; }
+    .bx { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; min-height: 120px; }
+
+    .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .toast button { border: none; background: none; color: var(--acc); font-weight: 700; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+
+    @container app (max-width: 460px) { .hd-title { display: none; } .seg .lg { display: none; } .seg .sh { display: inline; } }
+    @container app (max-width: 360px) { .hd { padding: 8px 8px 6px; gap: 4px; } .main { padding: 0 8px 12px; } .card { padding: 10px 11px; } .grid2 { gap: 8px; } }
+
+    /* ===== Currency Converter ===== */
+
+    .fw { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+    @container app (min-width: 720px) { .fw { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: start; } }
+    .row1 { display: flex; gap: 8px; align-items: stretch; }
+    .in.amt { flex: 1; min-width: 0; font-size: 22px; font-weight: 600; padding: 8px 12px; font-variant-numeric: tabular-nums; }
+    .csw { position: relative; width: 118px; flex-shrink: 0; display: block; }
+    .csv { position: absolute; inset: 0; display: flex; align-items: center; gap: 6px; padding: 0 30px 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--card2); font-weight: 700; font-size: 15px; pointer-events: none; }
+    .csv small { font-size: 12px; color: var(--faint); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .csv::after { content: ''; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; border-right: 1.6px solid var(--sub); border-bottom: 1.6px solid var(--sub); transform: translateY(-70%) rotate(45deg); }
+    .csw:hover .csv { border-color: var(--acc); }
+    .csw:focus-within .csv { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 25%, transparent); }
+    .cs { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 14px; }
+    .out { flex: 1; min-width: 0; font-size: 24px; font-weight: 700; padding: 8px 2px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ev { min-height: 16px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .swap-row { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+    .swap-row .ln { flex: 1; height: 1px; background: var(--line); }
+    .swap { border: 1px solid var(--line2); border-radius: 50%; width: 34px; height: 34px; }
+    .swap svg { width: 16px; height: 16px; }
+    .rate { font-size: 12.5px; color: var(--sub); margin-top: 6px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+    .rate b { color: var(--text); font-weight: 600; }
+    .fee-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+    .fee-row .lbl { margin: 0; }
+    .pin { position: relative; display: inline-block; }
+    .pin .in { width: 70px; padding: 5px 24px 5px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+    .pin i { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 11.5px; color: var(--faint); pointer-events: none; }
+    .fee-out { font-size: 12.5px; color: var(--sub); font-variant-numeric: tabular-nums; }
+    .fee-out b { color: var(--text); }
+    .pr { display: grid; grid-template-columns: 44px minmax(0,1fr) auto 26px; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
+    .pr:first-child { border-top: none; }
+    .pr .c { font-weight: 700; font-size: 12px; color: var(--sub); }
+    .pr .n { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pr .v { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+    .pr .v:hover { color: var(--acc); }
+    .pr .xb { width: 24px; height: 24px; border-radius: 6px; border: none; background: none; color: var(--faint); cursor: pointer; font-size: 15px; opacity: .5; }
+    .pr:hover .xb, .pr .xb:focus-visible { opacity: 1; }
+    .pr .xb:hover { color: var(--red); background: var(--card2); }
+    .add-pin { margin-top: 8px; }
+    .spark { position: relative; height: 120px; }
+    .spark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .spark .msg { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12.5px; color: var(--faint); text-align: center; padding: 10px; }
+    .spark .hl { position: absolute; font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+    .tstats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--sub); margin-top: 24px; font-variant-numeric: tabular-nums; }
+    .tstats b { color: var(--text); font-weight: 600; }
+    .tstats .up { color: var(--green); } .tstats .down { color: var(--red); }
+    #ranges .chip { padding: 2px 9px; font-size: 11.5px; }
+    .rc { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border: none; border-top: 1px solid var(--line); background: none; color: var(--sub); font: inherit; font-size: 12.5px; cursor: pointer; width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
+    .rc:first-child { border-top: none; }
+    .rc:hover { color: var(--text); }
+    .rc b { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .status { font-size: 11.5px; color: var(--faint); text-align: center; padding: 10px 8px 2px; line-height: 1.6; }
+    .status a { color: var(--sub); }
+    .status .warn { color: var(--gold); font-weight: 600; }
+    @container app (max-width: 380px) { .csw { width: 100px; } .in.amt { font-size: 19px; } .out { font-size: 20px; } }
+
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left;  }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; top: 52px; transform: translate(-50%, -4px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left;  }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--acc); color: var(--on-acc); font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left;  }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line2); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--line2); color: var(--text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .hw-body b { color: var(--text); font-weight: 600; }
+    .hw-hint { font-size: 12px; color: var(--faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line2); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+
+
+    @media (pointer: coarse) {
+      .ib { width: 36px; height: 36px; }
+      .seg button { padding: 8px 10px; font-size: 12px; }
+      .tg button { padding: 9px 4px; font-size: 12px; }
+      .sw, .sw-cu { width: 30px; height: 30px; }
+      .in, .sel, .ta { font-size: 16px; }
+      .chip { padding: 7px 12px; }
+      .btn { padding: 10px 14px; font-size: 13px; }
+      .btn.sm { padding: 8px 11px; }
+    }
+
+      .pr { grid-template-columns: 44px minmax(0,1fr) auto 32px; }
+      .pr .xb { opacity: 1; width: 32px; height: 32px; }
+      .pin .in { width: 80px; }
+
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <header class="hd">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></div>
+      <span class="hd-title">Currency</span>
+      <span class="hd-sp"></span>
+      <button class="ib" id="refBtn" aria-label="Refresh rates" data-tip="refresh"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+      <button class="ib" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </header>
+
+    <main class="main" id="main">
+      <div class="fw">
+        <div class="stack">
+          <div class="card cv">
+            <div class="row1"><input class="in amt" id="amt" inputmode="decimal" autocomplete="off" aria-label="Amount" data-tip="amt"><span class="csw"><span class="csv" id="fromV" aria-hidden="true"></span><select class="cs" id="from" aria-label="From currency"></select></span></div>
+            <div class="ev hint" id="amtE"></div>
+            <div class="swap-row"><span class="ln"></span><button class="ib swap" id="swap" aria-label="Swap currencies" data-tip="swap"><svg viewBox="0 0 24 24"><path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/></svg></button><span class="ln"></span></div>
+            <div class="row1"><div class="out" id="out" aria-live="polite"></div><span class="csw"><span class="csv" id="toV" aria-hidden="true"></span><select class="cs" id="to" aria-label="To currency"></select></span></div>
+            <div class="rate" id="rate"></div>
+            <div class="fee-row" data-tip="fee"><label class="lbl" for="fee">Bank / card fee</label><span class="pin"><input class="in" id="fee" inputmode="decimal" placeholder="0"><i>%</i></span><span class="fee-out" id="feeOut"></span></div>
+            <div class="btns" style="margin-top:10px"><button class="btn sm" id="copyBtn">Copy</button></div>
+          </div>
+          <div class="card" id="trendCard" data-tip="trend">
+            <div class="card-t"><span id="trendT">Trend</span><span class="sp"></span><span class="chips" id="ranges"><button class="chip" data-r="1m">1M</button><button class="chip" data-r="6m">6M</button><button class="chip" data-r="1y">1Y</button></span></div>
+            <div class="spark" id="spark"></div>
+            <div class="tstats" id="tstats"></div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card" data-tip="pins">
+            <div class="card-t">In other currencies</div>
+            <div id="pins"></div>
+            <div class="add-pin"><select class="sel" id="addPin" aria-label="Add a currency"></select></div>
+          </div>
+          <div class="card" id="recentCard">
+            <div class="card-t">Recent<span class="sp"></span><button class="link" id="recClear">Clear</button></div>
+            <div id="recent"></div>
+          </div>
+        </div>
+      </div>
+      <div class="status" id="status"></div>
+    </main>
+
+
+    <!-- ===== Manual copy (when the embed blocks the clipboard) ===== -->
+    <div class="panel" id="pCopy" role="dialog" aria-label="Copy" style="z-index:70" data-stack="1">
+      <div class="p-hd"><span>Copy this</span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body"><div class="hint">This page doesn’t allow automatic copying. The text below is selected — press <b>Ctrl + C</b> (or <b>⌘ + C</b>), or long-press it and choose <b>Copy</b>.</div><textarea class="ta code" id="cpText" readonly spellcheck="false" style="min-height:200px"></textarea></div>
+    </div>
+
+    <!-- ===== Settings ===== -->
+    <div class="panel" id="pSet" role="dialog" aria-label="Settings" style="z-index:60">
+      <div class="p-hd"><span>Settings</span><button class="hw-q " id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+
+        <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+        <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
+        <div><label class="lbl">Zoom</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div></div>
+        <div class="bx"><label class="lbl" style="margin:0">Your data</label><div class="hint">Your settings and recent conversions are saved on this device; exchange rates are fetched fresh and cached. A backup is plain text you can keep anywhere.</div>
+          <div class="btns"><button class="btn sm" id="sBackup">Copy backup</button><button class="btn sm" id="sRestoreBtn">Restore…</button></div>
+          <div id="sRestoreWrap" hidden><textarea class="ta code" id="sRestore" placeholder="Paste a backup here" spellcheck="false"></textarea><div class="err" id="sRestoreErr"></div><button class="btn pri sm" id="sRestoreGo" style="margin-top:8px">Restore</button></div></div>
+        <div class="btns" style="gap:14px"><button class="link" id="sClear">Clear recent conversions</button><button class="link" id="sReset">Reset settings</button></div>
+      </div>
+    </div>
+
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:80">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Converting</h3><ul><li>Type an amount, pick the two currencies, and the result shows straight away. Boxes take sums like <b>1200 + 350</b>. The ⇅ button swaps them.</li><li>Rates are <b>mid-market</b> reference rates that update once a day. Banks, cards and transfer apps add a margin — type it under <b>Bank / card fee</b> to see roughly what you’d get.</li><li><b>In other currencies</b> shows the same amount in the currencies you pin. Tap an amount to convert into it; add or remove currencies there.</li><li><b>Recent</b> keeps your last conversions — tap one to bring it back. <b>Copy</b> puts the result and the rate on your clipboard.</li></ul></section>
+        <section><h3>Rates and offline use</h3><ul><li>Rates come from ExchangeRate-API (160+ currencies). If it can’t be reached, the widget uses European Central Bank rates via Frankfurter.</li><li>The last rates are saved, so the widget still works offline — it says so and shows how old they are. ↻ checks for new rates.</li><li>The <b>trend</b> chart covers about 30 major currencies (European Central Bank data) over 1 month, 6 months or a year.</li><li>For reference only — always check the rate you’ll actually be charged before paying.</li></ul></section>
+
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Esc</td><td>Close a panel or this guide</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+  </div>
+
+  <script>
+  /* ==========================================================================
+     WIDGET DEFAULTS
+     ========================================================================== */
+
+  const DEF_X={from:'USD',to:'INR',amt:'100',fee:'',pins:['EUR','GBP','AED','SGD','JPY'],range:'1m'};
+  const isCode=c=>/^[A-Z]{3}$/.test(c||'');
+  function newData(){ return {recent:[]}; }
+  function cleanData(d){ const n=newData(); if(d&&Array.isArray(d.recent)) n.recent=d.recent.slice(0,10).map(x=>x&&isCode(x.from)&&isCode(x.to)&&isFinite(+x.v)&&+x.v>0?{from:x.from,to:x.to,v:+x.v}:null).filter(Boolean); return n; }
+  function cleanX(s){ if(!isCode(s.from)) s.from='USD'; if(!isCode(s.to)) s.to='INR'; s.amt=str(s.amt,60); s.fee=str(s.fee,12);
+    s.pins=(Array.isArray(s.pins)?s.pins:[]).filter(isCode).filter((c,i,a)=>a.indexOf(c)===i).slice(0,20); if(!['1m','6m','1y'].includes(s.range)) s.range='1m'; return s; }
+
+  const CLEAR_LABEL='Clear recent conversions';
+
+  /* ==========================================================================
+     SHELL — state, storage, helpers, panels, settings (shared by the
+     business widgets; each file carries its own copy)
+     ========================================================================== */
+  const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
+  const KEY='fx1_'+INSTANCE;
+  const ACCENTS=['#0f8b8d','#529cca','#448361','#d9730d','#9a6dd7','#e255a1'];
+  const DEF={theme:'auto',accent:ACCENTS[0],zoom:100,...DEF_X};
+  let S={...DEF};
+  let D=newData();
+  let storageOK=true;
+  const $=id=>document.getElementById(id);
+  const _mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function effectiveTheme(){ return S.theme==='auto'?(_mq.matches?'dark':'light'):S.theme; }
+  function cleanS(s){
+    s={...DEF,...(s&&typeof s==='object'?s:{})};
+    if(!['auto','dark','light'].includes(s.theme)) s.theme=DEF.theme;
+    if(!/^#[0-9a-f]{6}$/i.test(s.accent||'')) s.accent=DEF.accent;
+    s.zoom=Math.max(70,Math.min(140,Math.round(+s.zoom/5)*5||100));
+    return cleanX(s);
+  }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({s:S,d:D})); storageOK=true; return true; }catch(e){ storageOK=false; return false; } }
+  function loadFrom(raw){ try{ const p=JSON.parse(raw); if(!p) return false; S=cleanS(p.s); D=cleanData(p.d); return true; }catch(e){ return false; } }
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function uid(){ return Math.random().toString(36).slice(2,10); }
+  const str=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').slice(0,n||300);
+  // Numbers as people type them: "1,250.50", "₹ 1 250", "12.5%" → 1250.5 / 12.5
+  function num(v){ if(v===''||v==null) return NaN; const n=parseFloat(String(v).replace(/[^0-9.\-]/g,'')); return isFinite(n)?n:NaN; }
+  const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+  const todayISO=()=>{ const t=new Date(); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); };
+  const parseISO=s=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?new Date(+m[1],+m[2]-1,+m[3]):null; };
+  const isoOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function fmtDate(iso){ const d=parseISO(iso); return d?d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear():'—'; }
+
+  /* Currencies: code, symbol, decimals; India groups digits as 1,00,000. */
+  const CURRENCIES=[['INR','₹'],['USD','$'],['EUR','€'],['GBP','£'],['AUD','A$'],['CAD','C$'],['SGD','S$'],['AED','AED'],['SAR','SAR'],['JPY','¥',0],['CNY','¥'],['NZD','NZ$'],['CHF','CHF'],['ZAR','R'],['NGN','₦'],['KES','KSh'],['PKR','Rs'],['BDT','৳'],['LKR','Rs'],['NPR','Rs'],['MYR','RM'],['IDR','Rp',0],['PHP','₱'],['THB','฿'],['HKD','HK$'],['KRW','₩',0],['BRL','R$'],['MXN','MX$'],['SEK','kr'],['NOK','kr'],['DKK','kr'],['PLN','zł'],['TRY','₺'],['EGP','E£'],['QAR','QAR'],['KWD','KD',3],['BHD','BD',3],['OMR','OMR',3]];
+  const CUR=Object.fromEntries(CURRENCIES.map(([c,s,d])=>[c,{code:c,sym:s,dec:d==null?2:d}]));
+  function curInfo(c){ return CUR[c]||{code:c,sym:c,dec:2}; }
+  function group(intStr,code){
+    if(code==='INR'){ const last3=intStr.slice(-3), rest=intStr.slice(0,-3); return rest?rest.replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+last3:last3; }
+    return intStr.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  }
+  function fmtNum(n,dec,code){
+    if(!isFinite(n)) return '—';
+    const neg=n<0, f=Math.abs(n).toFixed(dec==null?2:dec), [i,d]=f.split('.');
+    return (neg?'−':'')+group(i,code)+(d?'.'+d:'');
+  }
+  function money(n,code,opt){
+    const c=curInfo(code), dec=opt&&opt.dec!=null?opt.dec:c.dec;
+    if(!isFinite(n)) return '—';
+    const s=fmtNum(Math.abs(n),dec,code);
+    const sym=c.sym.length>1&&/^[A-Z]/.test(c.sym)?c.sym+' ':c.sym;
+    return (n<0?'−':'')+sym+s;
+  }
+  function curOptions(sel){ return CURRENCIES.map(([c,s])=>`<option value="${c}"${c===sel?' selected':''}>${c} · ${s}</option>`).join(''); }
+  /* Amount in words: Indian (lakh, crore) for INR, international otherwise. */
+  const ONES=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  const TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  function words99(n){ return n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?'-'+ONES[n%10]:''); }
+  function words999(n){ const h=Math.floor(n/100), r=n%100; return (h?ONES[h]+' hundred'+(r?' and ':''):'')+(r?words99(r):''); }
+  function intWords(n,indian){
+    if(n===0) return 'zero';
+    const parts=[];
+    if(indian){
+      const cr=Math.floor(n/1e7); n%=1e7; const lk=Math.floor(n/1e5); n%=1e5; const th=Math.floor(n/1000); n%=1000;
+      if(cr) parts.push(intWords(cr,true)+' crore'); if(lk) parts.push(words99(lk)+' lakh'); if(th) parts.push(words99(th)+' thousand'); if(n) parts.push(words999(n));
+    }else{
+      [[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand']].forEach(([v,w])=>{ const k=Math.floor(n/v); if(k){ parts.push(words999(k)+' '+w); n%=v; } });
+      if(n) parts.push(words999(n));
+    }
+    return parts.join(' ');
+  }
+  const CUR_WORDS={INR:['rupee','rupees','paisa','paise'],USD:['dollar','dollars','cent','cents'],EUR:['euro','euros','cent','cents'],GBP:['pound','pounds','penny','pence'],AUD:['dollar','dollars','cent','cents'],CAD:['dollar','dollars','cent','cents'],SGD:['dollar','dollars','cent','cents'],NZD:['dollar','dollars','cent','cents'],AED:['dirham','dirhams','fils','fils'],HKD:['dollar','dollars','cent','cents'],JPY:['yen','yen','',''],KRW:['won','won','',''],CNY:['yuan','yuan','fen','fen'],ZAR:['rand','rand','cent','cents'],MYR:['ringgit','ringgit','sen','sen'],SAR:['riyal','riyals','halala','halalas'],QAR:['riyal','riyals','dirham','dirhams'],PKR:['rupee','rupees','paisa','paisa'],LKR:['rupee','rupees','cent','cents'],NPR:['rupee','rupees','paisa','paisa'],BDT:['taka','taka','poisha','poisha'],KES:['shilling','shillings','cent','cents'],NGN:['naira','naira','kobo','kobo'],PHP:['peso','pesos','centavo','centavos'],MXN:['peso','pesos','centavo','centavos'],BRL:['real','reais','centavo','centavos'],CHF:['franc','francs','centime','centimes'],SEK:['krona','kronor','öre','öre'],NOK:['krone','kroner','øre','øre'],DKK:['krone','kroner','øre','øre'],PLN:['złoty','złoty','grosz','groszy'],THB:['baht','baht','satang','satang'],IDR:['rupiah','rupiah','',''],TRY:['lira','lira','kuruş','kuruş'],EGP:['pound','pounds','piastre','piastres']};
+  function amountWords(n,code){
+    if(!isFinite(n)) return '';
+    const w=CUR_WORDS[code]||[code,code,'',''], neg=n<0; n=Math.abs(n);
+    let whole=Math.floor(n+1e-9), frac=Math.round((n-whole)*100); if(frac===100){ whole++; frac=0; }
+    let s=intWords(whole,code==='INR')+' '+(whole===1?w[0]:w[1]);
+    if(frac&&w[2]) s+=' and '+intWords(frac,false)+' '+(frac===1?w[2]:w[3]);
+    s=(neg?'minus ':'')+s+(code==='INR'?' only':'');
+    return s.charAt(0).toUpperCase()+s.slice(1);
+  }
+
+  let toastT, toastFn=null;
+  function toast(msg,btn,fn){
+    $('toastMsg').textContent=msg; toastFn=fn||null; $('toastBtn').hidden=!fn; $('toastBtn').textContent=btn||'';
+    $('toast').classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>{ $('toast').classList.remove('show'); toastFn=null; },fn?5000:2200);
+  }
+  $('toastBtn').onclick=()=>{ const f=toastFn; toastFn=null; $('toast').classList.remove('show'); if(f) f(); };
+  async function copyRich(html,text){
+    try{ if(navigator.clipboard&&window.ClipboardItem){ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]); return true; } }catch(e){}
+    try{ await navigator.clipboard.writeText(text); return true; }catch(e){}
+    try{ const ta=document.createElement('textarea'); ta.value=text; ta.style.cssText='position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; }catch(e){ return false; }
+  }
+  // Copy, or — when the page blocks the clipboard — show it selected to copy by hand.
+  async function copyOut(text,okMsg,html){
+    if(await copyRich(html||esc(text).replace(/\n/g,'<br>'),text)){ toast(okMsg); return; }
+    $('cpText').value=text; openPanel('pCopy'); setTimeout(()=>{ $('cpText').focus(); $('cpText').select(); },60);
+  }
+  function download(name,blob){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }
+
+  /* Panels: focus moves in, and back to what opened them. */
+  let returnFocus=null;
+  function openPanel(id){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    if(id==='pSet') prepSettings();
+    const p=$(id); p.classList.add('open');
+    setTimeout(()=>{ if(p.contains(document.activeElement)) return; const f=p.querySelector('.p-hd [data-close]'); if(f) f.focus({preventScroll:true}); },30);
+  }
+  function closePanel(id){ $(id).classList.remove('open'); if(!document.querySelector('.panel.open')&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true}); }
+  function closePanels(){
+    const was=!!document.querySelector('.panel.open');
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(was&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+    returnFocus=null;
+  }
+  document.addEventListener('click',e=>{ const c=e.target.closest('[data-close]'); if(!c) return; const p=c.closest('.panel'); if(p&&p.dataset.stack) closePanel(p.id); else closePanels(); });
+  document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const open=[...document.querySelectorAll('.panel.open')]; if(!open.length) return; const top=open.sort((a,b)=>(+getComputedStyle(b).zIndex||0)-(+getComputedStyle(a).zIndex||0))[0]; if(top.dataset.stack) closePanel(top.id); else closePanels(); });
+  function tg(id,onPick){
+    const el=$(id);
+    el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; onPick(b.dataset.v); });
+    return v=>el.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===String(v); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  }
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme',effectiveTheme());
+    document.documentElement.style.setProperty('--acc',S.accent);
+    $('app').style.zoom=S.zoom/100;
+  }
+
+  /* ==========================================================================
+     CURRENCY CONVERTER
+     ========================================================================== */
+
+  /* ---------- Reading what people type ----------
+     "1,250.50", "1,25,000", "12,5" (decimal comma), "1.234,56", and sums:
+     1200 + 350, 3 × 499, 2000 − 10% */
+  function parseNum(t){
+    t=String(t).replace(/[\s'’_]/g,'');
+    if(!t) return NaN;
+    const c=(t.match(/,/g)||[]).length, d=(t.match(/\./g)||[]).length;
+    if(c&&d) t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');
+    else if(c===1&&/,\d{1,2}$/.test(t)) t=t.replace(',','.');
+    else if(c) t=t.replace(/,/g,'');
+    else if(d>1) t=t.replace(/\./g,'');
+    return /^\d*\.?\d+$|^\d+\.$/.test(t)?parseFloat(t):NaN;
+  }
+  function evalExpr(src){
+    const s=String(src==null?'':src).replace(/[×xX*]/g,'*').replace(/[÷/]/g,'/').replace(/[−–]/g,'-').replace(/[^\d.,+\-*/()%\s'’_]/g,'');
+    let i=0;
+    const peek=()=>{ while(s[i]===' ') i++; return s[i]; };
+    function atom(){
+      const ch=peek();
+      if(ch==='('){ i++; const v=sum(); if(peek()!==')') throw 0; i++; return v; }
+      if(ch==='-'){ i++; const a=atom(); if(typeof a==='object') throw 0; return -a; }
+      if(ch==='+'){ i++; return atom(); }
+      const m=/^[\d.,'’_ ]*[\d.]/.exec(s.slice(i)); if(!m) throw 0; i+=m[0].length;
+      const v=parseNum(m[0]); if(isNaN(v)) throw 0;
+      if(peek()==='%'){ i++; return {pct:v}; }
+      return v;
+    }
+    const val=x=>typeof x==='object'?x.pct/100:x;
+    function prod(){ let v=val(atom()); for(;;){ const o=peek(); if(o!=='*'&&o!=='/') return v; i++; const r=val(atom()); v=o==='*'?v*r:v/r; } }
+    function sum(){
+      let v=prod();
+      for(;;){ const o=peek(); if(o!=='+'&&o!=='-') return v; i++;
+        const save=i, a=atom();
+        if(typeof a==='object'&&!['*','/'].includes(peek())){ v=o==='+'?v*(1+a.pct/100):v*(1-a.pct/100); continue; }
+        i=save; const r=prod(); v=o==='+'?v+r:v-r; }
+    }
+    if(!s.trim()) return {v:NaN,expr:false};
+    try{ const v=sum(); if(peek()!==undefined) throw 0; return {v:isFinite(v)?v:NaN,expr:/[+*/()%]|.-/.test(s.trim())}; }catch(e){ return {v:NaN,expr:true,bad:true}; }
+  }
+  // A typed value as a number: NaN when empty or unreadable.
+  const nv=x=>evalExpr(x).v;
+  const pctS=(r,d)=>{ if(!isFinite(r)) return '—'; const k=Math.pow(10,d==null?1:d); return (Math.round(r*k)/k).toLocaleString('en-US',{maximumFractionDigits:d==null?1:d})+'%'; };
+
+  /* ---------- Rates ----------
+     Primary: open.er-api.com (ExchangeRate-API open access; daily; needs the credit link).
+     Fallback: api.frankfurter.dev (European Central Bank reference rates; ~30 currencies).
+     Cached in localStorage for every copy of the widget and used when offline. */
+  const RKEY='fx1__rates', ECB='AUD BGN BRL CAD CHF CNY CZK DKK EUR GBP HKD HUF IDR ILS INR ISK JPY KRW MXN MYR NOK NZD PHP PLN RON SEK SGD THB TRY USD ZAR'.split(' ');
+  let R=null, loading=false, lastErr='';
+  function readCache(){ try{ const c=JSON.parse(localStorage.getItem(RKEY)||'null'); if(c&&c.rates&&typeof c.rates==='object'&&c.rates.USD===1){ const r={}; Object.keys(c.rates).forEach(k=>{ const v=+c.rates[k]; if(isCode(k)&&v>0&&isFinite(v)) r[k]=v; }); return {src:c.src==='ecb'?'ecb':'erapi',rates:r,updated:+c.updated||0,next:+c.next||0,fetched:+c.fetched||0}; } }catch(e){} return null; }
+  function writeCache(c){ try{ localStorage.setItem(RKEY,JSON.stringify(c)); }catch(e){} }
+  async function getJSON(u,ms){ const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),ms||9000); try{ const r=await fetch(u,{signal:ctl.signal,cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); } finally{ clearTimeout(t); } }
+  async function fetchRates(){
+    try{ const j=await getJSON('https://open.er-api.com/v6/latest/USD'); if(j&&j.result==='success'&&j.rates&&j.rates.USD===1) return {src:'erapi',rates:j.rates,updated:j.time_last_update_unix*1000,next:j.time_next_update_unix*1000,fetched:Date.now()}; throw new Error('bad data'); }
+    catch(e){ const j=await getJSON('https://api.frankfurter.dev/v1/latest?base=USD'); if(j&&j.rates){ const r={USD:1,...j.rates}; return {src:'ecb',rates:r,updated:parseISO(j.date)?parseISO(j.date).getTime():Date.now(),next:Date.now()+6*3600e3,fetched:Date.now()}; } throw new Error('bad data'); }
+  }
+  async function loadRates(force){
+    const c=readCache(); if(c) R=c;
+    const fresh=c&&(Date.now()<c.next||Date.now()-c.fetched<3*3600e3);
+    if(fresh&&!force){ drawAll(); return; }
+    if(loading) return; loading=true; drawStatus();
+    try{ const n=await fetchRates(); const clean={...n,rates:Object.fromEntries(Object.entries(n.rates).filter(([k,v])=>isCode(k)&&+v>0))}; R=clean; writeCache(clean); lastErr=''; if(force) toast('Rates updated'); }
+    catch(e){ lastErr=navigator.onLine===false?'You’re offline':'Couldn’t reach the rate service'; if(force) toast(lastErr+(R?' — using saved rates':'')); }
+    loading=false; drawAll();
+  }
+  $('refBtn').onclick=()=>{ if(R&&Date.now()-R.fetched<60e3&&!lastErr){ toast('Rates are up to date'); return; } loadRates(true); };
+  window.addEventListener('online',()=>{ if(lastErr) loadRates(true); });
+
+  /* ---------- Names and formatting ---------- */
+  let DN=null; try{ DN=new Intl.DisplayNames(['en'],{type:'currency'}); }catch(e){}
+  const nameOf=c=>{ try{ return DN?DN.of(c):c; }catch(e){ return c; } };
+  const decCache={};
+  function decOf(c){ if(CUR[c]) return CUR[c].dec; if(decCache[c]!=null) return decCache[c]; let d=2; try{ d=new Intl.NumberFormat('en',{style:'currency',currency:c}).resolvedOptions().maximumFractionDigits; }catch(e){} return decCache[c]=d; }
+  function fx(n,c){ return CUR[c]?money(n,c):c+' '+fmtNum(n,decOf(c),c); }
+  function rateStr(x){ if(!isFinite(x)) return '—'; if(x>=1000) return fmtNum(x,2,''); if(x>=1) return x.toLocaleString('en-US',{maximumFractionDigits:4}); return x.toPrecision(4).replace(/0+$/,''); }
+  const rateOf=(a,b)=>R&&R.rates[a]&&R.rates[b]?R.rates[b]/R.rates[a]:NaN;
+  function codes(extra){ const k=R?Object.keys(R.rates):CURRENCIES.map(c=>c[0]); [S.from,S.to,...(extra||[])].forEach(c=>{ if(isCode(c)&&!k.includes(c)) k.push(c); }); const top=['USD','EUR','GBP','INR','AED','AUD','CAD','SGD','JPY','CNY','CHF','SAR'].filter(c=>k.includes(c)); return {top,rest:k.filter(c=>!top.includes(c)).sort()}; }
+  function options(sel,skip){ const {top,rest}=codes(); const o=c=>`<option value="${c}"${c===sel?' selected':''}>${c} — ${esc(nameOf(c))}</option>`;
+    return `<optgroup label="Popular">${top.filter(c=>c!==skip).map(o).join('')}</optgroup><optgroup label="All currencies">${rest.filter(c=>c!==skip).map(o).join('')}</optgroup>`; }
+
+  /* ---------- Converter ---------- */
+  let cur=null;
+  function convert(){
+    const ev=evalExpr(S.amt), v=ev.v, r=rateOf(S.from,S.to);
+    $('amtE').textContent=ev.bad?'Use numbers and + − × ÷':ev.expr&&isFinite(v)?'= '+fx(v,S.from):'';
+    $('amtE').classList.toggle('err',!!ev.bad);
+    cur=null;
+    if(!R){ $('out').textContent='—'; $('rate').innerHTML=loading?'Loading rates…':'<span class="err">'+esc(lastErr||'No rates yet')+'</span> <button class="link" id="retry">Try again</button>'; $('feeOut').textContent=''; return; }
+    if(!isFinite(r)){ $('out').textContent='—'; $('rate').textContent='No rate for '+(R.rates[S.from]?S.to:S.from)+' from this source.'; return; }
+    $('rate').innerHTML=`<b>1 ${S.from} = ${rateStr(r)} ${S.to}</b> · 1 ${S.to} = ${rateStr(1/r)} ${S.from}`;
+    if(!(isFinite(v)&&v>0)){ $('out').textContent=fx(0,S.to); $('feeOut').textContent=''; return; }
+    const out=v*r; cur={v,out,r}; $('out').textContent=fx(out,S.to); $('out').title=fx(out,S.to);
+    const fee=nv(S.fee);
+    $('feeOut').innerHTML=fee>0&&fee<100?`you’d get about <b>${esc(fx(out*(1-fee/100),S.to))}</b> (−${esc(fx(out*fee/100,S.to))})`:'';
+  }
+  $('rate').addEventListener('click',e=>{ if(e.target.id==='retry') loadRates(true); });
+  let recT;
+  $('amt').addEventListener('input',()=>{ S.amt=$('amt').value; saveSoon(); convert(); drawPins(); clearTimeout(recT); recT=setTimeout(addRecent,2500); });
+  $('fee').addEventListener('input',()=>{ S.fee=$('fee').value; saveSoon(); convert(); });
+  $('from').addEventListener('change',e=>{ if(!isCode(e.target.value)) return; S.from=e.target.value; if(S.from===S.to) S.to=S.from==='USD'?'EUR':'USD'; save(); drawAll(); loadTrend(); });
+  $('to').addEventListener('change',e=>{ if(!isCode(e.target.value)) return; S.to=e.target.value; if(S.from===S.to) S.from=S.to==='USD'?'EUR':'USD'; save(); drawAll(); loadTrend(); });
+  $('swap').onclick=()=>{ [S.from,S.to]=[S.to,S.from]; if(cur){ S.amt=String(Math.round(cur.out*Math.pow(10,decOf(S.from)))/Math.pow(10,decOf(S.from))); $('amt').value=S.amt; } save(); drawAll(); loadTrend(); };
+  $('copyBtn').onclick=()=>{ if(!cur) return; addRecent(); copyOut(`${fx(cur.v,S.from)} = ${fx(cur.out,S.to)}\n1 ${S.from} = ${rateStr(cur.r)} ${S.to} (${R.src==='ecb'?'ECB':'ExchangeRate-API'}, ${new Date(R.updated).toLocaleDateString()})`,'Copied'); };
+  let saveT; function saveSoon(){ clearTimeout(saveT); saveT=setTimeout(save,400); }
+
+  /* ---------- Pinned currencies ---------- */
+  function drawPins(){
+    const v=nv(S.amt), ok=R&&isFinite(v)&&v>0;
+    const list=S.pins.filter(c=>c!==S.from);
+    $('pins').innerHTML=list.length?list.map(c=>{ const r=rateOf(S.from,c); return `<div class="pr" data-c="${c}"><span class="c">${c}</span><span class="n">${esc(nameOf(c))}</span><span class="v" role="button" tabindex="0" title="Convert to ${c}">${ok&&isFinite(r)?esc(fx(v*r,c)):isFinite(r)?esc(rateStr(r)):'—'}</span><button class="xb" data-del aria-label="Remove ${c}">×</button></div>`; }).join(''):'<div class="hint">Add currencies you use often to see them all at once.</div>';
+    $('addPin').innerHTML='<option value="">+ Add a currency…</option>'+options('',null).replace(new RegExp('<option value="('+S.pins.join('|')+')"[^<]*</option>','g'),'');
+  }
+  $('pins').addEventListener('click',e=>{ const row=e.target.closest('.pr'); if(!row) return; const c=row.dataset.c;
+    if(e.target.closest('[data-del]')){ const i=S.pins.indexOf(c); S.pins.splice(i,1); save(); drawPins(); toast('Removed '+c,'Undo',()=>{ S.pins.splice(i,0,c); save(); drawPins(); }); return; }
+    if(e.target.closest('.v')){ S.to=c; save(); drawAll(); loadTrend(); } });
+  $('pins').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.classList.contains('v')) e.target.click(); });
+  $('addPin').addEventListener('change',e=>{ const c=e.target.value; if(c&&!S.pins.includes(c)){ S.pins.push(c); save(); drawPins(); } e.target.value=''; });
+
+  /* ---------- Recent ---------- */
+  function addRecent(){ clearTimeout(recT); if(!cur) return; const it={from:S.from,to:S.to,v:Math.round(cur.v*100)/100}; const k=JSON.stringify(it);
+    D.recent=[it,...D.recent.filter(x=>JSON.stringify(x)!==k)].slice(0,8); save(); drawRecent(); }
+  function drawRecent(){ $('recentCard').hidden=!D.recent.length;
+    $('recent').innerHTML=D.recent.map((x,i)=>{ const r=rateOf(x.from,x.to); return `<button class="rc" data-i="${i}"><span>${esc(fx(x.v,x.from))} → ${x.to}</span><b>${isFinite(r)?esc(fx(x.v*r,x.to)):'—'}</b></button>`; }).join(''); }
+  $('recent').addEventListener('click',e=>{ const b=e.target.closest('[data-i]'); if(!b) return; const x=D.recent[+b.dataset.i]; Object.assign(S,{from:x.from,to:x.to,amt:String(x.v)}); save(); render(); loadTrend(); });
+  $('recClear').onclick=()=>{ const old=D.recent; D.recent=[]; save(); drawRecent(); toast('Cleared','Undo',()=>{ D.recent=old; save(); drawRecent(); }); };
+
+  /* ---------- Trend (ECB currencies only) ---------- */
+  const trendCache={}; let trendReq=0;
+  async function loadTrend(){
+    const a=S.from, b=S.to, rg=S.range;
+    $('trendT').textContent=a+' → '+b; $('ranges').querySelectorAll('.chip').forEach(c=>{ const on=c.dataset.r===rg; c.classList.toggle('on',on); c.setAttribute('aria-pressed',on); });
+    if(!ECB.includes(a)||!ECB.includes(b)){ $('spark').innerHTML='<div class="msg">Trend charts cover about 30 major currencies (European Central Bank data).</div>'; $('tstats').innerHTML=''; return; }
+    const days={'1m':31,'6m':183,'1y':366}[rg], start=isoOf(new Date(Date.now()-days*864e5)), key=a+b+rg+todayISO();
+    if(!trendCache[key]){
+      $('spark').innerHTML='<div class="msg">Loading…</div>'; $('tstats').innerHTML='';
+      const id=++trendReq;
+      try{ const j=await getJSON(`https://api.frankfurter.dev/v1/${start}..?base=${a}&symbols=${b}`); if(id!==trendReq) return;
+        const pts=Object.entries(j.rates||{}).map(([d,o])=>[d,+o[b]]).filter(p=>p[1]>0).sort((x,y)=>x[0].localeCompare(y[0])); if(pts.length<2) throw 0; trendCache[key]=pts; }
+      catch(e){ if(id!==trendReq) return; $('spark').innerHTML='<div class="msg">Couldn’t load the trend'+(navigator.onLine===false?' — you’re offline':'')+'.</div>'; return; }
+    }
+    if(S.from!==a||S.to!==b||S.range!==rg) return;
+    drawSpark(trendCache[key],a,b);
+  }
+  function drawSpark(pts,a,b){
+    const W=600, H=120, vals=pts.map(p=>p[1]), lo=Math.min(...vals), hi=Math.max(...vals), pad=(hi-lo)*0.12||hi*0.01;
+    const X=i=>i/(pts.length-1)*W, Y=v=>H-(v-lo+pad)/(hi-lo+2*pad)*H;
+    const line=pts.map((p,i)=>`${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+    const first=vals[0], last=vals[vals.length-1], ch=(last-first)/first*100, col=ch>=0?'var(--green)':'var(--red)';
+    $('spark').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Rate trend"><polygon points="0,${H} ${line} ${W},${H}" fill="var(--acc)" opacity=".1"/><polyline points="${line}" fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><span class="hl" style="left:0;bottom:-16px">${esc(fmtDate(pts[0][0]))}</span><span class="hl" style="right:0;bottom:-16px">${esc(fmtDate(pts[pts.length-1][0]))}</span>`;
+    $('tstats').innerHTML=`<span>Now <b>${rateStr(last)}</b></span><span>Low <b>${rateStr(lo)}</b></span><span>High <b>${rateStr(hi)}</b></span><span class="${ch>=0?'up':'down'}">${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(2)}%</span>`;
+  }
+  $('ranges').addEventListener('click',e=>{ const c=e.target.closest('[data-r]'); if(!c) return; S.range=c.dataset.r; save(); loadTrend(); });
+
+  /* ---------- Status line ---------- */
+  function ago(t){ const m=Math.round((Date.now()-t)/60000); return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'; }
+  function drawStatus(){
+    if(!R){ $('status').innerHTML=loading?'Loading rates…':''; return; }
+    const src=R.src==='ecb'?'European Central Bank rates via <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>':'<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>';
+    const stale=Date.now()-R.updated>3*864e5;
+    $('status').innerHTML=(lastErr?`<span class="warn">${esc(lastErr)} — using rates from ${esc(new Date(R.updated).toLocaleDateString())}.</span><br>`:'')+(loading?'Updating… ':'')+`${src} · updated ${esc(ago(R.updated))}${stale&&!lastErr?' <span class="warn">(old)</span>':''}<br>Mid-market rates for reference — banks and cards add a margin.`;
+  }
+  function drawAll(){ $('from').innerHTML=options(S.from,null); $('to').innerHTML=options(S.to,null);
+    [['fromV',S.from],['toV',S.to]].forEach(([id,c])=>{ const sym=CUR[c]?CUR[c].sym:''; $(id).innerHTML=esc(c)+(sym&&sym!==c?'<small>'+esc(sym)+'</small>':''); $(id).parentElement.title=nameOf(c); }); convert(); drawPins(); drawRecent(); drawStatus(); }
+
+  /* ---------- Lifecycle ---------- */
+  function render(){ $('amt').value=S.amt; $('fee').value=S.fee; drawAll(); }
+  function prepSettingsX(){}
+  function keepOnReset(){ return {from:S.from,to:S.to,amt:S.amt,pins:S.pins}; }
+  function onSync(){}
+  function afterInit(){ loadRates(false).then(()=>loadTrend()); if(matchMedia('(hover:hover)').matches) setTimeout(()=>$('amt').focus({preventScroll:true}),60);
+    window.addEventListener('storage',e=>{ if(e.key===RKEY){ const c=readCache(); if(c){ R=c; lastErr=''; drawAll(); } } });
+    setInterval(()=>{ if(document.visibilityState==='visible'&&R&&Date.now()>R.next+600e3&&!loading) loadRates(false); else drawStatus(); },10*60e3); }
+
+
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+
+    if(k==='refresh') return 'Get the latest rates (they update once a day)';
+    if(k==='amt') return 'Type an amount or a sum — 1200 + 350, 3 × 49.99';
+    if(k==='swap') return 'Swap the two currencies';
+    if(k==='fee') return 'Banks and cards usually add 1–4% — see roughly what you’d really get';
+    if(k==='pins') return 'The same amount in your favourite currencies — tap an amount to convert into it';
+    if(k==='trend') return 'How the rate moved — from European Central Bank data';
+
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('app').getBoundingClientRect(), z=(S.zoom/100)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,W-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.panel.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('app').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('app').addEventListener('pointerup',hwEndPress); hwEl('app').addEventListener('pointercancel',hwEndPress);
+  hwEl('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['main'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='fx1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+
+
+  /* ==========================================================================
+     SETTINGS (shared part) & INIT
+     ========================================================================== */
+  $('gearBtn').onclick=()=>openPanel('pSet');
+  $('hwHelpBtn').onclick=()=>openHelp();
+  const setTheme=tg('sTheme',v=>{ S.theme=v; setTheme(v); save(); applyTheme(); });
+  function drawAccents(){
+    const custom=!ACCENTS.includes(S.accent);
+    $('sAccent').innerHTML=ACCENTS.map(c=>`<button type="button" class="sw${c===S.accent?' on':''}" style="--c:${c}" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')
+      +`<label class="sw-cu${custom?' on':''}" title="Custom colour"><input type="color" id="sAccIn" value="${S.accent}"></label>`;
+    $('sAccIn').addEventListener('input',e=>{ S.accent=e.target.value; save(); applyTheme(); drawAccents(); });
+  }
+  $('sAccent').addEventListener('click',e=>{ const s=e.target.closest('.sw'); if(s){ S.accent=s.dataset.c; save(); applyTheme(); drawAccents(); } });
+  $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; applyTheme(); });
+  $('sZoom').addEventListener('change',save);
+  let armed=null;
+  function disarm(){ armed=null; $('sReset').textContent='Reset settings'; if($('sClear')) $('sClear').textContent=CLEAR_LABEL; }
+  $('sReset').onclick=()=>{ if(armed!=='r'){ disarm(); armed='r'; $('sReset').textContent='Tap again to reset'; return; } S=cleanS({...DEF,...keepOnReset()}); save(); applyTheme(); prepSettings(); render(); toast('Settings reset'); };
+  if($('sClear')) $('sClear').onclick=()=>{
+    if(armed!=='c'){ disarm(); armed='c'; $('sClear').textContent='Tap again — this deletes everything'; return; }
+    const old=D; D=newData(); save(); disarm(); closePanels(); render(); toast('Cleared','Undo',()=>{ D=old; save(); render(); });
+  };
+  $('sBackup').onclick=()=>copyOut(JSON.stringify({app:'fx1',v:1,s:S,d:D}),'Backup copied — keep it somewhere safe');
+  $('sRestoreBtn').onclick=()=>{ $('sRestoreWrap').hidden=!$('sRestoreWrap').hidden; };
+  $('sRestoreGo').onclick=()=>{
+    let j; try{ const t=$('sRestore').value; j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)); }catch(e){ $('sRestoreErr').textContent='That isn’t a backup from this widget.'; return; }
+    if(j.app!=='fx1'){ $('sRestoreErr').textContent='That backup is from a different widget.'; return; }
+    S=cleanS(j.s); D=cleanData(j.d); save(); applyTheme(); prepSettings(); render(); $('sRestore').value=''; $('sRestoreErr').textContent=''; $('sRestoreWrap').hidden=true; toast('Backup restored');
+  };
+  function prepSettings(){ setTheme(S.theme); drawAccents(); $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%'; disarm(); $('sRestoreWrap').hidden=true; $('sRestoreErr').textContent=''; prepSettingsX(); }
+  _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
+  const _coarse=window.matchMedia('(pointer: coarse)');
+  function detectDevice(){ document.documentElement.dataset.touch=(_coarse.matches||navigator.maxTouchPoints>0&&!window.matchMedia('(pointer: fine)').matches)?'1':'0'; }
+  _coarse.addEventListener('change',detectDevice);
+  // Same widget open twice (or on two Notion pages): take the other copy's saves.
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||e.newValue==null) return;
+    const a=document.activeElement;
+    loadFrom(e.newValue); applyTheme();
+    if(!(a&&a.closest&&a.closest('input,textarea,select'))) render();
+    if($('pSet').classList.contains('open')) prepSettings();
+    onSync();
+  });
+  try{ const raw=localStorage.getItem(KEY); if(raw) loadFrom(raw); }catch(e){}
+  try{ localStorage.setItem(KEY+'_probe','1'); localStorage.removeItem(KEY+'_probe'); }catch(e){ storageOK=false; }
+  detectDevice();
+  applyTheme();
+  render();
+  afterInit();
+
+  setTimeout(()=>coach('first','Type an amount and pick two currencies — rates update daily and still work offline. Point at anything (or long-press it) to see what it means.',12000),1500);
+  </script>
+</body>
+</html>

@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pricing & Profit</title>
+
+  <!--
+    ============================================================================
+    PRICING & PROFIT CALCULATOR  —  self-contained pricing widget for Notion (/embed)
+    ============================================================================
+    • Notion-native look, amber accent; Auto / Dark / Light, zoom.
+    • Add up what one item costs you, the fees each sale pays (card, marketplace,
+      payment gateway — a % and/or a fixed amount) and tax in the price.
+    • Get the price for a target margin, markup or profit per item — or type
+      your own price to check it. Optional rounding to 499 / 9.99 style prices.
+    • Shows where the money goes (cost · fees · tax · profit), margin and
+      markup, what discounts do to profit, and how many sales cover your
+      monthly fixed costs and reach a profit goal.
+    • Save products and compare them side by side.
+    • Saved per ?instance= in localStorage ('prc1_<instance>').
+    ============================================================================
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --acc: #d9730d; }
+
+    [data-theme="dark"] {
+      --bg: #191919; --card: #202020; --card2: #252525; --card3: #2f2f2f;
+      --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.11);
+      --text: rgba(255,255,255,.92); --sub: rgba(255,255,255,.6); --faint: rgba(255,255,255,.36);
+      --red: #ff7369; --green: #4dab9a; --gold: #dfab01; --on-acc: #fff;
+      --shadow: 0 12px 40px rgba(0,0,0,.5);
+    }
+    [data-theme="light"] {
+      --bg: #ffffff; --card: #ffffff; --card2: #f7f7f5; --card3: #ededeb;
+      --line: rgba(55,53,47,.09); --line2: rgba(55,53,47,.16);
+      --text: #37352f; --sub: rgba(55,53,47,.65); --faint: rgba(55,53,47,.42);
+      --red: #d44c47; --green: #448361; --gold: #b07d00; --on-acc: #fff;
+      --shadow: 0 12px 40px rgba(15,15,15,.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+    .app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; container-name: app; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Header */
+    .hd { display: flex; align-items: center; gap: 6px; padding: 10px 12px 8px; flex-shrink: 0; min-width: 0; }
+    .logo { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc); flex-shrink: 0; }
+    .logo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .hd-title { font-weight: 700; font-size: 14px; white-space: nowrap; letter-spacing: -.01em; margin: 0 4px 0 2px; }
+    .seg { display: flex; gap: 2px; flex-shrink: 0; }
+    .seg button { border: none; background: none; font-size: 12.5px; font-weight: 500; padding: 5px 9px; cursor: pointer; color: var(--sub); white-space: nowrap; border-radius: 6px; }
+    .seg button:hover { background: var(--card2); color: var(--text); }
+    .seg button.on { background: var(--card3); color: var(--text); font-weight: 600; }
+    .seg .sh { display: none; }
+    .seg .n { font-size: 11px; color: var(--faint); margin-left: 3px; font-weight: 600; }
+    .hd-sp { flex: 1; min-width: 0; }
+    .ib { position: relative; width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--sub); flex-shrink: 0; }
+    .ib:hover { background: var(--card2); color: var(--text); }
+    .ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .main { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+    .card-t { font-size: 12px; font-weight: 600; color: var(--sub); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .card-t .sp { flex: 1; }
+    .lbl { font-size: 11.5px; font-weight: 500; color: var(--sub); margin-bottom: 4px; display: block; }
+    .in, .sel, .ta { width: 100%; min-width: 0; background: var(--card2); border: 1px solid var(--line2); border-radius: 6px; padding: 7px 10px; font-size: 13px; color: var(--text); outline: none; transition: border-color .12s, box-shadow .12s; }
+    .sel { cursor: pointer; }
+    .in:focus, .sel:focus, .ta:focus { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 20%, transparent); }
+    .in.bad { border-color: var(--red); }
+    .in::placeholder, .ta::placeholder { color: var(--faint); }
+    [data-theme="dark"] .in, [data-theme="dark"] .sel, [data-theme="dark"] .ta { color-scheme: dark; }
+    .in[type=number] { -moz-appearance: textfield; }
+    .in[type=number]::-webkit-outer-spin-button, .in[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .ta { min-height: 70px; resize: vertical; line-height: 1.45; }
+    .grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+    @container app (max-width: 420px) { .grid3 { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
+    .pre { position: relative; }
+    .pre > span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--faint); pointer-events: none; }
+    .pre > .in { padding-left: 26px; }
+    .suf { position: relative; }
+    .suf > span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--faint); pointer-events: none; font-weight: 600; }
+    .suf > .in { padding-right: 28px; }
+    .hint { font-size: 12px; color: var(--faint); line-height: 1.5; }
+    .hint b { color: var(--sub); font-weight: 600; }
+    .err { font-size: 12.5px; color: var(--red); line-height: 1.5; }
+    .btn { border: none; border-radius: 6px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: var(--card3); color: var(--text); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.pri { background: var(--acc); color: var(--on-acc); }
+    .btn:disabled { opacity: .45; cursor: default; filter: none; }
+    .btn.sm { padding: 5px 9px; font-size: 11.5px; }
+    .btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .link { background: none; border: none; color: var(--sub); font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; padding: 0; }
+    .link:hover { color: var(--text); }
+    .chip { border: 1px solid var(--line2); background: var(--card2); border-radius: 20px; padding: 4px 11px; font-size: 12px; color: var(--sub); cursor: pointer; font-weight: 500; white-space: nowrap; }
+    .chip:hover { color: var(--text); border-color: var(--acc); }
+    .chip.on { background: color-mix(in srgb, var(--acc) 20%, var(--card2)); border-color: var(--acc); color: var(--text); font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tg { display: flex; background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+    .tg button { flex: 1; border: none; background: none; padding: 6px 4px; font-size: 11.5px; font-weight: 600; border-radius: 4px; cursor: pointer; color: var(--sub); white-space: nowrap; }
+    .tg button.on { background: var(--card3); color: var(--text); }
+    .big { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .kv { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .kv:last-child { border-bottom: none; }
+    .kv span { color: var(--sub); }
+    .kv b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .tbl th { text-align: right; font-weight: 500; color: var(--faint); font-size: 11.5px; padding: 5px 6px; white-space: nowrap; }
+    .tbl th:first-child, .tbl td:first-child { text-align: left; }
+    .tbl td { padding: 6px; border-top: 1px solid var(--line); text-align: right; }
+    .empty { text-align: center; color: var(--faint); font-size: 13px; padding: 30px 12px; line-height: 1.6; }
+    .empty b { color: var(--sub); }
+    .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 10px; letter-spacing: .02em; white-space: nowrap; }
+
+    /* Panels */
+    .panel { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: opacity .22s, transform .22s, visibility 0s linear .22s; }
+    .panel.open { opacity: 1; pointer-events: auto; transform: none; visibility: visible; transition-delay: 0s; }
+    .p-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .p-hd > span { font-weight: 700; font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .sw-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .sw { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--c); }
+    .sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+    .sw-cu { position: relative; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #34d399, #22d3ee, #818cf8, #e879f9, #f87171); cursor: pointer; border: 2px solid transparent; }
+    .sw-cu.on { border-color: var(--text); }
+    .sw-cu input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; width: 40px; height: 40px; }
+    .zr { display: flex; align-items: center; gap: 10px; }
+    .zr input { flex: 1; accent-color: var(--acc); }
+    .zr span { font-size: 11.5px; font-weight: 600; color: var(--sub); min-width: 38px; text-align: right; }
+    .bx { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; min-height: 120px; }
+
+    .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .toast button { border: none; background: none; color: var(--acc); font-weight: 700; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+
+    @container app (max-width: 460px) { .hd-title { display: none; } .seg .lg { display: none; } .seg .sh { display: inline; } }
+    @container app (max-width: 360px) { .hd { padding: 8px 8px 6px; gap: 4px; } .main { padding: 0 8px 12px; } .card { padding: 10px 11px; } .grid2 { gap: 8px; } }
+
+    /* ===== Pricing & Profit ===== */
+
+    .pe { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+    @container app (min-width: 740px) { .pe { grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; } .res-col { position: sticky; top: 0; } }
+    .mini { display: none; }
+    @container app (max-width: 739px) { .mini { display: flex; position: sticky; top: 0; z-index: 5; justify-content: space-between; gap: 10px; align-items: baseline; width: 100%; border: 1px solid var(--line2); border-radius: 10px; padding: 8px 12px; background: var(--card); box-shadow: var(--shadow); color: var(--sub); font: inherit; font-size: 12.5px; cursor: pointer; text-align: left; font-variant-numeric: tabular-nums; } .mini b { font-size: 17px; color: var(--text); } .mini .neg { color: var(--red); } .mini span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+    .name-row { display: flex; gap: 8px; }
+    .name-row .nm { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
+    .name-row .cur { width: 116px; flex-shrink: 0; }
+    .rows { display: flex; flex-direction: column; gap: 6px; }
+    .row { display: grid; grid-template-columns: minmax(0,1fr) 112px 26px; gap: 6px; align-items: center; }
+    .row.fee { grid-template-columns: minmax(0,1fr) 74px 96px 26px; }
+    .row .in { padding: 6px 9px; }
+    .row .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .xb { width: 26px; height: 26px; border-radius: 6px; border: none; background: none; color: var(--faint); cursor: pointer; font-size: 16px; line-height: 1; }
+    .xb:hover { color: var(--red); background: var(--card2); }
+    .ct { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+    .add { margin-top: 8px; }
+    .pre { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pre .chip { font-size: 11.5px; padding: 3px 9px; }
+    .fee-h { display: grid; grid-template-columns: minmax(0,1fr) 74px 96px 26px; gap: 6px; font-size: 11px; color: var(--faint); font-weight: 600; }
+    .fee-h span:nth-child(2), .fee-h span:nth-child(3) { text-align: right; padding-right: 4px; }
+    .pct-in { position: relative; display: inline-block; }
+    .pct-in .in { width: 84px; padding-right: 24px; text-align: right; font-variant-numeric: tabular-nums; }
+    .pct-in i { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 12px; color: var(--faint); pointer-events: none; }
+    .pct-in.big .in { width: 150px; font-size: 18px; font-weight: 600; padding: 7px 26px 7px 10px; }
+    .pct-in.cur-in .in { padding-right: 10px; padding-left: 26px; text-align: left; }
+    .pct-in.cur-in i { left: 10px; right: auto; }
+    .tax-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .tv-row { margin-top: 10px; }
+    .tv-row .hint { margin-top: 5px; }
+    .res .price-lbl { font-size: 12px; font-weight: 600; color: var(--sub); }
+    .res .price { font-size: 32px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; margin-top: 2px; }
+    .res .err { margin-top: 6px; }
+    .bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 12px; background: var(--card2); }
+    .bar span { height: 100%; min-width: 2px; }
+    .bar span + span { box-shadow: -1px 0 0 var(--card); }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font-size: 11.5px; color: var(--sub); font-variant-numeric: tabular-nums; }
+    .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-top: 12px; }
+    .kpi { background: var(--card2); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+    .kpi small { display: block; font-size: 11px; color: var(--faint); font-weight: 600; }
+    .kpi b { display: block; font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi b.neg { color: var(--red); }
+    .rl { margin-top: 10px; }
+    .rl > div { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--sub); padding: 3px 0; font-variant-numeric: tabular-nums; }
+    .rl > div b { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .rl > div.tot { border-top: 1px dashed var(--line2); margin-top: 3px; padding-top: 6px; }
+    .dt { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .dt th { font-size: 11px; font-weight: 600; color: var(--faint); text-align: right; padding: 0 0 5px 8px; white-space: nowrap; }
+    .dt th:first-child, .dt td:first-child { text-align: left; padding-left: 0; }
+    .dt td { text-align: right; padding: 5px 0 5px 8px; border-top: 1px solid var(--line); white-space: nowrap; }
+    .dt td.neg { color: var(--red); }
+    .dt td.more { color: var(--sub); white-space: normal; }
+    @container app (max-width: 400px) { .dt .c-p { display: none; } }
+    .be { margin-top: 10px; font-size: 13px; color: var(--sub); line-height: 1.6; }
+    .be b { color: var(--text); }
+    .lst { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .lst th { font-size: 11px; font-weight: 600; color: var(--faint); text-align: right; padding: 0 0 6px 10px; white-space: nowrap; }
+    .lst th:first-child, .lst td:first-child { text-align: left; padding-left: 0; }
+    .lst td { text-align: right; padding: 8px 0 8px 10px; border-top: 1px solid var(--line); white-space: nowrap; }
+    .lst tr.it { cursor: pointer; }
+    .lst tr.it:hover td { background: var(--card2); }
+    .lst tr.on td:first-child { box-shadow: inset 3px 0 0 var(--acc); padding-left: 8px; }
+    .lst td:first-child { white-space: normal; word-break: break-word; font-weight: 600; }
+    .lst td.neg { color: var(--red); }
+    .lst .acts { width: 1%; }
+    @container app (max-width: 460px) { .lst .c-c { display: none; } }
+    @container app (max-width: 420px) { .row.fee, .fee-h { grid-template-columns: minmax(0,1fr) 62px 80px 26px; } .row { grid-template-columns: minmax(0,1fr) 96px 26px; } .kpi b { font-size: 14px; } .res .price { font-size: 28px; } }
+
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left;  }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; top: 52px; transform: translate(-50%, -4px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left;  }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--acc); color: var(--on-acc); font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left;  }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line2); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--line2); color: var(--text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .hw-body b { color: var(--text); font-weight: 600; }
+    .hw-hint { font-size: 12px; color: var(--faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line2); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+
+
+    @media (pointer: coarse) {
+      .ib { width: 36px; height: 36px; }
+      .seg button { padding: 8px 10px; font-size: 12px; }
+      .tg button { padding: 9px 4px; font-size: 12px; }
+      .sw, .sw-cu { width: 30px; height: 30px; }
+      .in, .sel, .ta { font-size: 16px; }
+      .chip { padding: 7px 12px; }
+      .btn { padding: 10px 14px; font-size: 13px; }
+      .btn.sm { padding: 8px 11px; }
+    }
+
+      .xb { width: 32px; height: 32px; }
+      .row { grid-template-columns: minmax(0,1fr) 104px 32px; }
+      .row.fee, .fee-h { grid-template-columns: minmax(0,1fr) 66px 84px 32px; }
+
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <header class="hd">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg></div>
+      <span class="hd-title">Pricing</span>
+      <div class="seg" id="viewSeg"><button data-v="edit"><span class="lg">Price it</span><span class="sh">Price</span></button><button data-v="list"><span class="lg">Products</span><span class="sh">List</span><span class="n" id="listN"></span></button></div>
+      <span class="hd-sp"></span>
+      <button class="ib" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </header>
+
+    <main class="main" id="main">
+      <div id="vEdit" class="pe">
+        <button class="mini" id="mini" aria-label="Jump to the result"></button>
+        <div class="stack">
+          <div class="card">
+            <div class="name-row"><input class="in nm" id="pName" placeholder="Product name — e.g. Scented candle" maxlength="80" aria-label="Product name"><select class="sel cur" id="pCur" aria-label="Currency"></select></div>
+          </div>
+          <div class="card" data-tip="costs">
+            <div class="card-t">Cost to make or buy one<span class="sp"></span><b class="ct" id="costTot"></b></div>
+            <div class="rows" id="costs"></div>
+            <button class="link add" id="addCost">+ Add a cost</button>
+          </div>
+          <div class="card" data-tip="fees">
+            <div class="card-t">Fees on each sale<span class="sp"></span><b class="ct" id="feeTot"></b></div>
+            <div class="rows" id="fees"></div>
+            <div class="btns"><button class="link add" id="addFee">+ Add a fee</button><span class="pre" id="feePre"></span></div>
+          </div>
+          <div class="card">
+            <div class="card-t">Tax in the price</div>
+            <div class="tax-row"><div class="tg" id="taxOn" data-tip="tax"><button data-v="0">No tax</button><button data-v="1">Price includes tax</button></div><span class="pct-in" id="taxWrap"><input class="in" id="taxRate" inputmode="decimal" aria-label="Tax rate in percent"><i>%</i></span></div>
+          </div>
+          <div class="card">
+            <div class="card-t">How to set the price</div>
+            <div class="tg" id="target" data-tip="target"><button data-v="margin">Margin</button><button data-v="markup">Markup</button><button data-v="profit">Profit</button><button data-v="price">My price</button></div>
+            <div class="tv-row"><label class="lbl" for="tv" id="tvLbl"></label><span class="pct-in big" id="tvWrap"><input class="in" id="tv" inputmode="decimal" autocomplete="off"><i id="tvUnit">%</i></span><div class="hint" id="tvHint"></div></div>
+            <div id="roundWrap" style="margin-top:10px" data-tip="round"><label class="lbl">Round the price up to</label><div class="tg" id="round"><button data-v="none">Exact</button><button data-v="whole">Whole</button><button data-v="9" id="r9">Ends in 9</button><button data-v="99" id="r99">.99</button></div></div>
+          </div>
+        </div>
+        <div class="stack res-col">
+          <div class="card res" id="resCard">
+            <div class="price-lbl" id="priceLbl">Sell it for</div>
+            <div class="price" id="price"></div>
+            <div class="err" id="resErr"></div>
+            <div id="resBody">
+              <div class="bar" id="bar" data-tip="bar"></div>
+              <div class="legend" id="legend"></div>
+              <div class="kpis" id="kpis"></div>
+              <div class="rl" id="rLines"></div>
+              <div class="btns" style="margin-top:10px"><button class="btn sm" id="copyRes">Copy summary</button><button class="btn sm" id="newProd">New product</button><button class="btn sm" id="dupProd">Duplicate</button></div>
+            </div>
+          </div>
+          <div class="card" id="discCard" data-tip="disc">
+            <div class="card-t">If you give a discount</div>
+            <div id="disc"></div>
+          </div>
+          <div class="card" data-tip="be">
+            <div class="card-t">Break-even and goals</div>
+            <div class="grid2">
+              <div><label class="lbl" for="fixed">Fixed costs a month</label><input class="in" id="fixed" inputmode="decimal" placeholder="Rent, software, salaries…"></div>
+              <div><label class="lbl" for="goal">Profit goal a month</label><input class="in" id="goal" inputmode="decimal" placeholder="Optional"></div>
+            </div>
+            <div class="be" id="be"></div>
+          </div>
+        </div>
+      </div>
+      <div id="vList" hidden></div>
+    </main>
+
+
+    <!-- ===== Manual copy (when the embed blocks the clipboard) ===== -->
+    <div class="panel" id="pCopy" role="dialog" aria-label="Copy" style="z-index:70" data-stack="1">
+      <div class="p-hd"><span>Copy this</span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body"><div class="hint">This page doesn’t allow automatic copying. The text below is selected — press <b>Ctrl + C</b> (or <b>⌘ + C</b>), or long-press it and choose <b>Copy</b>.</div><textarea class="ta code" id="cpText" readonly spellcheck="false" style="min-height:200px"></textarea></div>
+    </div>
+
+    <!-- ===== Settings ===== -->
+    <div class="panel" id="pSet" role="dialog" aria-label="Settings" style="z-index:60">
+      <div class="p-hd"><span>Settings</span><button class="hw-q " id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+
+        <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+        <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
+        <div><label class="lbl">Zoom</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div></div>
+        <div class="bx"><label class="lbl" style="margin:0">Your data</label><div class="hint">Saved on this device. A backup is plain text you can keep anywhere and restore here or on another device.</div>
+          <div class="btns"><button class="btn sm" id="sBackup">Copy backup</button><button class="btn sm" id="sRestoreBtn">Restore…</button></div>
+          <div id="sRestoreWrap" hidden><textarea class="ta code" id="sRestore" placeholder="Paste a backup here" spellcheck="false"></textarea><div class="err" id="sRestoreErr"></div><button class="btn pri sm" id="sRestoreGo" style="margin-top:8px">Restore</button></div></div>
+        <div class="btns" style="gap:14px"><button class="link" id="sClear">Delete all products</button><button class="link" id="sReset">Reset settings</button></div>
+      </div>
+    </div>
+
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:80">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Pricing a product</h3><ul><li>List what <b>one item costs you</b> — materials, packaging, shipping, your time. Boxes take sums like <b>120 + 35</b>.</li><li>Add <b>fees on each sale</b>: a % of the price (card payments, marketplace commission) and/or a fixed amount. The presets are rough starting points — use your platform’s real numbers.</li><li>If your price <b>includes tax</b> (GST / VAT), switch it on — the tax is taken out before profit is worked out.</li><li>Choose how to set the price: a <b>margin</b> (profit as a share of the price), a <b>markup</b> (added on top of cost), a <b>profit</b> per item, or <b>My price</b> to check a price you have in mind.</li><li><b>Round the price up</b> to a whole number, a price ending in 9 (499, 1,299) or .99 — it only ever rounds up, so you keep at least your target.</li></ul></section>
+        <section><h3>Reading the result</h3><ul><li>The bar shows where each sale’s money goes: your cost, fees, tax and the profit you keep.</li><li><b>Margin</b> = profit after fees ÷ price before tax. <b>Markup</b> = (price before tax − cost) ÷ cost. A 40% margin is a 67% markup.</li><li><b>Discounts</b>: the table shows the profit at 5–30% off and how many more sales you’d need to earn the same.</li><li><b>Break-even</b>: add your monthly fixed costs (rent, software, salaries) and a profit goal to see how many sales you need.</li><li>Fees are worked out on the price the customer pays (including tax), as most payment and marketplace platforms charge.</li></ul></section>
+        <section><h3>Products</h3><ul><li><b>New product</b> starts a fresh one; <b>Duplicate</b> copies this one to try a variation. <b>Products</b> lists them all with price, profit and margin side by side.</li><li><b>Copy summary</b> pastes the key numbers anywhere. Everything is saved on this device — use <b>Copy backup</b> in Settings to move it.</li></ul></section>
+
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Esc</td><td>Close a panel or this guide</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+  </div>
+
+  <script>
+  /* ==========================================================================
+     WIDGET DEFAULTS
+     ========================================================================== */
+
+  const DEF_X={view:'edit',sel:'',defCur:'INR'};
+  const TARGETS=['margin','markup','profit','price'], ROUNDS=['none','whole','9','99'];
+  function newCost(n){ return {id:uid(),n:n||'',v:''}; }
+  function newProduct(cur){ return {id:uid(),name:'',cur:cur||'INR',costs:[newCost('Materials'),newCost('Packaging')],fees:[],taxOn:0,tax:'18',target:'margin',tv:'40',round:'none',fixed:'',goal:'',updated:Date.now()}; }
+  function newData(){ return {items:[newProduct()]}; }
+  function cleanProduct(p){
+    if(!p||typeof p!=='object') return null;
+    const s=(v,n)=>str(v,n||40);
+    return {id:str(p.id,20)||uid(),name:str(p.name,80),cur:CUR[p.cur]?p.cur:'INR',
+      costs:(Array.isArray(p.costs)?p.costs:[]).slice(0,40).map(c=>c&&typeof c==='object'?{id:str(c.id,20)||uid(),n:str(c.n,60),v:s(c.v)}:null).filter(Boolean),
+      fees:(Array.isArray(p.fees)?p.fees:[]).slice(0,20).map(f=>f&&typeof f==='object'?{id:str(f.id,20)||uid(),n:str(f.n,60),pct:s(f.pct),fix:s(f.fix)}:null).filter(Boolean),
+      taxOn:p.taxOn?1:0,tax:s(p.tax),target:TARGETS.includes(p.target)?p.target:'margin',tv:s(p.tv),round:ROUNDS.includes(p.round)?p.round:'none',
+      fixed:s(p.fixed),goal:s(p.goal),updated:+p.updated||Date.now()};
+  }
+  function cleanData(d){
+    const n={items:[]}; if(d&&typeof d==='object'&&Array.isArray(d.items)) n.items=d.items.slice(0,300).map(cleanProduct).filter(Boolean);
+    if(!n.items.length) n.items=[newProduct()];
+    return n;
+  }
+  function cleanX(s){ if(!['edit','list'].includes(s.view)) s.view='edit'; s.sel=str(s.sel,20); if(!CUR[s.defCur]) s.defCur='INR'; return s; }
+
+  const CLEAR_LABEL='Delete all products';
+
+  /* ==========================================================================
+     SHELL — state, storage, helpers, panels, settings (shared by the
+     business widgets; each file carries its own copy)
+     ========================================================================== */
+  const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
+  const KEY='prc1_'+INSTANCE;
+  const ACCENTS=['#d9730d','#2f9e6e','#529cca','#9a6dd7','#e255a1','#5f6b7a'];
+  const DEF={theme:'auto',accent:ACCENTS[0],zoom:100,...DEF_X};
+  let S={...DEF};
+  let D=newData();
+  let storageOK=true;
+  const $=id=>document.getElementById(id);
+  const _mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function effectiveTheme(){ return S.theme==='auto'?(_mq.matches?'dark':'light'):S.theme; }
+  function cleanS(s){
+    s={...DEF,...(s&&typeof s==='object'?s:{})};
+    if(!['auto','dark','light'].includes(s.theme)) s.theme=DEF.theme;
+    if(!/^#[0-9a-f]{6}$/i.test(s.accent||'')) s.accent=DEF.accent;
+    s.zoom=Math.max(70,Math.min(140,Math.round(+s.zoom/5)*5||100));
+    return cleanX(s);
+  }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({s:S,d:D})); storageOK=true; return true; }catch(e){ storageOK=false; return false; } }
+  function loadFrom(raw){ try{ const p=JSON.parse(raw); if(!p) return false; S=cleanS(p.s); D=cleanData(p.d); return true; }catch(e){ return false; } }
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function uid(){ return Math.random().toString(36).slice(2,10); }
+  const str=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').slice(0,n||300);
+  // Numbers as people type them: "1,250.50", "₹ 1 250", "12.5%" → 1250.5 / 12.5
+  function num(v){ if(v===''||v==null) return NaN; const n=parseFloat(String(v).replace(/[^0-9.\-]/g,'')); return isFinite(n)?n:NaN; }
+  const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+  const todayISO=()=>{ const t=new Date(); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); };
+  const parseISO=s=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?new Date(+m[1],+m[2]-1,+m[3]):null; };
+  const isoOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function fmtDate(iso){ const d=parseISO(iso); return d?d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear():'—'; }
+
+  /* Currencies: code, symbol, decimals; India groups digits as 1,00,000. */
+  const CURRENCIES=[['INR','₹'],['USD','$'],['EUR','€'],['GBP','£'],['AUD','A$'],['CAD','C$'],['SGD','S$'],['AED','AED'],['SAR','SAR'],['JPY','¥',0],['CNY','¥'],['NZD','NZ$'],['CHF','CHF'],['ZAR','R'],['NGN','₦'],['KES','KSh'],['PKR','Rs'],['BDT','৳'],['LKR','Rs'],['NPR','Rs'],['MYR','RM'],['IDR','Rp',0],['PHP','₱'],['THB','฿'],['HKD','HK$'],['KRW','₩',0],['BRL','R$'],['MXN','MX$'],['SEK','kr'],['NOK','kr'],['DKK','kr'],['PLN','zł'],['TRY','₺'],['EGP','E£'],['QAR','QAR'],['KWD','KD',3],['BHD','BD',3],['OMR','OMR',3]];
+  const CUR=Object.fromEntries(CURRENCIES.map(([c,s,d])=>[c,{code:c,sym:s,dec:d==null?2:d}]));
+  function curInfo(c){ return CUR[c]||{code:c,sym:c,dec:2}; }
+  function group(intStr,code){
+    if(code==='INR'){ const last3=intStr.slice(-3), rest=intStr.slice(0,-3); return rest?rest.replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+last3:last3; }
+    return intStr.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  }
+  function fmtNum(n,dec,code){
+    if(!isFinite(n)) return '—';
+    const neg=n<0, f=Math.abs(n).toFixed(dec==null?2:dec), [i,d]=f.split('.');
+    return (neg?'−':'')+group(i,code)+(d?'.'+d:'');
+  }
+  function money(n,code,opt){
+    const c=curInfo(code), dec=opt&&opt.dec!=null?opt.dec:c.dec;
+    if(!isFinite(n)) return '—';
+    const s=fmtNum(Math.abs(n),dec,code);
+    const sym=c.sym.length>1&&/^[A-Z]/.test(c.sym)?c.sym+' ':c.sym;
+    return (n<0?'−':'')+sym+s;
+  }
+  function curOptions(sel){ return CURRENCIES.map(([c,s])=>`<option value="${c}"${c===sel?' selected':''}>${c} · ${s}</option>`).join(''); }
+  /* Amount in words: Indian (lakh, crore) for INR, international otherwise. */
+  const ONES=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  const TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  function words99(n){ return n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?'-'+ONES[n%10]:''); }
+  function words999(n){ const h=Math.floor(n/100), r=n%100; return (h?ONES[h]+' hundred'+(r?' and ':''):'')+(r?words99(r):''); }
+  function intWords(n,indian){
+    if(n===0) return 'zero';
+    const parts=[];
+    if(indian){
+      const cr=Math.floor(n/1e7); n%=1e7; const lk=Math.floor(n/1e5); n%=1e5; const th=Math.floor(n/1000); n%=1000;
+      if(cr) parts.push(intWords(cr,true)+' crore'); if(lk) parts.push(words99(lk)+' lakh'); if(th) parts.push(words99(th)+' thousand'); if(n) parts.push(words999(n));
+    }else{
+      [[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand']].forEach(([v,w])=>{ const k=Math.floor(n/v); if(k){ parts.push(words999(k)+' '+w); n%=v; } });
+      if(n) parts.push(words999(n));
+    }
+    return parts.join(' ');
+  }
+  const CUR_WORDS={INR:['rupee','rupees','paisa','paise'],USD:['dollar','dollars','cent','cents'],EUR:['euro','euros','cent','cents'],GBP:['pound','pounds','penny','pence'],AUD:['dollar','dollars','cent','cents'],CAD:['dollar','dollars','cent','cents'],SGD:['dollar','dollars','cent','cents'],NZD:['dollar','dollars','cent','cents'],AED:['dirham','dirhams','fils','fils'],HKD:['dollar','dollars','cent','cents'],JPY:['yen','yen','',''],KRW:['won','won','',''],CNY:['yuan','yuan','fen','fen'],ZAR:['rand','rand','cent','cents'],MYR:['ringgit','ringgit','sen','sen'],SAR:['riyal','riyals','halala','halalas'],QAR:['riyal','riyals','dirham','dirhams'],PKR:['rupee','rupees','paisa','paisa'],LKR:['rupee','rupees','cent','cents'],NPR:['rupee','rupees','paisa','paisa'],BDT:['taka','taka','poisha','poisha'],KES:['shilling','shillings','cent','cents'],NGN:['naira','naira','kobo','kobo'],PHP:['peso','pesos','centavo','centavos'],MXN:['peso','pesos','centavo','centavos'],BRL:['real','reais','centavo','centavos'],CHF:['franc','francs','centime','centimes'],SEK:['krona','kronor','öre','öre'],NOK:['krone','kroner','øre','øre'],DKK:['krone','kroner','øre','øre'],PLN:['złoty','złoty','grosz','groszy'],THB:['baht','baht','satang','satang'],IDR:['rupiah','rupiah','',''],TRY:['lira','lira','kuruş','kuruş'],EGP:['pound','pounds','piastre','piastres']};
+  function amountWords(n,code){
+    if(!isFinite(n)) return '';
+    const w=CUR_WORDS[code]||[code,code,'',''], neg=n<0; n=Math.abs(n);
+    let whole=Math.floor(n+1e-9), frac=Math.round((n-whole)*100); if(frac===100){ whole++; frac=0; }
+    let s=intWords(whole,code==='INR')+' '+(whole===1?w[0]:w[1]);
+    if(frac&&w[2]) s+=' and '+intWords(frac,false)+' '+(frac===1?w[2]:w[3]);
+    s=(neg?'minus ':'')+s+(code==='INR'?' only':'');
+    return s.charAt(0).toUpperCase()+s.slice(1);
+  }
+
+  let toastT, toastFn=null;
+  function toast(msg,btn,fn){
+    $('toastMsg').textContent=msg; toastFn=fn||null; $('toastBtn').hidden=!fn; $('toastBtn').textContent=btn||'';
+    $('toast').classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>{ $('toast').classList.remove('show'); toastFn=null; },fn?5000:2200);
+  }
+  $('toastBtn').onclick=()=>{ const f=toastFn; toastFn=null; $('toast').classList.remove('show'); if(f) f(); };
+  async function copyRich(html,text){
+    try{ if(navigator.clipboard&&window.ClipboardItem){ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]); return true; } }catch(e){}
+    try{ await navigator.clipboard.writeText(text); return true; }catch(e){}
+    try{ const ta=document.createElement('textarea'); ta.value=text; ta.style.cssText='position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; }catch(e){ return false; }
+  }
+  // Copy, or — when the page blocks the clipboard — show it selected to copy by hand.
+  async function copyOut(text,okMsg,html){
+    if(await copyRich(html||esc(text).replace(/\n/g,'<br>'),text)){ toast(okMsg); return; }
+    $('cpText').value=text; openPanel('pCopy'); setTimeout(()=>{ $('cpText').focus(); $('cpText').select(); },60);
+  }
+  function download(name,blob){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }
+
+  /* Panels: focus moves in, and back to what opened them. */
+  let returnFocus=null;
+  function openPanel(id){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    if(id==='pSet') prepSettings();
+    const p=$(id); p.classList.add('open');
+    setTimeout(()=>{ if(p.contains(document.activeElement)) return; const f=p.querySelector('.p-hd [data-close]'); if(f) f.focus({preventScroll:true}); },30);
+  }
+  function closePanel(id){ $(id).classList.remove('open'); if(!document.querySelector('.panel.open')&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true}); }
+  function closePanels(){
+    const was=!!document.querySelector('.panel.open');
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(was&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+    returnFocus=null;
+  }
+  document.addEventListener('click',e=>{ const c=e.target.closest('[data-close]'); if(!c) return; const p=c.closest('.panel'); if(p&&p.dataset.stack) closePanel(p.id); else closePanels(); });
+  document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const open=[...document.querySelectorAll('.panel.open')]; if(!open.length) return; const top=open.sort((a,b)=>(+getComputedStyle(b).zIndex||0)-(+getComputedStyle(a).zIndex||0))[0]; if(top.dataset.stack) closePanel(top.id); else closePanels(); });
+  function tg(id,onPick){
+    const el=$(id);
+    el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; onPick(b.dataset.v); });
+    return v=>el.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===String(v); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  }
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme',effectiveTheme());
+    document.documentElement.style.setProperty('--acc',S.accent);
+    $('app').style.zoom=S.zoom/100;
+  }
+
+  /* ==========================================================================
+     PRICING & PROFIT
+     ========================================================================== */
+
+  /* ---------- Reading what people type ----------
+     "1,250.50", "1,25,000", "12,5" (decimal comma), "1.234,56", and sums:
+     1200 + 350, 3 × 499, 2000 − 10% */
+  function parseNum(t){
+    t=String(t).replace(/[\s'’_]/g,'');
+    if(!t) return NaN;
+    const c=(t.match(/,/g)||[]).length, d=(t.match(/\./g)||[]).length;
+    if(c&&d) t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');
+    else if(c===1&&/,\d{1,2}$/.test(t)) t=t.replace(',','.');
+    else if(c) t=t.replace(/,/g,'');
+    else if(d>1) t=t.replace(/\./g,'');
+    return /^\d*\.?\d+$|^\d+\.$/.test(t)?parseFloat(t):NaN;
+  }
+  function evalExpr(src){
+    const s=String(src==null?'':src).replace(/[×xX*]/g,'*').replace(/[÷/]/g,'/').replace(/[−–]/g,'-').replace(/[^\d.,+\-*/()%\s'’_]/g,'');
+    let i=0;
+    const peek=()=>{ while(s[i]===' ') i++; return s[i]; };
+    function atom(){
+      const ch=peek();
+      if(ch==='('){ i++; const v=sum(); if(peek()!==')') throw 0; i++; return v; }
+      if(ch==='-'){ i++; const a=atom(); if(typeof a==='object') throw 0; return -a; }
+      if(ch==='+'){ i++; return atom(); }
+      const m=/^[\d.,'’_ ]*[\d.]/.exec(s.slice(i)); if(!m) throw 0; i+=m[0].length;
+      const v=parseNum(m[0]); if(isNaN(v)) throw 0;
+      if(peek()==='%'){ i++; return {pct:v}; }
+      return v;
+    }
+    const val=x=>typeof x==='object'?x.pct/100:x;
+    function prod(){ let v=val(atom()); for(;;){ const o=peek(); if(o!=='*'&&o!=='/') return v; i++; const r=val(atom()); v=o==='*'?v*r:v/r; } }
+    function sum(){
+      let v=prod();
+      for(;;){ const o=peek(); if(o!=='+'&&o!=='-') return v; i++;
+        const save=i, a=atom();
+        if(typeof a==='object'&&!['*','/'].includes(peek())){ v=o==='+'?v*(1+a.pct/100):v*(1-a.pct/100); continue; }
+        i=save; const r=prod(); v=o==='+'?v+r:v-r; }
+    }
+    if(!s.trim()) return {v:NaN,expr:false};
+    try{ const v=sum(); if(peek()!==undefined) throw 0; return {v:isFinite(v)?v:NaN,expr:/[+*/()%]|.-/.test(s.trim())}; }catch(e){ return {v:NaN,expr:true,bad:true}; }
+  }
+  // A typed value as a number: NaN when empty or unreadable.
+  const nv=x=>evalExpr(x).v;
+  const pctS=(r,d)=>{ if(!isFinite(r)) return '—'; const k=Math.pow(10,d==null?1:d); return (Math.round(r*k)/k).toLocaleString('en-US',{maximumFractionDigits:d==null?1:d})+'%'; };
+
+  /* ---------- The maths ----------
+     c = cost of one item, F = fixed fee per sale, f = % fees (charged on the price
+     the customer pays), t = tax rate in the price.  Price P includes tax; Pn = P/(1+t).
+     Profit = Pn − c − F − f·P.   Margin = profit ÷ Pn.   Markup = (Pn − c) ÷ c.  */
+  const P_=()=>D.items.find(p=>p.id===S.sel)||D.items[0];
+  const dec=code=>curInfo(code).dec;
+  const rc=(n,code)=>{ const k=Math.pow(10,dec(code)); return Math.round((n+Math.sign(n)*Number.EPSILON)*k)/k; };
+  const pos=x=>isFinite(x)&&x>0?x:0;
+  function roundPrice(P,mode,code){
+    if(mode==='whole') return Math.ceil(rc(P,code)-1e-9);
+    if(mode==='9') return Math.ceil((rc(P,code)+1)/10-1e-9)*10-1;
+    if(mode==='99') return dec(code)?r2(Math.ceil(r2(P+0.01)-1e-9)-0.01):Math.ceil(P-1e-9);
+    return rc(P,code);
+  }
+  function figures(p){
+    const code=p.cur, c=p.costs.reduce((a,x)=>a+pos(nv(x.v)),0), F=p.fees.reduce((a,x)=>a+pos(nv(x.fix)),0), f=p.fees.reduce((a,x)=>a+pos(nv(x.pct)),0)/100;
+    const t=p.taxOn?pos(nv(p.tax))/100:0, tv=nv(p.tv), o={code,c,F,f,t};
+    let Pn;
+    if(p.target!=='price'&&!(c+F>0)&&p.target!=='profit'){ o.err='Add what one item costs you to get a price.'; return o; }
+    if(isNaN(tv)||tv<0){ o.err=p.target==='price'?'Type your selling price.':'Type a number for the '+p.target+'.'; return o; }
+    if(p.target==='margin'){ const den=1-tv/100-f*(1+t); if(tv>=100){ o.err='A margin has to be under 100%.'; return o; } if(den<=0){ o.err='With these fees a '+pctS(tv)+' margin can’t be reached — fees alone take '+pctS(f*(1+t)*100)+' of the price.'; return o; } Pn=(c+F)/den; }
+    else if(p.target==='markup'){ Pn=c*(1+tv/100); if(!(c>0)){ o.err='Add what one item costs you to use a markup.'; return o; } }
+    else if(p.target==='profit'){ const den=1-f*(1+t); if(den<=0){ o.err='The % fees take the whole price — check them.'; return o; } Pn=(c+F+tv)/den; if(!(Pn>0)){ o.err='Add your costs or a profit to get a price.'; return o; } }
+    let P;
+    if(p.target==='price'){ P=rc(tv,code); if(!(P>0)){ o.err='Type your selling price.'; return o; } }
+    else P=roundPrice(Pn*(1+t),p.round,code);
+    Object.assign(o,at(P,o));
+    return o;
+  }
+  // Everything at a given customer price P.
+  function at(P,o){ const Pn=P/(1+o.t), tax=P-Pn, fees=o.f*P+o.F, profit=Pn-o.c-fees; return {P,Pn,tax,fees,profit,margin:Pn>0?profit/Pn*100:NaN,markup:o.c>0?(Pn-o.c)/o.c*100:NaN}; }
+
+  /* ---------- Editor ---------- */
+  function drawCosts(){ const p=P_();
+    $('costs').innerHTML=p.costs.map(x=>`<div class="row" data-id="${x.id}"><input class="in" data-k="n" value="${esc(x.n)}" placeholder="What it is" maxlength="60" aria-label="Cost name"><input class="in num" data-k="v" value="${esc(x.v)}" inputmode="decimal" placeholder="0" aria-label="Amount for ${esc(x.n||'this cost')}"><button class="xb" data-del aria-label="Remove ${esc(x.n||'cost')}">×</button></div>`).join('')||'<div class="hint">No costs yet.</div>';
+  }
+  function drawFees(){ const p=P_();
+    $('fees').innerHTML=(p.fees.length?'<div class="fee-h"><span>Fee</span><span>% of price</span><span>+ fixed</span><span></span></div>':'')+p.fees.map(x=>`<div class="row fee" data-id="${x.id}"><input class="in" data-k="n" value="${esc(x.n)}" placeholder="e.g. Card payments" maxlength="60" aria-label="Fee name"><input class="in num" data-k="pct" value="${esc(x.pct)}" inputmode="decimal" placeholder="0" aria-label="Percent of the price"><input class="in num" data-k="fix" value="${esc(x.fix)}" inputmode="decimal" placeholder="0" aria-label="Fixed amount per sale"><button class="xb" data-del aria-label="Remove ${esc(x.n||'fee')}">×</button></div>`).join('');
+    $('feePre').innerHTML=FEE_PRE.filter(([n])=>!p.fees.some(f=>f.n===n)).map(([n,pc,fx],i)=>`<button class="chip" data-pre="${i}">+ ${esc(n)}</button>`).join('');
+  }
+  const FEE_PRE=[['Card payments','3','0'],['Payment gateway','2','0'],['Marketplace','15','0'],['Delivery partner','0','50']];
+  function listFor(el){ return el.closest('#costs')?P_().costs:P_().fees; }
+  ['costs','fees'].forEach(id=>{
+    $(id).addEventListener('input',e=>{ const r=e.target.closest('[data-id]'); if(!r||!e.target.dataset.k) return; const x=listFor(r).find(y=>y.id===r.dataset.id); x[e.target.dataset.k]=e.target.value; touch(); refresh(); });
+    $(id).addEventListener('click',e=>{ const b=e.target.closest('[data-del]'); if(!b) return; const r=b.closest('[data-id]'), L=listFor(r), i=L.findIndex(y=>y.id===r.dataset.id), old=L[i]; L.splice(i,1); touch(); id==='costs'?drawCosts():drawFees(); refresh();
+      toast('Removed','Undo',()=>{ L.splice(i,0,old); touch(); id==='costs'?drawCosts():drawFees(); refresh(); }); });
+  });
+  $('addCost').onclick=()=>{ P_().costs.push(newCost()); touch(); drawCosts(); refresh(); const r=$('costs').querySelectorAll('.row'); r[r.length-1].querySelector('input').focus(); };
+  $('addFee').onclick=()=>{ P_().fees.push({id:uid(),n:'',pct:'',fix:''}); touch(); drawFees(); refresh(); const r=$('fees').querySelectorAll('.row'); r[r.length-1].querySelector('input').focus(); };
+  $('feePre').addEventListener('click',e=>{ const b=e.target.closest('[data-pre]'); if(!b) return; const [n,pc,fx]=FEE_PRE[+b.dataset.pre]; P_().fees.push({id:uid(),n,pct:pc==='0'?'':pc,fix:fx==='0'?'':fx}); touch(); drawFees(); refresh();
+    coach('fees','Preset fees are rough starting points — change them to what your platform actually charges.'); });
+  $('pName').addEventListener('input',e=>{ P_().name=e.target.value; touch(); drawCount(); });
+  $('pCur').addEventListener('change',e=>{ P_().cur=e.target.value; S.defCur=e.target.value; touch(); syncUnits(); refresh(); });
+  const taxOn=tg('taxOn',v=>{ P_().taxOn=+v; taxOn(v); $('taxWrap').hidden=!+v; touch(); refresh(); if(+v) $('taxRate').focus(); });
+  $('taxRate').addEventListener('input',e=>{ P_().tax=e.target.value; touch(); refresh(); });
+  const TV_DEF={margin:'40',markup:'60',profit:'',price:''};
+  const target=tg('target',v=>{ const p=P_(); if(p.target===v) return;
+    // Carry the current price over when switching to "My price", so nothing jumps.
+    const fg=figures(p); p.target=v; p.tv=v==='price'&&fg.P?String(fg.P):v==='profit'&&fg.P?String(rc(fg.profit,p.cur)):v==='markup'&&isFinite(fg.markup)&&fg.P?String(Math.round(fg.markup*10)/10):v==='margin'&&isFinite(fg.margin)&&fg.P?String(Math.round(fg.margin*10)/10):TV_DEF[v];
+    target(v); $('tv').value=p.tv; touch(); syncUnits(); refresh(); $('tv').focus(); });
+  $('tv').addEventListener('input',e=>{ P_().tv=e.target.value; touch(); refresh(); });
+  const round=tg('round',v=>{ P_().round=v; round(v); touch(); refresh(); });
+  $('fixed').addEventListener('input',e=>{ P_().fixed=e.target.value; touch(); drawBE(); });
+  $('goal').addEventListener('input',e=>{ P_().goal=e.target.value; touch(); drawBE(); });
+  let saveT; function touch(){ P_().updated=Date.now(); clearTimeout(saveT); saveT=setTimeout(()=>{ if(!save()) toast('Couldn’t save — storage is full or blocked'); },350); }
+  function syncUnits(){ const p=P_(), sym=curInfo(p.cur).sym, money_=p.target==='profit'||p.target==='price';
+    $('tvLbl').textContent={margin:'Margin you want',markup:'Markup on cost',profit:'Profit you want on each sale',price:'Your price'+(p.taxOn?' (including tax)':'')}[p.target];
+    $('tvUnit').textContent=money_?sym:'%'; $('tvWrap').classList.toggle('cur-in',money_); $('tv').style.paddingLeft=money_?(16+sym.length*8)+'px':'';
+    $('tv').placeholder=money_?'0':'';
+    $('roundWrap').hidden=p.target==='price'; $('r99').hidden=!dec(p.cur);
+    $('fixed').placeholder='Rent, software… ('+sym+')'; }
+
+  /* ---------- Results ---------- */
+  const COL={cost:'var(--faint)',fees:'var(--gold)',tax:'#529cca',profit:'var(--green)'};
+  let last=null;
+  function refresh(){
+    const p=P_(), g=figures(p), m=n=>money(n,p.cur); last=g;
+    $('costTot').textContent=g.c?m(g.c):''; $('feeTot').textContent=p.fees.length?(g.f?pctS(g.f*100,2):'')+(g.f&&g.F?' + ':'')+(g.F?m(g.F):''):'';
+    // margin ⇄ markup reminder
+    const tv=nv(p.tv);
+    $('tvHint').textContent=p.target==='margin'&&tv>=0&&tv<100?'Same as a '+pctS(tv/(100-tv)*100)+' markup on cost (before fees and tax).':p.target==='markup'&&tv>=0?'Same as a '+pctS(tv/(100+tv)*100)+' margin (before fees and tax).':p.target==='price'?'We’ll show the profit and margin at this price.':'';
+    $('priceLbl').textContent=p.target==='price'?'At your price':'Sell it for';
+    $('resErr').textContent=g.err||''; $('resBody').hidden=!!g.err; $('discCard').hidden=!!g.err;
+    $('mini').innerHTML=g.err?'<span>'+esc(g.err)+'</span>':`<span>${p.target==='price'?'At':'Sell for'} <b>${esc(m(g.P))}</b></span><span class="${g.profit<0?'neg':''}">${g.profit<0?'loss':'profit'} ${esc(m(Math.abs(g.profit)))} · ${pctS(g.margin)}</span>`;
+    if(g.err){ $('price').textContent='—'; drawBE(); return; }
+    $('price').textContent=m(g.P);
+    const parts=[['cost','Cost',g.c],['fees','Fees',g.fees],['tax','Tax',g.tax],['profit','Profit',Math.max(0,g.profit)]].filter(x=>x[2]>0.0001);
+    const base=Math.max(g.P,g.c+g.fees+g.tax);
+    $('bar').innerHTML=parts.map(([k,,v])=>`<span style="width:${v/base*100}%;background:${COL[k]}"></span>`).join('');
+    $('legend').innerHTML=parts.map(([k,l,v])=>`<span><i style="background:${COL[k]}"></i>${l} ${esc(m(v))}</span>`).join('')+(g.profit<0?`<span style="color:var(--red)">Loss ${esc(m(-g.profit))}</span>`:'');
+    const neg=g.profit<0;
+    $('kpis').innerHTML=`<div class="kpi"><small>Profit each</small><b class="${neg?'neg':''}">${esc(m(g.profit))}</b></div><div class="kpi" data-tip="margin"><small>Margin</small><b class="${neg?'neg':''}">${pctS(g.margin)}</b></div><div class="kpi" data-tip="markup"><small>Markup</small><b>${pctS(g.markup)}</b></div>`;
+    const L=[['Price before tax',m(g.Pn)]]; if(g.tax>0.0001) L.push(['Tax '+pctS(g.t*100,2),m(g.tax)]);
+    L.push(['Your cost',m(g.c)]); if(g.fees>0.0001) L.push(['Fees',m(g.fees)]);
+    $('rLines').innerHTML=L.map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')+`<div class="tot"><span>${neg?'You lose':'You keep'}</span><b style="${neg?'color:var(--red)':''}">${esc(m(Math.abs(g.profit)))}</b></div>`;
+    drawDisc(g); drawBE();
+  }
+  function drawDisc(g){
+    const p=P_(), m=n=>money(n,p.cur);
+    if(!(g.profit>0)){ $('disc').innerHTML='<div class="hint">You’re not making a profit at this price yet, so any discount deepens the loss.</div>'; return; }
+    let h='<table class="dt"><thead><tr><th>Off</th><th class="c-p">Price</th><th>Profit each</th><th>To earn the same</th></tr></thead><tbody>';
+    [5,10,15,20,25,30].forEach(d=>{ const P=rc(g.P*(1-d/100),p.cur), a=at(P,g), more=a.profit>0?g.profit/a.profit-1:null;
+      h+=`<tr><td>${d}%</td><td class="c-p">${esc(m(P))}</td><td class="${a.profit<0?'neg':''}">${esc(m(a.profit))}</td><td class="more">${more==null?'loses money':more<0.005?'—':'sell '+pctS(more*100,0)+' more'}</td></tr>`; });
+    $('disc').innerHTML=h+'</tbody></table>';
+  }
+  function drawBE(){
+    const p=P_(), g=last, m=n=>money(n,p.cur), fx=nv(p.fixed), goal=nv(p.goal);
+    if(!g||g.err||!(isFinite(fx)&&fx>0)&&!(isFinite(goal)&&goal>0)){ $('be').innerHTML='<span class="hint">Add your monthly fixed costs to see how many sales you need.</span>'; return; }
+    if(!(g.profit>0)){ $('be').innerHTML='<span class="err">Each sale loses money at this price, so sales can’t cover fixed costs. Raise the price or cut costs.</span>'; return; }
+    const F=isFinite(fx)&&fx>0?fx:0, G=isFinite(goal)&&goal>0?goal:0, out=[];
+    if(F){ const u=Math.ceil(F/g.profit-1e-9); out.push(`Break even at <b>${u.toLocaleString()} sales a month</b> (about ${fmtRate(u)}) — that’s ${esc(m(u*g.P))} in sales.`); }
+    if(G){ const u=Math.ceil((F+G)/g.profit-1e-9); out.push(`To make ${esc(m(G))} profit a month: <b>${u.toLocaleString()} sales</b> (about ${fmtRate(u)}), ${esc(m(u*g.P))} in sales.`); }
+    $('be').innerHTML=out.join('<br>');
+  }
+  function fmtRate(u){ const d=u/30; return d>=1?(Math.round(d*10)/10).toLocaleString()+' a day':(Math.round(u/4.33*10)/10).toLocaleString()+' a week'; }
+  function summaryText(p,g){
+    const m=n=>money(n,p.cur), t=[(p.name||'Product')+' — price '+m(g.P)+(g.tax>0.0001?' (incl. tax '+pctS(g.t*100,2)+')':'')];
+    t.push('Cost: '+m(g.c)+(g.fees>0.0001?' · Fees: '+m(g.fees):'')+(g.tax>0.0001?' · Tax: '+m(g.tax):''));
+    t.push('Profit each: '+m(g.profit)+' · Margin: '+pctS(g.margin)+' · Markup: '+pctS(g.markup));
+    const fx=nv(p.fixed); if(fx>0&&g.profit>0) t.push('Break-even: '+Math.ceil(fx/g.profit-1e-9).toLocaleString()+' sales a month');
+    return t.join('\n');
+  }
+  $('mini').onclick=()=>$('resCard').scrollIntoView({behavior:'smooth',block:'start'});
+  $('copyRes').onclick=()=>{ const p=P_(), g=figures(p); if(!g.err) copyOut(summaryText(p,g),'Summary copied'); };
+
+  /* ---------- Products ---------- */
+  function select(id){ S.sel=id; save(); }
+  $('newProd').onclick=()=>{ const p=newProduct(S.defCur); D.items.unshift(p); select(p.id); save(); S.view='edit'; render(); $('pName').focus(); toast('New product'); };
+  $('dupProd').onclick=()=>{ const src=P_(), p=cleanProduct(JSON.parse(JSON.stringify(src))); p.id=uid(); p.name=(src.name||'Product')+' (copy)'; p.costs.forEach(c=>c.id=uid()); p.fees.forEach(f=>f.id=uid()); p.updated=Date.now();
+    D.items.splice(D.items.indexOf(src)+1,0,p); select(p.id); save(); render(); toast('Duplicated — now editing the copy'); };
+  function drawCount(){ $('listN').textContent=D.items.length>1?D.items.length:''; }
+  function drawList(){
+    const rows=D.items.map(p=>({p,g:figures(p)}));
+    let h=`<div class="card"><div class="card-t">Your products<span class="sp"></span><button class="btn sm pri" id="lNew">+ New product</button></div><table class="lst"><thead><tr><th>Product</th><th class="c-c">Cost</th><th>Price</th><th>Profit</th><th>Margin</th><th class="acts"></th></tr></thead><tbody>`;
+    rows.forEach(({p,g})=>{ const m=n=>money(n,p.cur), bad=g.err;
+      h+=`<tr class="it${p.id===P_().id?' on':''}" data-id="${p.id}" tabindex="0"><td>${esc(p.name||'Untitled product')}</td><td class="c-c">${g.c?esc(m(g.c)):'—'}</td><td>${bad?'—':esc(m(g.P))}</td><td class="${!bad&&g.profit<0?'neg':''}">${bad?'—':esc(m(g.profit))}</td><td class="${!bad&&g.profit<0?'neg':''}">${bad?'—':pctS(g.margin)}</td><td class="acts"><button class="xb" data-del="${p.id}" aria-label="Delete ${esc(p.name||'product')}">×</button></td></tr>`; });
+    h+='</tbody></table><div class="hint" style="margin-top:8px">Tap a product to open it. Margin is profit after fees, as a share of the price before tax.</div></div>';
+    $('vList').innerHTML=h;
+    $('lNew').onclick=()=>$('newProd').click();
+  }
+  $('vList').addEventListener('click',e=>{
+    const d=e.target.closest('[data-del]');
+    if(d){ e.stopPropagation(); const i=D.items.findIndex(p=>p.id===d.dataset.del), old=D.items[i]; D.items.splice(i,1); if(!D.items.length) D.items.push(newProduct(S.defCur)); if(S.sel===old.id) S.sel=D.items[0].id; save(); drawList(); drawCount();
+      toast('Deleted “'+(old.name||'product')+'”','Undo',()=>{ if(D.items.length===1&&!D.items[0].name&&D.items[0].costs.every(c=>!c.v)) D.items=[]; D.items.splice(Math.min(i,D.items.length),0,old); save(); render(); }); return; }
+    const r=e.target.closest('tr.it'); if(!r) return; select(r.dataset.id); S.view='edit'; save(); render();
+  });
+  $('vList').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('tr.it')) e.target.click(); });
+
+  /* ---------- Views & lifecycle ---------- */
+  const view=tg('viewSeg',v=>{ S.view=v; save(); render(); });
+  function render(){
+    if(!D.items.some(p=>p.id===S.sel)) S.sel=D.items[0].id;
+    view(S.view); $('vEdit').hidden=S.view!=='edit'; $('vList').hidden=S.view!=='list'; drawCount();
+    if(S.view==='list'){ drawList(); return; }
+    const p=P_();
+    $('pName').value=p.name; $('pCur').innerHTML=curOptions(p.cur);
+    drawCosts(); drawFees(); taxOn(p.taxOn); $('taxWrap').hidden=!p.taxOn; $('taxRate').value=p.tax;
+    target(p.target); $('tv').value=p.tv; round(p.round); $('fixed').value=p.fixed; $('goal').value=p.goal;
+    syncUnits(); refresh();
+  }
+  function prepSettingsX(){}
+  function keepOnReset(){ return {view:S.view,sel:S.sel,defCur:S.defCur}; }
+  function onSync(){}
+  function afterInit(){}
+
+
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+
+    if(k==='costs') return 'Everything one item costs you: materials, packaging, shipping, your time…\nSums work too: 120 + 35';
+    if(k==='fees') return 'What each sale pays the platform — a % of the price and/or a fixed amount';
+    if(k==='tax') return 'If your price includes GST / VAT, the tax is taken out before working out profit';
+    if(k==='target') return 'Margin: profit as a share of the price\nMarkup: added on top of cost\nProfit: an amount per item\nMy price: check a price you have in mind';
+    if(k==='round') return 'Rounds the price up, so you never earn less than you asked for';
+    if(k==='bar') return 'Where each sale’s money goes';
+    if(k==='margin') return 'Profit after fees ÷ the price before tax';
+    if(k==='markup') return '(Price before tax − your cost) ÷ your cost';
+    if(k==='disc') return 'What a discount does to your profit — and how many more sales make up for it';
+    if(k==='be') return 'How many sales cover your monthly fixed costs, and reach a profit goal';
+
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('app').getBoundingClientRect(), z=(S.zoom/100)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,W-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.panel.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('app').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('app').addEventListener('pointerup',hwEndPress); hwEl('app').addEventListener('pointercancel',hwEndPress);
+  hwEl('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['main','viewSeg'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='prc1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+
+
+  /* ==========================================================================
+     SETTINGS (shared part) & INIT
+     ========================================================================== */
+  $('gearBtn').onclick=()=>openPanel('pSet');
+  $('hwHelpBtn').onclick=()=>openHelp();
+  const setTheme=tg('sTheme',v=>{ S.theme=v; setTheme(v); save(); applyTheme(); });
+  function drawAccents(){
+    const custom=!ACCENTS.includes(S.accent);
+    $('sAccent').innerHTML=ACCENTS.map(c=>`<button type="button" class="sw${c===S.accent?' on':''}" style="--c:${c}" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')
+      +`<label class="sw-cu${custom?' on':''}" title="Custom colour"><input type="color" id="sAccIn" value="${S.accent}"></label>`;
+    $('sAccIn').addEventListener('input',e=>{ S.accent=e.target.value; save(); applyTheme(); drawAccents(); });
+  }
+  $('sAccent').addEventListener('click',e=>{ const s=e.target.closest('.sw'); if(s){ S.accent=s.dataset.c; save(); applyTheme(); drawAccents(); } });
+  $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; applyTheme(); });
+  $('sZoom').addEventListener('change',save);
+  let armed=null;
+  function disarm(){ armed=null; $('sReset').textContent='Reset settings'; if($('sClear')) $('sClear').textContent=CLEAR_LABEL; }
+  $('sReset').onclick=()=>{ if(armed!=='r'){ disarm(); armed='r'; $('sReset').textContent='Tap again to reset'; return; } S=cleanS({...DEF,...keepOnReset()}); save(); applyTheme(); prepSettings(); render(); toast('Settings reset'); };
+  if($('sClear')) $('sClear').onclick=()=>{
+    if(armed!=='c'){ disarm(); armed='c'; $('sClear').textContent='Tap again — this deletes everything'; return; }
+    const old=D; D=newData(); save(); disarm(); closePanels(); render(); toast('Cleared','Undo',()=>{ D=old; save(); render(); });
+  };
+  $('sBackup').onclick=()=>copyOut(JSON.stringify({app:'prc1',v:1,s:S,d:D}),'Backup copied — keep it somewhere safe');
+  $('sRestoreBtn').onclick=()=>{ $('sRestoreWrap').hidden=!$('sRestoreWrap').hidden; };
+  $('sRestoreGo').onclick=()=>{
+    let j; try{ const t=$('sRestore').value; j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)); }catch(e){ $('sRestoreErr').textContent='That isn’t a backup from this widget.'; return; }
+    if(j.app!=='prc1'){ $('sRestoreErr').textContent='That backup is from a different widget.'; return; }
+    S=cleanS(j.s); D=cleanData(j.d); save(); applyTheme(); prepSettings(); render(); $('sRestore').value=''; $('sRestoreErr').textContent=''; $('sRestoreWrap').hidden=true; toast('Backup restored');
+  };
+  function prepSettings(){ setTheme(S.theme); drawAccents(); $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%'; disarm(); $('sRestoreWrap').hidden=true; $('sRestoreErr').textContent=''; prepSettingsX(); }
+  _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
+  const _coarse=window.matchMedia('(pointer: coarse)');
+  function detectDevice(){ document.documentElement.dataset.touch=(_coarse.matches||navigator.maxTouchPoints>0&&!window.matchMedia('(pointer: fine)').matches)?'1':'0'; }
+  _coarse.addEventListener('change',detectDevice);
+  // Same widget open twice (or on two Notion pages): take the other copy's saves.
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||e.newValue==null) return;
+    const a=document.activeElement;
+    loadFrom(e.newValue); applyTheme();
+    if(!(a&&a.closest&&a.closest('input,textarea,select'))) render();
+    if($('pSet').classList.contains('open')) prepSettings();
+    onSync();
+  });
+  try{ const raw=localStorage.getItem(KEY); if(raw) loadFrom(raw); }catch(e){}
+  try{ localStorage.setItem(KEY+'_probe','1'); localStorage.removeItem(KEY+'_probe'); }catch(e){ storageOK=false; }
+  detectDevice();
+  applyTheme();
+  render();
+  afterInit();
+
+  setTimeout(()=>coach('first','Add what one item costs you, any fees, and pick a margin — the price appears on the right. Point at anything (or long-press it) to see what it means.',12000),1500);
+  </script>
+</body>
+</html>

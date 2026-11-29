@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Billable Hours</title>
+
+  <!--
+    ============================================================================
+    BILLABLE HOURS  —  self-contained time-tracking widget for Notion (/embed)
+    ============================================================================
+    • Notion-native look, teal accent; Auto / Dark / Light.
+    • Start / stop a timer on a task for a client (only one runs at a time).
+      It's stored as a start time, so it keeps counting through reloads,
+      sleep and Notion page switches.
+    • Clients with an hourly rate and currency; manual entries; entries grouped
+      by day with totals; continue, edit or delete (with Undo).
+    • Report for this / last week, this / last month or any dates, per client:
+      hours, billable hours and amount; optional rounding up per entry.
+    • Copy a summary, export CSV, or Send to invoice: the Invoice widget picks
+      the hours up as a new invoice, and they're marked invoiced here.
+    • Saved per ?instance= in localStorage ('hrs1_<instance>').
+
+    DATA
+      D.clients  [{id, name, rate, cur, color}]
+      D.entries  [{id, cid, desc, start (ms), end (ms, 0 while running), bill, inv}]
+    ============================================================================
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --acc: #2f9e9e; }
+
+    [data-theme="dark"] {
+      --bg: #191919; --card: #202020; --card2: #252525; --card3: #2f2f2f;
+      --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.11);
+      --text: rgba(255,255,255,.92); --sub: rgba(255,255,255,.6); --faint: rgba(255,255,255,.36);
+      --red: #ff7369; --green: #4dab9a; --gold: #dfab01; --on-acc: #fff;
+      --shadow: 0 12px 40px rgba(0,0,0,.5);
+    }
+    [data-theme="light"] {
+      --bg: #ffffff; --card: #ffffff; --card2: #f7f7f5; --card3: #ededeb;
+      --line: rgba(55,53,47,.09); --line2: rgba(55,53,47,.16);
+      --text: #37352f; --sub: rgba(55,53,47,.65); --faint: rgba(55,53,47,.42);
+      --red: #d44c47; --green: #448361; --gold: #b07d00; --on-acc: #fff;
+      --shadow: 0 12px 40px rgba(15,15,15,.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+    .app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; container-name: app; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Header */
+    .hd { display: flex; align-items: center; gap: 6px; padding: 10px 12px 8px; flex-shrink: 0; min-width: 0; }
+    .logo { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc); flex-shrink: 0; }
+    .logo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .hd-title { font-weight: 700; font-size: 14px; white-space: nowrap; letter-spacing: -.01em; margin: 0 4px 0 2px; }
+    .seg { display: flex; gap: 2px; flex-shrink: 0; }
+    .seg button { border: none; background: none; font-size: 12.5px; font-weight: 500; padding: 5px 9px; cursor: pointer; color: var(--sub); white-space: nowrap; border-radius: 6px; }
+    .seg button:hover { background: var(--card2); color: var(--text); }
+    .seg button.on { background: var(--card3); color: var(--text); font-weight: 600; }
+    .seg .sh { display: none; }
+    .seg .n { font-size: 11px; color: var(--faint); margin-left: 3px; font-weight: 600; }
+    .hd-sp { flex: 1; min-width: 0; }
+    .ib { position: relative; width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--sub); flex-shrink: 0; }
+    .ib:hover { background: var(--card2); color: var(--text); }
+    .ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    .main { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+    .card-t { font-size: 12px; font-weight: 600; color: var(--sub); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .card-t .sp { flex: 1; }
+    .lbl { font-size: 11.5px; font-weight: 500; color: var(--sub); margin-bottom: 4px; display: block; }
+    .in, .sel, .ta { width: 100%; min-width: 0; background: var(--card2); border: 1px solid var(--line2); border-radius: 6px; padding: 7px 10px; font-size: 13px; color: var(--text); outline: none; transition: border-color .12s, box-shadow .12s; }
+    .sel { cursor: pointer; }
+    .in:focus, .sel:focus, .ta:focus { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 20%, transparent); }
+    .in.bad { border-color: var(--red); }
+    .in::placeholder, .ta::placeholder { color: var(--faint); }
+    [data-theme="dark"] .in, [data-theme="dark"] .sel, [data-theme="dark"] .ta { color-scheme: dark; }
+    .in[type=number] { -moz-appearance: textfield; }
+    .in[type=number]::-webkit-outer-spin-button, .in[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .ta { min-height: 70px; resize: vertical; line-height: 1.45; }
+    .grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+    @container app (max-width: 420px) { .grid3 { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
+    .pre { position: relative; }
+    .pre > span { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--faint); pointer-events: none; }
+    .pre > .in { padding-left: 26px; }
+    .suf { position: relative; }
+    .suf > span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--faint); pointer-events: none; font-weight: 600; }
+    .suf > .in { padding-right: 28px; }
+    .hint { font-size: 12px; color: var(--faint); line-height: 1.5; }
+    .hint b { color: var(--sub); font-weight: 600; }
+    .err { font-size: 12.5px; color: var(--red); line-height: 1.5; }
+    .btn { border: none; border-radius: 6px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: var(--card3); color: var(--text); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.pri { background: var(--acc); color: var(--on-acc); }
+    .btn:disabled { opacity: .45; cursor: default; filter: none; }
+    .btn.sm { padding: 5px 9px; font-size: 11.5px; }
+    .btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .link { background: none; border: none; color: var(--sub); font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; padding: 0; }
+    .link:hover { color: var(--text); }
+    .chip { border: 1px solid var(--line2); background: var(--card2); border-radius: 20px; padding: 4px 11px; font-size: 12px; color: var(--sub); cursor: pointer; font-weight: 500; white-space: nowrap; }
+    .chip:hover { color: var(--text); border-color: var(--acc); }
+    .chip.on { background: color-mix(in srgb, var(--acc) 20%, var(--card2)); border-color: var(--acc); color: var(--text); font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tg { display: flex; background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+    .tg button { flex: 1; border: none; background: none; padding: 6px 4px; font-size: 11.5px; font-weight: 600; border-radius: 4px; cursor: pointer; color: var(--sub); white-space: nowrap; }
+    .tg button.on { background: var(--card3); color: var(--text); }
+    .big { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .kv { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+    .kv:last-child { border-bottom: none; }
+    .kv span { color: var(--sub); }
+    .kv b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .tbl th { text-align: right; font-weight: 500; color: var(--faint); font-size: 11.5px; padding: 5px 6px; white-space: nowrap; }
+    .tbl th:first-child, .tbl td:first-child { text-align: left; }
+    .tbl td { padding: 6px; border-top: 1px solid var(--line); text-align: right; }
+    .empty { text-align: center; color: var(--faint); font-size: 13px; padding: 30px 12px; line-height: 1.6; }
+    .empty b { color: var(--sub); }
+    .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 10px; letter-spacing: .02em; white-space: nowrap; }
+
+    /* Panels */
+    .panel { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: opacity .22s, transform .22s, visibility 0s linear .22s; }
+    .panel.open { opacity: 1; pointer-events: auto; transform: none; visibility: visible; transition-delay: 0s; }
+    .p-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .p-hd > span { font-weight: 700; font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .sw-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .sw { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--c); }
+    .sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+    .sw-cu { position: relative; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #34d399, #22d3ee, #818cf8, #e879f9, #f87171); cursor: pointer; border: 2px solid transparent; }
+    .sw-cu.on { border-color: var(--text); }
+    .sw-cu input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; width: 40px; height: 40px; }
+    .zr { display: flex; align-items: center; gap: 10px; }
+    .zr input { flex: 1; accent-color: var(--acc); }
+    .zr span { font-size: 11.5px; font-weight: 600; color: var(--sub); min-width: 38px; text-align: right; }
+    .bx { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; min-height: 120px; }
+
+    .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .toast button { border: none; background: none; color: var(--acc); font-weight: 700; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+
+    @container app (max-width: 460px) { .hd-title { display: none; } .seg .lg { display: none; } .seg .sh { display: inline; } }
+    @container app (max-width: 360px) { .hd { padding: 8px 8px 6px; gap: 4px; } .main { padding: 0 8px 12px; } .card { padding: 10px 11px; } .grid2 { gap: 8px; } }
+
+    /* ===== Billable Hours ===== */
+
+    .timer { padding: 12px; }
+    .task { font-size: 15px; padding: 9px 11px; }
+    .t-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    .t-row .sel { flex: 1; min-width: 0; }
+    .clock { font-size: 26px; font-weight: 700; letter-spacing: -.01em; min-width: 104px; text-align: right; color: var(--sub); }
+    .timer.run .clock { color: var(--text); }
+    .go { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--acc); color: var(--on-acc); cursor: pointer; display: grid; place-items: center; flex-shrink: 0; box-shadow: 0 2px 10px color-mix(in srgb, var(--acc) 40%, transparent); }
+    .go:hover { filter: brightness(1.08); }
+    .go svg { width: 20px; height: 20px; fill: currentColor; }
+    .timer.run .go { background: var(--red); box-shadow: 0 2px 10px color-mix(in srgb, var(--red) 40%, transparent); }
+    .timer.run { border-color: color-mix(in srgb, var(--acc) 50%, var(--line2)); }
+    .t-meta { font-size: 12px; color: var(--sub); margin-top: 6px; min-height: 16px; }
+    .totals { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+    .tot { flex: 1 1 100px; background: var(--card); border: 1px solid var(--line2); border-radius: 10px; padding: 8px 11px; min-width: 0; }
+    .tot small { display: block; font-size: 11px; color: var(--sub); font-weight: 500; }
+    .tot b { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .day { margin-top: 12px; }
+    .day-hd { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; font-weight: 600; color: var(--sub); padding: 0 4px 4px; border-bottom: 1px solid var(--line2); }
+    .day-hd b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .en { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+    .en:hover { background: var(--card2); }
+    .en .what { min-width: 0; cursor: pointer; }
+    .en .what b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .en .what span { font-size: 11.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+    .en .dur { text-align: right; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .en .dur small { display: block; font-size: 11px; color: var(--faint); font-weight: 500; }
+    .en.run .dur { color: var(--acc); }
+    .en .nb { font-size: 10px; color: var(--faint); font-weight: 600; }
+    .en .inv { font-size: 10px; color: var(--green); font-weight: 700; }
+    .play { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line2); background: none; color: var(--sub); cursor: pointer; display: grid; place-items: center; }
+    .play:hover { color: var(--acc); border-color: var(--acc); }
+    .play svg { width: 12px; height: 12px; fill: currentColor; }
+    .cl-row { display: grid; grid-template-columns: 26px minmax(0,1fr) 110px 92px 28px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+    .cl-row input[type=color] { width: 26px; height: 26px; border: none; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
+    .cl-row .in, .cl-row .sel { padding: 5px 7px; font-size: 12.5px; }
+    .cl-x { width: 28px; height: 28px; border: none; background: none; border-radius: 6px; color: var(--faint); cursor: pointer; font-size: 16px; }
+    .cl-x:hover { color: var(--red); background: var(--card2); }
+    @container app (max-width: 420px) { .cl-row { grid-template-columns: 26px minmax(0,1fr) minmax(0,1fr) 28px; } .cl-row .nm { grid-column: 2 / 4; } .cl-row .cl-x { grid-column: 4; grid-row: 1; } .cl-row .rate { grid-column: 2; } .cl-row .cc { grid-column: 3; } }
+    .rng { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .rng .sel { width: auto; padding: 5px 8px; font-size: 12px; }
+    .rng .in { width: auto; padding: 5px 7px; font-size: 12px; }
+    .r-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px,1fr)); gap: 8px; margin-bottom: 10px; }
+    .r-sum .tot b { font-size: 18px; }
+    .bar { height: 6px; border-radius: 3px; background: var(--card3); overflow: hidden; margin-top: 4px; }
+    .bar i { display: block; height: 100%; border-radius: 3px; }
+    .r-cl { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .r-cl-hd { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+    .r-cl-hd b { font-weight: 600; } .r-cl-hd span { font-variant-numeric: tabular-nums; color: var(--sub); white-space: nowrap; }
+    .r-cl .btns { margin-top: 6px; }
+
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left;  }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left;  }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--acc); color: var(--on-acc); font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left;  }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line2); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--line2); color: var(--text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .hw-body b { color: var(--text); font-weight: 600; }
+    .hw-hint { font-size: 12px; color: var(--faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line2); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+
+
+    @media (pointer: coarse) {
+      .ib { width: 36px; height: 36px; }
+      .seg button { padding: 8px 10px; font-size: 12px; }
+      .tg button { padding: 9px 4px; font-size: 12px; }
+      .sw, .sw-cu { width: 30px; height: 30px; }
+      .in, .sel, .ta { font-size: 16px; }
+      .chip { padding: 7px 12px; }
+      .btn { padding: 10px 14px; font-size: 13px; }
+      .btn.sm { padding: 8px 11px; }
+    }
+
+      .play { width: 36px; height: 36px; }
+      .cl-x { width: 36px; height: 36px; }
+      .go { width: 52px; height: 52px; }
+
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <header class="hd">
+      <div class="logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div>
+      <span class="hd-title">Hours</span>
+      <div class="seg" id="viewSeg"><button data-v="track"><span class="lg">Timer</span><span class="sh">Timer</span></button><button data-v="report"><span class="lg">Report</span><span class="sh">Report</span></button></div>
+      <span class="hd-sp"></span>
+      <button class="ib" id="addBtn" aria-label="Add time by hand" data-tip="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="ib" id="clientsBtn" aria-label="Clients and rates" data-tip="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M21.5 20a6.5 6.5 0 00-4-6"/></svg></button>
+      <button class="ib" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </header>
+
+    <main class="main" id="main">
+      <div id="vTrack">
+        <div class="card timer" id="timerCard">
+          <input class="in task" id="task" placeholder="What are you working on?" maxlength="200" autocomplete="off" data-tip="task">
+          <div class="t-row">
+            <select class="sel" id="tClient" aria-label="Client" data-tip="tclient"></select>
+            <span class="clock num" id="clock">0:00:00</span>
+            <button class="go" id="goBtn" aria-label="Start the timer"><svg viewBox="0 0 24 24" id="goIco"><path d="M8 5v14l11-7z"/></svg></button>
+          </div>
+          <div class="t-meta" id="tMeta"></div>
+        </div>
+        <div class="totals" id="totals"></div>
+        <div id="days"></div>
+      </div>
+      <div id="vReport" hidden></div>
+    </main>
+
+    <!-- ===== Add / edit an entry ===== -->
+    <div class="panel" id="pEntry" role="dialog" aria-label="Time entry" style="z-index:55">
+      <div class="p-hd"><span id="eTitle">Add time</span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+        <div><label class="lbl" for="eDesc">What did you work on?</label><input class="in" id="eDesc" maxlength="200"></div>
+        <div><label class="lbl" for="eClient">Client</label><select class="sel" id="eClient"></select></div>
+        <div class="grid3"><div><label class="lbl" for="eDate">Date</label><input class="in" type="date" id="eDate"></div><div><label class="lbl" for="eStart">Start</label><input class="in" type="time" id="eStart"></div><div><label class="lbl" for="eEnd">End</label><input class="in" type="time" id="eEnd"></div></div>
+        <div class="grid2"><div><label class="lbl" for="eDur">…or just the time spent</label><input class="in" id="eDur" placeholder="1:30, 1.5 h or 90 min"></div><div><label class="lbl">Billable</label><div class="tg" id="eBill"><button data-v="1">Yes</button><button data-v="0">No</button></div></div></div>
+        <div class="err" id="eErr"></div>
+        <div class="btns"><button class="btn pri" id="eSave">Save</button><button class="link" id="eDel" style="margin-left:auto">Delete entry</button></div>
+      </div>
+    </div>
+
+    <!-- ===== Clients & rates ===== -->
+    <div class="panel" id="pClients" role="dialog" aria-label="Clients" style="z-index:56">
+      <div class="p-hd"><span>Clients &amp; rates</span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+        <div class="hint">Each client has an hourly rate — the timer and report use it to work out what to bill.</div>
+        <div id="clList"></div>
+        <div class="bx"><label class="lbl" style="margin:0">Add a client</label>
+          <input class="in" id="cName" placeholder="Client or project name" maxlength="80">
+          <div class="grid2"><div><label class="lbl" for="cRate">Hourly rate</label><input class="in" id="cRate" inputmode="decimal" placeholder="e.g. 1500"></div><div><label class="lbl" for="cCur">Currency</label><select class="sel" id="cCur"></select></div></div>
+          <div class="err" id="cErr"></div><button class="btn pri sm" id="cAdd" style="align-self:flex-start">Add client</button></div>
+      </div>
+    </div>
+
+    <!-- ===== Manual copy (when the embed blocks the clipboard) ===== -->
+    <div class="panel" id="pCopy" role="dialog" aria-label="Copy" style="z-index:70" data-stack="1">
+      <div class="p-hd"><span>Copy this</span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body"><div class="hint">This page doesn’t allow automatic copying. The text below is selected — press <b>Ctrl + C</b> (or <b>⌘ + C</b>), or long-press it and choose <b>Copy</b>.</div><textarea class="ta code" id="cpText" readonly spellcheck="false" style="min-height:200px"></textarea></div>
+    </div>
+
+    <!-- ===== Settings ===== -->
+    <div class="panel" id="pSet" role="dialog" aria-label="Settings" style="z-index:60">
+      <div class="p-hd"><span>Settings</span><button class="hw-q " id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+        <div><label class="lbl">Round each entry up to</label><div class="tg" id="sRound"><button data-v="0">No rounding</button><button data-v="6">6 min</button><button data-v="15">15 min</button><button data-v="30">30 min</button></div><div class="hint" style="margin-top:6px">Only changes what's billed in the report — the times you tracked stay exact.</div></div>
+        <div class="grid2"><div><label class="lbl">Week starts on</label><div class="tg" id="sWeek"><button data-v="1">Monday</button><button data-v="0">Sunday</button></div></div><div><label class="lbl" for="sCur">Currency for new clients</label><select class="sel" id="sCur"></select></div></div>
+
+        <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+        <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
+        <div><label class="lbl">Zoom</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div></div>
+        <div class="bx"><label class="lbl" style="margin:0">Your data</label><div class="hint">Saved on this device. A backup is plain text you can keep anywhere and restore here or on another device.</div>
+          <div class="btns"><button class="btn sm" id="sBackup">Copy backup</button><button class="btn sm" id="sRestoreBtn">Restore…</button></div>
+          <div id="sRestoreWrap" hidden><textarea class="ta code" id="sRestore" placeholder="Paste a backup here" spellcheck="false"></textarea><div class="err" id="sRestoreErr"></div><button class="btn pri sm" id="sRestoreGo" style="margin-top:8px">Restore</button></div></div>
+        <div class="btns" style="gap:14px"><button class="link" id="sClear">Delete all time and clients</button><button class="link" id="sReset">Reset settings</button></div>
+      </div>
+    </div>
+
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:80">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Tracking time</h3><ul><li>Type what you’re working on, pick the client and press <b>▶</b>. Press <b>■</b> to stop. Starting a new task stops the one running.</li><li>The timer remembers when you started, so it keeps counting if you close the page, switch Notion pages or your laptop sleeps.</li><li>Forgot to start it? <b>+</b> adds time by hand: start and end times, or just “1:30” / “1.5” / “90m”.</li><li>Tap an entry to fix it (or mark it not billable); <b>▶</b> on an entry starts the same task again.</li></ul></section>
+        <section><h3>Clients and rates</h3><ul><li>The people button holds your clients, each with an hourly rate and currency. Earnings show as you work and in the report.</li><li>Removing a client keeps its time entries (without a client), and you can Undo.</li></ul></section>
+        <section><h3>Report and billing</h3><ul><li><b>Report</b> shows a week, a month or any dates — for all clients or one: time tracked, billable time and the amount to bill.</li><li><b>Rounding</b> (Settings) rounds each entry up to 6, 15 or 30 minutes for billing; your tracked times stay exact.</li><li><b>Send to invoice</b> passes a client’s hours to the <b>Invoice</b> widget, which offers to turn them into a new invoice. The entries are marked “invoiced” here and hidden from the next report, so nothing is billed twice.</li><li><b>Copy summary</b> for an email, or <b>Export CSV</b> for a spreadsheet.</li></ul></section>
+        <section><h3>Your data</h3><ul><li>Saved on this device. Use <b>Copy backup</b> in Settings to keep a copy or move it to another device.</li></ul></section>
+
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Enter</td><td>In the task box: start the timer (or rename the running one)</td></tr><tr><td>Esc</td><td>Close a panel or this guide</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+  </div>
+
+  <script>
+  /* ==========================================================================
+     WIDGET DEFAULTS
+     ========================================================================== */
+
+  const DEF_X={view:'track',round:0,week:1,cur:'INR',last:'',range:'thisweek',from:'',to:'',rcl:'',hideInv:1};
+  const COLORS=['#2f9e9e','#529cca','#9a6dd7','#d9730d','#e255a1','#4dab9a','#dfab01','#e16259'];
+  function newData(){ return {clients:[],entries:[]}; }
+  function cleanData(d){
+    const n=newData(); if(!d||typeof d!=='object') return n;
+    n.clients=(Array.isArray(d.clients)?d.clients:[]).slice(0,200).map(c=>({id:str(c&&c.id,20)||uid(),name:str(c&&c.name,80),rate:Math.max(0,+(c&&c.rate)||0),cur:CUR[c&&c.cur]?c.cur:'INR',color:/^#[0-9a-f]{6}$/i.test(c&&c.color||'')?c.color:COLORS[0]})).filter(c=>c.name);
+    const ids=new Set(n.clients.map(c=>c.id));
+    let running=false;
+    n.entries=(Array.isArray(d.entries)?d.entries:[]).slice(-20000).map(e=>{
+      if(!e||!isFinite(+e.start)) return null;
+      const o={id:str(e.id,20)||uid(),cid:ids.has(e.cid)?e.cid:'',desc:str(e.desc,200),start:+e.start,end:+e.end||0,bill:e.bill!==false&&e.bill!==0,inv:!!e.inv};
+      if(!o.end){ if(running) o.end=o.start; else running=true; }   // only one timer can run
+      if(o.end&&o.end<o.start) o.end=o.start;
+      return o;
+    }).filter(Boolean);
+    return n;
+  }
+  function cleanX(s){
+    if(!['track','report'].includes(s.view)) s.view='track';
+    s.round=[0,6,15,30].includes(+s.round)?+s.round:0;
+    s.week=+s.week===0?0:1;
+    if(!CUR[s.cur]) s.cur='INR';
+    if(!['thisweek','lastweek','thismonth','lastmonth','custom'].includes(s.range)) s.range='thisweek';
+    s.from=parseISO(s.from)?s.from:''; s.to=parseISO(s.to)?s.to:'';
+    s.last=str(s.last,20); s.rcl=str(s.rcl,20); s.hideInv=+s.hideInv?1:0;
+    return s;
+  }
+
+  const CLEAR_LABEL='Delete all time and clients';
+
+  /* ==========================================================================
+     SHELL — state, storage, helpers, panels, settings (shared by the
+     business widgets; each file carries its own copy)
+     ========================================================================== */
+  const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
+  const KEY='hrs1_'+INSTANCE;
+  const ACCENTS=['#2f9e9e','#529cca','#4dab9a','#9a6dd7','#d9730d','#e255a1'];
+  const DEF={theme:'auto',accent:ACCENTS[0],zoom:100,...DEF_X};
+  let S={...DEF};
+  let D=newData();
+  let storageOK=true;
+  const $=id=>document.getElementById(id);
+  const _mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function effectiveTheme(){ return S.theme==='auto'?(_mq.matches?'dark':'light'):S.theme; }
+  function cleanS(s){
+    s={...DEF,...(s&&typeof s==='object'?s:{})};
+    if(!['auto','dark','light'].includes(s.theme)) s.theme=DEF.theme;
+    if(!/^#[0-9a-f]{6}$/i.test(s.accent||'')) s.accent=DEF.accent;
+    s.zoom=Math.max(70,Math.min(140,Math.round(+s.zoom/5)*5||100));
+    return cleanX(s);
+  }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({s:S,d:D})); storageOK=true; return true; }catch(e){ storageOK=false; return false; } }
+  function loadFrom(raw){ try{ const p=JSON.parse(raw); if(!p) return false; S=cleanS(p.s); D=cleanData(p.d); return true; }catch(e){ return false; } }
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function uid(){ return Math.random().toString(36).slice(2,10); }
+  const str=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').slice(0,n||300);
+  // Numbers as people type them: "1,250.50", "₹ 1 250", "12.5%" → 1250.5 / 12.5
+  function num(v){ if(v===''||v==null) return NaN; const n=parseFloat(String(v).replace(/[^0-9.\-]/g,'')); return isFinite(n)?n:NaN; }
+  const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+  const todayISO=()=>{ const t=new Date(); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); };
+  const parseISO=s=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m?new Date(+m[1],+m[2]-1,+m[3]):null; };
+  const isoOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function fmtDate(iso){ const d=parseISO(iso); return d?d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear():'—'; }
+
+  /* Currencies: code, symbol, decimals; India groups digits as 1,00,000. */
+  const CURRENCIES=[['INR','₹'],['USD','$'],['EUR','€'],['GBP','£'],['AUD','A$'],['CAD','C$'],['SGD','S$'],['AED','AED'],['SAR','SAR'],['JPY','¥',0],['CNY','¥'],['NZD','NZ$'],['CHF','CHF'],['ZAR','R'],['NGN','₦'],['KES','KSh'],['PKR','Rs'],['BDT','৳'],['LKR','Rs'],['NPR','Rs'],['MYR','RM'],['IDR','Rp',0],['PHP','₱'],['THB','฿'],['HKD','HK$'],['KRW','₩',0],['BRL','R$'],['MXN','MX$'],['SEK','kr'],['NOK','kr'],['DKK','kr'],['PLN','zł'],['TRY','₺'],['EGP','E£'],['QAR','QAR'],['KWD','KD',3],['BHD','BD',3],['OMR','OMR',3]];
+  const CUR=Object.fromEntries(CURRENCIES.map(([c,s,d])=>[c,{code:c,sym:s,dec:d==null?2:d}]));
+  function curInfo(c){ return CUR[c]||{code:c,sym:c,dec:2}; }
+  function group(intStr,code){
+    if(code==='INR'){ const last3=intStr.slice(-3), rest=intStr.slice(0,-3); return rest?rest.replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+last3:last3; }
+    return intStr.replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  }
+  function fmtNum(n,dec,code){
+    if(!isFinite(n)) return '—';
+    const neg=n<0, f=Math.abs(n).toFixed(dec==null?2:dec), [i,d]=f.split('.');
+    return (neg?'−':'')+group(i,code)+(d?'.'+d:'');
+  }
+  function money(n,code,opt){
+    const c=curInfo(code), dec=opt&&opt.dec!=null?opt.dec:c.dec;
+    if(!isFinite(n)) return '—';
+    const s=fmtNum(Math.abs(n),dec,code);
+    const sym=c.sym.length>1&&/^[A-Z]/.test(c.sym)?c.sym+' ':c.sym;
+    return (n<0?'−':'')+sym+s;
+  }
+  function curOptions(sel){ return CURRENCIES.map(([c,s])=>`<option value="${c}"${c===sel?' selected':''}>${c} · ${s}</option>`).join(''); }
+  /* Amount in words: Indian (lakh, crore) for INR, international otherwise. */
+  const ONES=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  const TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  function words99(n){ return n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?'-'+ONES[n%10]:''); }
+  function words999(n){ const h=Math.floor(n/100), r=n%100; return (h?ONES[h]+' hundred'+(r?' and ':''):'')+(r?words99(r):''); }
+  function intWords(n,indian){
+    if(n===0) return 'zero';
+    const parts=[];
+    if(indian){
+      const cr=Math.floor(n/1e7); n%=1e7; const lk=Math.floor(n/1e5); n%=1e5; const th=Math.floor(n/1000); n%=1000;
+      if(cr) parts.push(intWords(cr,true)+' crore'); if(lk) parts.push(words99(lk)+' lakh'); if(th) parts.push(words99(th)+' thousand'); if(n) parts.push(words999(n));
+    }else{
+      [[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand']].forEach(([v,w])=>{ const k=Math.floor(n/v); if(k){ parts.push(words999(k)+' '+w); n%=v; } });
+      if(n) parts.push(words999(n));
+    }
+    return parts.join(' ');
+  }
+  const CUR_WORDS={INR:['rupee','rupees','paisa','paise'],USD:['dollar','dollars','cent','cents'],EUR:['euro','euros','cent','cents'],GBP:['pound','pounds','penny','pence'],AUD:['dollar','dollars','cent','cents'],CAD:['dollar','dollars','cent','cents'],SGD:['dollar','dollars','cent','cents'],NZD:['dollar','dollars','cent','cents'],AED:['dirham','dirhams','fils','fils'],HKD:['dollar','dollars','cent','cents'],JPY:['yen','yen','',''],KRW:['won','won','',''],CNY:['yuan','yuan','fen','fen'],ZAR:['rand','rand','cent','cents'],MYR:['ringgit','ringgit','sen','sen'],SAR:['riyal','riyals','halala','halalas'],QAR:['riyal','riyals','dirham','dirhams'],PKR:['rupee','rupees','paisa','paisa'],LKR:['rupee','rupees','cent','cents'],NPR:['rupee','rupees','paisa','paisa'],BDT:['taka','taka','poisha','poisha'],KES:['shilling','shillings','cent','cents'],NGN:['naira','naira','kobo','kobo'],PHP:['peso','pesos','centavo','centavos'],MXN:['peso','pesos','centavo','centavos'],BRL:['real','reais','centavo','centavos'],CHF:['franc','francs','centime','centimes'],SEK:['krona','kronor','öre','öre'],NOK:['krone','kroner','øre','øre'],DKK:['krone','kroner','øre','øre'],PLN:['złoty','złoty','grosz','groszy'],THB:['baht','baht','satang','satang'],IDR:['rupiah','rupiah','',''],TRY:['lira','lira','kuruş','kuruş'],EGP:['pound','pounds','piastre','piastres']};
+  function amountWords(n,code){
+    if(!isFinite(n)) return '';
+    const w=CUR_WORDS[code]||[code,code,'',''], neg=n<0; n=Math.abs(n);
+    let whole=Math.floor(n+1e-9), frac=Math.round((n-whole)*100); if(frac===100){ whole++; frac=0; }
+    let s=intWords(whole,code==='INR')+' '+(whole===1?w[0]:w[1]);
+    if(frac&&w[2]) s+=' and '+intWords(frac,false)+' '+(frac===1?w[2]:w[3]);
+    s=(neg?'minus ':'')+s+(code==='INR'?' only':'');
+    return s.charAt(0).toUpperCase()+s.slice(1);
+  }
+
+  let toastT, toastFn=null;
+  function toast(msg,btn,fn){
+    $('toastMsg').textContent=msg; toastFn=fn||null; $('toastBtn').hidden=!fn; $('toastBtn').textContent=btn||'';
+    $('toast').classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>{ $('toast').classList.remove('show'); toastFn=null; },fn?5000:2200);
+  }
+  $('toastBtn').onclick=()=>{ const f=toastFn; toastFn=null; $('toast').classList.remove('show'); if(f) f(); };
+  async function copyRich(html,text){
+    try{ if(navigator.clipboard&&window.ClipboardItem){ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]); return true; } }catch(e){}
+    try{ await navigator.clipboard.writeText(text); return true; }catch(e){}
+    try{ const ta=document.createElement('textarea'); ta.value=text; ta.style.cssText='position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; }catch(e){ return false; }
+  }
+  // Copy, or — when the page blocks the clipboard — show it selected to copy by hand.
+  async function copyOut(text,okMsg,html){
+    if(await copyRich(html||esc(text).replace(/\n/g,'<br>'),text)){ toast(okMsg); return; }
+    $('cpText').value=text; openPanel('pCopy'); setTimeout(()=>{ $('cpText').focus(); $('cpText').select(); },60);
+  }
+  function download(name,blob){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }
+
+  /* Panels: focus moves in, and back to what opened them. */
+  let returnFocus=null;
+  function openPanel(id){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    if(id==='pSet') prepSettings();
+    const p=$(id); p.classList.add('open');
+    setTimeout(()=>{ if(p.contains(document.activeElement)) return; const f=p.querySelector('.p-hd [data-close]'); if(f) f.focus({preventScroll:true}); },30);
+  }
+  function closePanel(id){ $(id).classList.remove('open'); if(!document.querySelector('.panel.open')&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true}); }
+  function closePanels(){
+    const was=!!document.querySelector('.panel.open');
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(was&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+    returnFocus=null;
+  }
+  document.addEventListener('click',e=>{ const c=e.target.closest('[data-close]'); if(!c) return; const p=c.closest('.panel'); if(p&&p.dataset.stack) closePanel(p.id); else closePanels(); });
+  document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const open=[...document.querySelectorAll('.panel.open')]; if(!open.length) return; const top=open.sort((a,b)=>(+getComputedStyle(b).zIndex||0)-(+getComputedStyle(a).zIndex||0))[0]; if(top.dataset.stack) closePanel(top.id); else closePanels(); });
+  function tg(id,onPick){
+    const el=$(id);
+    el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; onPick(b.dataset.v); });
+    return v=>el.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===String(v); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  }
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme',effectiveTheme());
+    document.documentElement.style.setProperty('--acc',S.accent);
+    $('app').style.zoom=S.zoom/100;
+  }
+
+  /* ==========================================================================
+     BILLABLE HOURS
+     ========================================================================== */
+
+  /* ---------- Time helpers ---------- */
+  const H=3600000;
+  function durOf(e,now){ return Math.max(0,(e.end||now||Date.now())-e.start); }
+  function hm(ms){ const m=Math.floor(ms/60000), h=Math.floor(m/60); return h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m'; }
+  function hms(ms){ const s=Math.floor(ms/1000); return Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+  const hrs=ms=>ms/H;
+  const fmtH=h=>fmtNum(h,2)+' h';
+  // Billing rounds each entry UP to the chosen step (so 1 min of work = 6, 15 or 30).
+  function billMs(e){ const ms=durOf(e); if(!S.round) return ms; const step=S.round*60000; return Math.ceil(ms/step)*step; }
+  function timeStr(t){ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+  function dayKey(t){ return isoOf(new Date(t)); }
+  function dayLabel(k){ const t=todayISO(); if(k===t) return 'Today'; const y=new Date(); y.setDate(y.getDate()-1); if(k===isoOf(y)) return 'Yesterday'; const d=parseISO(k); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+fmtDate(k); }
+  function weekStart(d){ const x=new Date(d); x.setHours(0,0,0,0); const back=(x.getDay()-S.week+7)%7; x.setDate(x.getDate()-back); return x; }
+  const client=id=>D.clients.find(c=>c.id===id)||null;
+  const running=()=>D.entries.find(e=>!e.end)||null;
+  // Billed hours per entry, to 2 decimals — the same figure in the list, the
+  // report and on the invoice, so every total agrees to the cent.
+  const eh=e=>e.bill?Math.round(hrs(billMs(e))*100)/100:0;
+  function amountOf(e){ const c=client(e.cid); return c?r2(eh(e)*c.rate):0; }
+
+  /* ---------- Timer ---------- */
+  function clientOptions(sel,withNone){ return (withNone?'<option value="">No client</option>':'')+D.clients.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${esc(c.name)}${c.rate?' · '+money(c.rate,c.cur)+'/h':''}</option>`).join(''); }
+  function start(desc,cid){
+    const now=Date.now();
+    const r=running(); if(r){ r.end=now; }
+    D.entries.push({id:uid(),cid:cid||'',desc:str(desc,200),start:now,end:0,bill:true,inv:false});
+    S.last=cid||''; save(); render();
+    if(r) toast('Stopped “'+(r.desc||'the last timer')+'” and started this one');
+    coach('started','The timer keeps running even if you close the page or switch Notion pages — it remembers when you started. Tap ■ to stop.');
+  }
+  function stop(){ const r=running(); if(!r) return; r.end=Date.now(); if(r.end-r.start<1000) r.end=r.start+1000; save(); render(); toast('Saved '+hm(durOf(r))); }
+  $('goBtn').onclick=()=>{ if(running()) stop(); else start($('task').value,$('tClient').value); };
+  $('task').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); if(running()){ const r=running(); r.desc=str($('task').value,200); save(); render(); toast('Updated'); } else start($('task').value,$('tClient').value); } });
+  // Editing the task or client while it runs updates the running entry.
+  $('task').addEventListener('input',()=>{ const r=running(); if(r){ r.desc=str($('task').value,200); saveSoon(); } });
+  $('tClient').addEventListener('change',()=>{ const r=running(); S.last=$('tClient').value; if(r){ r.cid=$('tClient').value; } save(); tickMeta(); });
+  let saveT; function saveSoon(){ clearTimeout(saveT); saveT=setTimeout(save,400); }
+  function tickMeta(){
+    const r=running();
+    $('clock').textContent=r?hms(durOf(r)):'0:00:00';
+    if(r){ const c=client(r.cid); $('tMeta').textContent='Started '+timeStr(r.start)+(dayKey(r.start)!==todayISO()?' '+fmtDate(dayKey(r.start)):'')+(c&&c.rate&&r.bill?' · '+money(amountOf(r),c.cur)+' so far':''); }
+    else $('tMeta').textContent=D.clients.length?'':'Add your clients and their hourly rates (the people button) to see what each hour earns.';
+  }
+  setInterval(()=>{ if(running()&&S.view==='track'&&!document.hidden){ tickMeta(); const el=document.querySelector('.en.run .dur'); if(el){ el.firstChild.textContent=hm(durOf(running())); const sm=el.querySelector('small'), r=running(), c=client(r.cid); if(sm&&c&&r.bill&&c.rate) sm.textContent=money(amountOf(r),c.cur); } } },1000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) render(); });
+
+  /* ---------- Track view ---------- */
+  function drawTrack(){
+    const r=running();
+    $('timerCard').classList.toggle('run',!!r);
+    $('goIco').innerHTML=r?'<rect x="6" y="6" width="12" height="12" rx="2"/>':'<path d="M8 5v14l11-7z"/>';
+    $('goBtn').setAttribute('aria-label',r?'Stop the timer':'Start the timer');
+    if(document.activeElement!==$('task')) $('task').value=r?r.desc:'';
+    $('tClient').innerHTML=clientOptions(r?r.cid:S.last,true);
+    tickMeta();
+    const now=Date.now(), today=todayISO(), ws=weekStart(new Date()).getTime();
+    let tMs=0,wMs=0,wAmt={};
+    D.entries.forEach(e=>{ const d=durOf(e,now); if(dayKey(e.start)===today) tMs+=d; if(e.start>=ws){ wMs+=d; const c=client(e.cid); if(c&&e.bill&&c.rate){ wAmt[c.cur]=(wAmt[c.cur]||0)+amountOf(e); } } });
+    const am=Object.keys(wAmt);
+    $('totals').innerHTML=`<div class="tot"><small>Today</small><b>${hm(tMs)}</b></div><div class="tot"><small>This week</small><b>${hm(wMs)}</b></div><div class="tot" data-tip="weekamt"><small>Earned this week</small><b>${am.length?am.map(c=>money(wAmt[c],c)).join(' + '):'—'}</b></div>`;
+    // Last 14 days, newest first.
+    const cut=now-14*86400000, byDay={};
+    D.entries.filter(e=>e.start>=cut||!e.end).sort((a,b)=>b.start-a.start).forEach(e=>{ (byDay[dayKey(e.start)]=byDay[dayKey(e.start)]||[]).push(e); });
+    const keys=Object.keys(byDay).sort().reverse();
+    $('days').innerHTML=keys.length?keys.map(k=>{ const list=byDay[k], tot=list.reduce((a,e)=>a+durOf(e,now),0);
+      return `<div class="day"><div class="day-hd"><span>${dayLabel(k)}</span><b>${hm(tot)}</b></div>${list.map(e=>{ const c=client(e.cid);
+        return `<div class="en${e.end?'':' run'}" data-id="${e.id}"><div class="what" data-edit="${e.id}"><b>${esc(e.desc||'(no description)')}</b><span>${c?`<i class="dot" style="background:${c.color}"></i>${esc(c.name)} · `:''}${timeStr(e.start)}–${e.end?timeStr(e.end):'now'}${!e.bill?' · <span class="nb">not billable</span>':''}${e.inv?' · <span class="inv">invoiced</span>':''}</span></div><div class="dur">${hm(durOf(e,now))}<small>${c&&e.bill&&c.rate?money(amountOf(e),c.cur):''}</small></div>${e.end?`<button class="play" data-go="${e.id}" aria-label="Continue this task" data-tip="again"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>`:'<span></span>'}</div>`; }).join('')}</div>`; }).join('')
+      +(D.entries.some(e=>e.start<cut&&e.end)?'<div class="hint" style="text-align:center;margin-top:12px">Older entries are in the <b>Report</b>.</div>':'')
+      :`<div class="empty">No time tracked yet.<br>Type what you’re working on and press <b>▶</b>.</div>`;
+  }
+  $('days').addEventListener('click',e=>{
+    const g=e.target.closest('[data-go]'); if(g){ const x=D.entries.find(y=>y.id===g.dataset.go); if(x) start(x.desc,x.cid); return; }
+    const w=e.target.closest('[data-edit]'); if(w) openEntry(w.dataset.edit);
+  });
+
+  /* ---------- Add / edit an entry ---------- */
+  let editing=null, eBillV=1;
+  const setEBill=tg('eBill',v=>{ eBillV=+v; setEBill(v); });
+  function openEntry(id){
+    editing=id||null;
+    const e=id?D.entries.find(x=>x.id===id):null;
+    $('eTitle').textContent=e?(e.end?'Edit time':'Running timer'):'Add time';
+    $('eDesc').value=e?e.desc:'';
+    $('eClient').innerHTML=clientOptions(e?e.cid:S.last,true);
+    const st=e?new Date(e.start):new Date(Date.now()-3600000);
+    const en=e?(e.end?new Date(e.end):null):new Date();
+    $('eDate').value=isoOf(st); $('eStart').value=timeStr(st.getTime()); $('eEnd').value=en?timeStr(en.getTime()):''; $('eEnd').disabled=e&&!e.end;
+    $('eDur').value=''; $('eDur').disabled=e&&!e.end;
+    eBillV=e?(e.bill?1:0):1; setEBill(eBillV);
+    $('eErr').textContent=''; $('eDel').hidden=!e;
+    openPanel('pEntry');
+  }
+  $('addBtn').onclick=()=>openEntry(null);
+  // "1:30", "1.5", "90m", "1h 30m", "90" → minutes
+  function parseDur(s){
+    s=String(s||'').trim().toLowerCase(); if(!s) return NaN;
+    let m=/^(\d+):(\d{1,2})$/.exec(s); if(m) return +m[1]*60+(+m[2]);
+    m=/^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?$/.exec(s); if(m&&(m[1]||m[2])) return (+m[1]||0)*60+(+m[2]||0);
+    const n=num(s); if(!isFinite(n)) return NaN;
+    return n>24?n:n*60;                    // a bare 30 or 90 can only mean minutes
+  }
+  $('eSave').onclick=()=>{
+    const d=parseISO($('eDate').value); if(!d){ $('eErr').textContent='Pick a date.'; return; }
+    const [sh,sm]=($('eStart').value||'').split(':').map(Number);
+    if(!isFinite(sh)){ $('eErr').textContent='Add a start time.'; return; }
+    const start=new Date(d); start.setHours(sh,sm||0,0,0);
+    const e=editing?D.entries.find(x=>x.id===editing):null;
+    let end=0;
+    if(!(e&&!e.end)){
+      const dm=parseDur($('eDur').value);
+      if($('eDur').value.trim()){
+        if(!isFinite(dm)||dm<=0||dm>24*60){ $('eErr').textContent='Time spent looks wrong — try 1:30 or 1.5.'; return; }
+        end=start.getTime()+dm*60000;
+      }else{
+        const [eh,em]=($('eEnd').value||'').split(':').map(Number);
+        if(!isFinite(eh)){ $('eErr').textContent='Add an end time, or the time spent.'; return; }
+        const en=new Date(d); en.setHours(eh,em||0,0,0);
+        if(en<=start) en.setDate(en.getDate()+1);            // ran past midnight
+        end=en.getTime();
+        if(end-start.getTime()>24*H){ $('eErr').textContent='That’s more than 24 hours.'; return; }
+      }
+    }
+    if(!e&&start.getTime()>Date.now()){ $('eErr').textContent='That’s in the future.'; return; }
+    const o={desc:str($('eDesc').value,200),cid:$('eClient').value,start:start.getTime(),bill:!!eBillV};
+    if(e){ Object.assign(e,o); if(e.end) e.end=end; }
+    else D.entries.push({id:uid(),...o,end,inv:false});
+    save(); closePanels(); render(); toast(e?'Updated':'Added '+hm(end-start.getTime()));
+  };
+  $('eDel').onclick=()=>{
+    const i=D.entries.findIndex(x=>x.id===editing); if(i<0) return; const old=D.entries[i];
+    D.entries.splice(i,1); save(); closePanels(); render(); toast('Entry deleted','Undo',()=>{ D.entries.splice(i,0,old); save(); render(); });
+  };
+
+  /* ---------- Clients ---------- */
+  function drawClients(){
+    $('clList').innerHTML=D.clients.length?D.clients.map(c=>`<div class="cl-row" data-cid="${c.id}"><input type="color" value="${c.color}" data-k="color" aria-label="Colour"><input class="in nm" value="${esc(c.name)}" data-k="name" aria-label="Name"><div class="pre rate"><span>${esc(curInfo(c.cur).sym.length>2?'':curInfo(c.cur).sym)}</span><input class="in" value="${c.rate||''}" data-k="rate" inputmode="decimal" aria-label="Hourly rate" placeholder="Rate/h"></div><select class="sel cc" data-k="cur" aria-label="Currency">${curOptions(c.cur)}</select><button class="cl-x" data-cdel="${c.id}" aria-label="Remove client">×</button></div>`).join(''):'<div class="hint">No clients yet.</div>';
+  }
+  $('clientsBtn').onclick=()=>{ drawClients(); $('cCur').innerHTML=curOptions(S.cur); $('cErr').textContent=''; openPanel('pClients'); };
+  $('clList').addEventListener('input',e=>{
+    const row=e.target.closest('[data-cid]'); if(!row) return; const c=client(row.dataset.cid); const k=e.target.dataset.k;
+    if(k==='rate'){ const n=num(e.target.value); c.rate=isFinite(n)&&n>=0?n:0; } else if(k==='name'){ if(e.target.value.trim()) c.name=str(e.target.value,80); } else if(k==='color') c.color=e.target.value; else if(k==='cur'){ c.cur=e.target.value; drawClients(); }
+    saveSoon(); render();
+  });
+  $('clList').addEventListener('click',e=>{
+    const b=e.target.closest('[data-cdel]'); if(!b) return;
+    const i=D.clients.findIndex(c=>c.id===b.dataset.cdel), old=D.clients[i], used=D.entries.filter(x=>x.cid===old.id);
+    D.clients.splice(i,1); used.forEach(x=>x.cid=''); save(); drawClients(); render();
+    toast('Removed '+old.name+(used.length?' ('+used.length+' entries kept, without a client)':''),'Undo',()=>{ D.clients.splice(i,0,old); used.forEach(x=>x.cid=old.id); save(); drawClients(); render(); });
+  });
+  $('cAdd').onclick=()=>{
+    const name=$('cName').value.trim(), rate=num($('cRate').value);
+    if(!name){ $('cErr').textContent='Give the client a name.'; return; }
+    if($('cRate').value.trim()&&!(isFinite(rate)&&rate>=0)){ $('cErr').textContent='The rate should be a number.'; return; }
+    if(D.clients.some(c=>c.name.toLowerCase()===name.toLowerCase())){ $('cErr').textContent='You already have a client with that name.'; return; }
+    const c={id:uid(),name:str(name,80),rate:isFinite(rate)?rate:0,cur:$('cCur').value,color:COLORS[D.clients.length%COLORS.length]};
+    D.clients.push(c); if(!S.last) S.last=c.id; save(); $('cName').value=''; $('cRate').value=''; $('cErr').textContent=''; drawClients(); render(); toast('Added '+c.name);
+  };
+  $('cName').addEventListener('keydown',e=>{ if(e.key==='Enter') $('cAdd').click(); });
+  $('cRate').addEventListener('keydown',e=>{ if(e.key==='Enter') $('cAdd').click(); });
+
+  /* ---------- Report ---------- */
+  function rangeOf(){
+    const now=new Date(); let a,b;
+    if(S.range==='thisweek'){ a=weekStart(now); b=new Date(a); b.setDate(b.getDate()+7); }
+    else if(S.range==='lastweek'){ b=weekStart(now); a=new Date(b); a.setDate(a.getDate()-7); }
+    else if(S.range==='thismonth'){ a=new Date(now.getFullYear(),now.getMonth(),1); b=new Date(now.getFullYear(),now.getMonth()+1,1); }
+    else if(S.range==='lastmonth'){ a=new Date(now.getFullYear(),now.getMonth()-1,1); b=new Date(now.getFullYear(),now.getMonth(),1); }
+    else{ a=parseISO(S.from)||weekStart(now); b=parseISO(S.to)||new Date(); b=new Date(b); b.setDate(b.getDate()+1); }
+    return [a.getTime(),b.getTime()];
+  }
+  function reportEntries(){ const [a,b]=rangeOf(); return D.entries.filter(e=>e.start>=a&&e.start<b&&(!S.rcl||e.cid===S.rcl)&&!(S.hideInv&&e.inv)).sort((x,y)=>x.start-y.start); }
+  function drawReport(){
+    const list=reportEntries(), now=Date.now();
+    const tot=list.reduce((a,e)=>a+durOf(e,now),0), billH=list.reduce((a,e)=>a+eh(e),0);
+    const amt={}; list.forEach(e=>{ const c=client(e.cid); if(c&&e.bill&&c.rate) amt[c.cur]=(amt[c.cur]||0)+amountOf(e); });
+    const groups={}; list.forEach(e=>{ (groups[e.cid]=groups[e.cid]||[]).push(e); });
+    const [a,b]=rangeOf(), lastDay=isoOf(new Date(b-86400000));
+    const max=Math.max(1,...Object.values(groups).map(g=>g.reduce((s,e)=>s+durOf(e,now),0)));
+    $('vReport').innerHTML=`<div class="rng"><select class="sel" id="rRange" aria-label="Period">${[['thisweek','This week'],['lastweek','Last week'],['thismonth','This month'],['lastmonth','Last month'],['custom','Pick dates']].map(([k,l])=>`<option value="${k}"${k===S.range?' selected':''}>${l}</option>`).join('')}</select>
+        ${S.range==='custom'?`<input class="in" type="date" id="rFrom" value="${S.from||isoOf(new Date(a))}" aria-label="From"><span class="hint">to</span><input class="in" type="date" id="rTo" value="${S.to||lastDay}" aria-label="To">`:`<span class="hint">${fmtDate(isoOf(new Date(a)))} – ${fmtDate(lastDay)}</span>`}
+        <select class="sel" id="rClient" aria-label="Client"><option value="">All clients</option>${D.clients.map(c=>`<option value="${c.id}"${c.id===S.rcl?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
+        <label class="hint" style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" id="rHide"${S.hideInv?' checked':''} style="accent-color:var(--acc)"> Hide invoiced</label></div>
+      <div class="r-sum"><div class="tot"><small>Tracked</small><b>${fmtH(hrs(tot))}</b></div><div class="tot" data-tip="billable"><small>Billable${S.round?' (rounded)':''}</small><b>${fmtH(billH)}</b></div><div class="tot"><small>To bill</small><b>${Object.keys(amt).length?Object.keys(amt).map(c=>money(amt[c],c)).join(' + '):'—'}</b></div></div>
+      ${list.length?`<div class="card">${Object.keys(groups).map(cid=>{ const g=groups[cid], c=client(cid), t=g.reduce((s,e)=>s+durOf(e,now),0), bh=g.reduce((s,e)=>s+eh(e),0), am=g.reduce((s,e)=>s+amountOf(e),0);
+          return `<div class="r-cl"><div class="r-cl-hd"><b>${c?`<i class="dot" style="background:${c.color}"></i>${esc(c.name)}`:'No client'}</b><span>${fmtH(hrs(t))}${c&&c.rate?' · '+money(am,c.cur):''}</span></div><div class="bar"><i style="width:${t/max*100}%;background:${c?c.color:'var(--faint)'}"></i></div>
+            ${c&&bh>0?`<div class="btns"><button class="btn sm" data-send="${cid}" data-tip="send">Send to invoice</button><button class="link" data-mark="${cid}">Mark as invoiced</button></div>`:''}</div>`; }).join('')}</div>
+        <div class="btns" style="margin-top:10px"><button class="btn sm" id="rCopy">Copy summary</button><button class="btn sm" id="rCsv">Export CSV</button></div>`
+        :`<div class="empty">No time in this period${S.rcl?' for this client':''}${S.hideInv?' (invoiced entries are hidden)':''}.</div>`}`;
+  }
+  $('vReport').addEventListener('change',e=>{
+    const t=e.target;
+    if(t.id==='rRange'){ S.range=t.value; if(S.range==='custom'&&!S.from){ const [a,b]=rangeOf(); S.from=isoOf(new Date(a)); S.to=isoOf(new Date(b-86400000)); } }
+    else if(t.id==='rFrom') S.from=t.value; else if(t.id==='rTo') S.to=t.value;
+    else if(t.id==='rClient') S.rcl=t.value; else if(t.id==='rHide') S.hideInv=t.checked?1:0;
+    else return;
+    save(); drawReport();
+  });
+  // Lines for an invoice: one per day per task, hours to 2 decimals.
+  function invoiceLines(cid){
+    const c=client(cid), list=reportEntries().filter(e=>e.cid===cid&&e.bill&&e.end), m={};
+    list.forEach(e=>{ const k=dayKey(e.start)+'|'+(e.desc||''); (m[k]=m[k]||{day:dayKey(e.start),desc:e.desc,h:0,ids:[]}); m[k].h+=eh(e); m[k].ids.push(e.id); });
+    return Object.values(m).map(x=>({d:(x.desc||'Work')+' — '+fmtDate(x.day),qty:Math.round(x.h*100)/100,rate:c.rate,ids:x.ids}));
+  }
+  $('vReport').addEventListener('click',e=>{
+    const s=e.target.closest('[data-send]'), mk=e.target.closest('[data-mark]');
+    if(s){
+      const c=client(s.dataset.send), lines=invoiceLines(c.id); if(!lines.length){ toast('Nothing finished to send yet'); return; }
+      try{ localStorage.setItem('biz_handoff_invoice',JSON.stringify({client:c.name,cur:c.cur,items:lines.map(({d,qty,rate})=>({d,qty,rate})),ts:Date.now()})); }catch(err){ toast('Couldn’t send — storage is blocked'); return; }
+      const ids=new Set(lines.flatMap(l=>l.ids)); D.entries.forEach(x=>{ if(ids.has(x.id)) x.inv=true; }); save(); drawReport();
+      toast(fmtH(lines.reduce((a,l)=>a+l.qty,0))+' sent — open the Invoice widget to make the invoice','Undo',()=>{ D.entries.forEach(x=>{ if(ids.has(x.id)) x.inv=false; }); localStorage.removeItem('biz_handoff_invoice'); save(); drawReport(); });
+      coach('sent','The Invoice widget (on any page, same device) now shows a banner to turn these hours into an invoice. They’re marked “invoiced” here so you don’t bill them twice.');
+    }
+    if(mk){ const ids=reportEntries().filter(x=>x.cid===mk.dataset.mark&&x.end).map(x=>x.id); D.entries.forEach(x=>{ if(ids.includes(x.id)) x.inv=true; }); save(); drawReport(); toast('Marked '+ids.length+' entries as invoiced','Undo',()=>{ D.entries.forEach(x=>{ if(ids.includes(x.id)) x.inv=false; }); save(); drawReport(); }); }
+    if(e.target.id==='rCopy') copyOut(summary(),'Summary copied');
+    if(e.target.id==='rCsv') csv();
+  });
+  function summary(){
+    const list=reportEntries(), [a,b]=rangeOf(), groups={};
+    list.forEach(e=>{ (groups[e.cid]=groups[e.cid]||[]).push(e); });
+    let t=`Hours ${fmtDate(isoOf(new Date(a)))} – ${fmtDate(isoOf(new Date(b-86400000)))}\n`;
+    Object.keys(groups).forEach(cid=>{ const c=client(cid), g=groups[cid], h=g.reduce((s,e)=>s+eh(e),0);
+      t+=`\n${c?c.name:'No client'}: ${fmtH(h)}${c&&c.rate?' × '+money(c.rate,c.cur)+' = '+money(g.reduce((s,e)=>s+amountOf(e),0),c.cur):''}\n`;
+      g.forEach(e=>{ t+=`  ${fmtDate(dayKey(e.start))}  ${timeStr(e.start)}–${e.end?timeStr(e.end):'now'}  ${hm(durOf(e))}  ${e.desc||''}${e.bill?'':' (not billable)'}\n`; }); });
+    return t.trim();
+  }
+  function csv(){
+    const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+    const rows=[['Date','Start','End','Hours','Billable hours','Client','Task','Rate','Currency','Amount','Billable','Invoiced']];
+    reportEntries().forEach(e=>{ const c=client(e.cid); rows.push([dayKey(e.start),timeStr(e.start),e.end?timeStr(e.end):'',(hrs(durOf(e))).toFixed(2),eh(e).toFixed(2),c?c.name:'',e.desc,c?c.rate:'',c?c.cur:'',amountOf(e).toFixed(2),e.bill?'yes':'no',e.inv?'yes':'no']); });
+    download('hours-'+todayISO()+'.csv',new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    toast('CSV downloaded');
+  }
+
+  /* ---------- Views & settings ---------- */
+  const viewSeg=tg('viewSeg',v=>{ S.view=v; save(); render(); });
+  function render(){
+    viewSeg(S.view);
+    $('vTrack').hidden=S.view!=='track'; $('vReport').hidden=S.view!=='report';
+    if(S.view==='track') drawTrack(); else drawReport();
+  }
+  const setRound=tg('sRound',v=>{ S.round=+v; setRound(v); save(); render(); });
+  const setWeek=tg('sWeek',v=>{ S.week=+v; setWeek(v); save(); render(); });
+  $('sCur').addEventListener('change',e=>{ S.cur=e.target.value; save(); });
+  function prepSettingsX(){ setRound(S.round); setWeek(S.week); $('sCur').innerHTML=curOptions(S.cur); }
+  function keepOnReset(){ return {view:S.view,last:S.last}; }
+  function onSync(){ if($('pClients').classList.contains('open')) drawClients(); }
+  function afterInit(){}
+
+
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+
+    if(k==='add') return 'Add time by hand — for work you did without the timer';
+    if(k==='clients') return 'Clients and their hourly rates';
+    if(k==='task') return 'What you’re working on — press Enter or ▶ to start';
+    if(k==='tclient') return 'The client this time is for — their hourly rate is used to work out what to bill';
+    if(k==='weekamt') return 'Billable time this week × each client’s rate'+(S.round?' (rounded up per entry)':'');
+    if(k==='again') return 'Start the timer again on this task';
+    if(k==='billable') return 'Time marked billable'+(S.round?', each entry rounded up to '+S.round+' minutes':'')+'\nChange rounding in Settings';
+    if(k==='send') return 'Sends these hours to the Invoice widget as a new invoice and marks them invoiced here';
+
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('app').getBoundingClientRect(), z=(S.zoom/100)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,W-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.panel.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('app').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('app').addEventListener('pointerup',hwEndPress); hwEl('app').addEventListener('pointercancel',hwEndPress);
+  hwEl('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['main','viewSeg'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='hrs1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+
+
+  /* ==========================================================================
+     SETTINGS (shared part) & INIT
+     ========================================================================== */
+  $('gearBtn').onclick=()=>openPanel('pSet');
+  $('hwHelpBtn').onclick=()=>openHelp();
+  const setTheme=tg('sTheme',v=>{ S.theme=v; setTheme(v); save(); applyTheme(); });
+  function drawAccents(){
+    const custom=!ACCENTS.includes(S.accent);
+    $('sAccent').innerHTML=ACCENTS.map(c=>`<button type="button" class="sw${c===S.accent?' on':''}" style="--c:${c}" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')
+      +`<label class="sw-cu${custom?' on':''}" title="Custom colour"><input type="color" id="sAccIn" value="${S.accent}"></label>`;
+    $('sAccIn').addEventListener('input',e=>{ S.accent=e.target.value; save(); applyTheme(); drawAccents(); });
+  }
+  $('sAccent').addEventListener('click',e=>{ const s=e.target.closest('.sw'); if(s){ S.accent=s.dataset.c; save(); applyTheme(); drawAccents(); } });
+  $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; applyTheme(); });
+  $('sZoom').addEventListener('change',save);
+  let armed=null;
+  function disarm(){ armed=null; $('sReset').textContent='Reset settings'; if($('sClear')) $('sClear').textContent=CLEAR_LABEL; }
+  $('sReset').onclick=()=>{ if(armed!=='r'){ disarm(); armed='r'; $('sReset').textContent='Tap again to reset'; return; } S=cleanS({...DEF,...keepOnReset()}); save(); applyTheme(); prepSettings(); render(); toast('Settings reset'); };
+  if($('sClear')) $('sClear').onclick=()=>{
+    if(armed!=='c'){ disarm(); armed='c'; $('sClear').textContent='Tap again — this deletes everything'; return; }
+    const old=D; D=newData(); save(); disarm(); closePanels(); render(); toast('Cleared','Undo',()=>{ D=old; save(); render(); });
+  };
+  $('sBackup').onclick=()=>copyOut(JSON.stringify({app:'hrs1',v:1,s:S,d:D}),'Backup copied — keep it somewhere safe');
+  $('sRestoreBtn').onclick=()=>{ $('sRestoreWrap').hidden=!$('sRestoreWrap').hidden; };
+  $('sRestoreGo').onclick=()=>{
+    let j; try{ const t=$('sRestore').value; j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)); }catch(e){ $('sRestoreErr').textContent='That isn’t a backup from this widget.'; return; }
+    if(j.app!=='hrs1'){ $('sRestoreErr').textContent='That backup is from a different widget.'; return; }
+    S=cleanS(j.s); D=cleanData(j.d); save(); applyTheme(); prepSettings(); render(); $('sRestore').value=''; $('sRestoreErr').textContent=''; $('sRestoreWrap').hidden=true; toast('Backup restored');
+  };
+  function prepSettings(){ setTheme(S.theme); drawAccents(); $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%'; disarm(); $('sRestoreWrap').hidden=true; $('sRestoreErr').textContent=''; prepSettingsX(); }
+  _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
+  const _coarse=window.matchMedia('(pointer: coarse)');
+  function detectDevice(){ document.documentElement.dataset.touch=(_coarse.matches||navigator.maxTouchPoints>0&&!window.matchMedia('(pointer: fine)').matches)?'1':'0'; }
+  _coarse.addEventListener('change',detectDevice);
+  // Same widget open twice (or on two Notion pages): take the other copy's saves.
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||e.newValue==null) return;
+    const a=document.activeElement;
+    loadFrom(e.newValue); applyTheme();
+    if(!(a&&a.closest&&a.closest('input,textarea,select'))) render();
+    if($('pSet').classList.contains('open')) prepSettings();
+    onSync();
+  });
+  try{ const raw=localStorage.getItem(KEY); if(raw) loadFrom(raw); }catch(e){}
+  try{ localStorage.setItem(KEY+'_probe','1'); localStorage.removeItem(KEY+'_probe'); }catch(e){ storageOK=false; }
+  detectDevice();
+  applyTheme();
+  render();
+  afterInit();
+
+  setTimeout(()=>coach('first','Type what you’re working on and press ▶. Add clients and hourly rates with the people button. Point at anything (or long-press it) to see what it means.',12000),1500);
+  </script>
+</body>
+</html>

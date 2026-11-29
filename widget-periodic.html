@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Periodic Table</title>
+
+  <!--
+    ============================================================================
+    PERIODIC TABLE  —  self-contained periodic table widget for Notion (/embed)
+    ============================================================================
+    • Notion-native look (#191919 dark / white light, Inter), blue accent;
+      Auto / Dark / Light. Works fully offline: all data is in this file.
+    • Three views: the 18-column Table, a searchable / sortable List, and a
+      Molar mass calculator (H2O, Ca(OH)2, CuSO4·5H2O …).
+    • Colour the table by category, state at any temperature, block,
+      electronegativity, melting point, density or discovery era.
+    • Tap an element for its details: mass, electron configuration and
+      electrons per shell, electronegativity, ionisation energy, oxidation
+      states, melting / boiling point, density, discovery and everyday uses.
+    • Settings saved per ?instance= in localStorage ('pt1_<instance>').
+
+    DATA
+      Physical data: PubChem's periodic table (NCBI, U.S. National Library of
+      Medicine — public domain), checked by hand: a few discovery years and
+      truncated atomic masses were corrected to the usual textbook values.
+      Masses of elements with no stable isotope are those of the most stable
+      isotope. "Uses" were written for this widget.
+      Row: symbol|name|mass|configuration|electronegativity|1st ionisation
+           energy (eV)|state (s l g, ? = predicted)|melting K|boiling K|
+           density g/cm³|category|year|oxidation states
+
+    SECTIONS
+      <style>   tokens · header · toolbar · table · legend · list · molar mass
+                · details · panels · phone/touch
+      <body>    header, toolbar, views, details + settings panels, toast
+      <script>  data · state · helpers · layout · colouring · table · list ·
+                details · molar mass · search · settings · help · init
+    ============================================================================
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --acc: #529cca; }
+    [data-theme="dark"] {
+      --bg: #191919; --card: #202020; --card2: #252525; --card3: #2f2f2f;
+      --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.11);
+      --text: rgba(255,255,255,.92); --sub: rgba(255,255,255,.6); --faint: rgba(255,255,255,.36);
+      --red: #ff7369; --on-acc: #fff; --mix: 24%;
+      --shadow: 0 12px 40px rgba(0,0,0,.5);
+    }
+    [data-theme="light"] {
+      --bg: #ffffff; --card: #ffffff; --card2: #f7f7f5; --card3: #ededeb;
+      --line: rgba(55,53,47,.09); --line2: rgba(55,53,47,.16);
+      --text: #37352f; --sub: rgba(55,53,47,.65); --faint: rgba(55,53,47,.42);
+      --red: #d44c47; --on-acc: #fff; --mix: 20%;
+      --shadow: 0 12px 40px rgba(15,15,15,.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, select { font-family: inherit; color: inherit; }
+    .app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; container-name: app; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, select:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+    sup, sub { font-size: .7em; line-height: 0; }
+    [hidden] { display: none !important; }
+
+    /* ===== Header ===== */
+    .hd { display: flex; align-items: center; gap: 6px; padding: 10px 12px 6px; flex-shrink: 0; }
+    .logo { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--acc); flex-shrink: 0; font-size: 10px; font-weight: 800; letter-spacing: -.02em; }
+    .hd-title { font-weight: 700; font-size: 14px; white-space: nowrap; letter-spacing: -.01em; margin: 0 4px 0 2px; }
+    .seg { display: flex; gap: 2px; flex-shrink: 0; }
+    .seg button { border: none; background: none; font-size: 12.5px; font-weight: 500; padding: 5px 9px; cursor: pointer; color: var(--sub); white-space: nowrap; border-radius: 6px; }
+    .seg button:hover { background: var(--card2); color: var(--text); }
+    .seg button.on { background: var(--card3); color: var(--text); font-weight: 600; }
+    .ib { width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--sub); flex-shrink: 0; }
+    .ib:hover { background: var(--card2); color: var(--text); }
+    .ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .seg .sh { display: none; }
+
+    /* ===== Toolbar (search + colour by) ===== */
+    .tb { display: flex; align-items: center; gap: 8px; padding: 0 12px 8px; flex-shrink: 0; flex-wrap: wrap; }
+    .srch { position: relative; flex: 1 1 160px; min-width: 120px; max-width: 280px; }
+    .srch svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+    .in, .sel { width: 100%; min-width: 0; background: var(--card2); border: 1px solid var(--line2); border-radius: 6px; padding: 6px 10px; font-size: 12.5px; color: var(--text); outline: none; }
+    .srch .in { padding-left: 28px; }
+    .in:focus, .sel:focus { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 20%, transparent); }
+    .in::placeholder { color: var(--faint); }
+    [data-theme="dark"] .in, [data-theme="dark"] .sel { color-scheme: dark; }
+    .cb { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); flex: 0 1 auto; min-width: 0; }
+    .cb .sel { width: auto; padding: 5px 8px; font-size: 12px; cursor: pointer; }
+    .tw { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); flex: 1 1 180px; min-width: 150px; }
+    .tw input { flex: 1; min-width: 60px; accent-color: var(--acc); }
+    .tw b { color: var(--text); font-weight: 600; min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+    .tw button { border: none; background: none; color: var(--acc); font-size: 11px; font-weight: 600; cursor: pointer; padding: 2px 4px; white-space: nowrap; }
+
+    .main { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 12px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+
+    /* ===== Table =====
+       18 columns, rows 1–7, a thin gap, then the two f-block rows. Each cell is
+       a button; what it shows grows with the space it gets. */
+    .pt { container-type: inline-size; container-name: pt; min-width: 430px; }
+    .grid { display: grid; grid-template-columns: repeat(18, minmax(0,1fr)); grid-template-rows: repeat(7, auto) 10px repeat(2, auto); gap: 3px; }
+    .el { position: relative; aspect-ratio: 1 / 1.12; border: none; border-radius: 4px; cursor: pointer; padding: 2px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; overflow: hidden; min-width: 0;
+      background: color-mix(in srgb, var(--c, var(--card3)) var(--mix), var(--card)); color: var(--text); transition: opacity .15s, transform .1s, box-shadow .1s; }
+    .el:hover, .el.sel { box-shadow: inset 0 0 0 1.5px var(--c, var(--acc)); z-index: 2; }
+    .el.sel { box-shadow: inset 0 0 0 2px var(--acc); }
+    .el .z { position: absolute; top: 2px; left: 3px; font-size: 7.5px; font-weight: 600; color: var(--sub); display: none; }
+    .el .s { font-size: 12px; font-weight: 700; letter-spacing: -.01em; }
+    .el .n, .el .m { font-size: 7px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: none; }
+    .el.nod { background: repeating-linear-gradient(135deg, var(--card2) 0 4px, var(--card) 4px 8px); }
+    .el.dim { opacity: .18; }
+    .el.ph { cursor: default; background: var(--card2); border: 1px dashed color-mix(in srgb, var(--text) 25%, transparent); color: var(--sub); font-size: 8px; font-weight: 600; text-align: center; }
+    @container pt (min-width: 760px) { .el.ph { font-size: 10px; } }
+    .el.ph:hover { box-shadow: none; }
+    .el.radio::after { content: ''; position: absolute; top: 3px; right: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--sub); opacity: .7; }
+    @container pt (min-width: 560px) { .el .z { display: block; } .el .s { font-size: 14px; margin-top: 4px; } }
+    @container pt (min-width: 760px) { .el .s { font-size: 17px; margin-top: 2px; } .el .m { display: block; font-size: 8px; } .el .z { font-size: 8.5px; } }
+    @container pt (min-width: 980px) { .el .n { display: block; font-size: 8.5px; } .el .m { font-size: 8.5px; } .el .s { font-size: 19px; } }
+
+    /* Info box in the empty top-middle of the table (wide tables only). */
+    .info { grid-column: 3 / 13; grid-row: 1 / 4; display: none; align-items: center; gap: 12px; padding: 4px 8px; min-width: 0; }
+    @container pt (min-width: 500px) { .info { display: flex; } }
+    .info .big { width: 46px; aspect-ratio: 1 / 1.12; border-radius: 6px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: color-mix(in srgb, var(--c, var(--card3)) 30%, var(--card)); }
+    .info .big b { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+    .info .big span { font-size: 10px; color: var(--sub); font-weight: 600; }
+    .info .txt { min-width: 0; font-size: 11px; color: var(--sub); line-height: 1.45; overflow: hidden; }
+    .info .txt > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .info .txt h3 { font-size: 14px; color: var(--text); font-weight: 700; letter-spacing: -.01em; }
+    .info .txt .cfg { color: var(--text); font-variant-numeric: tabular-nums; }
+    .info .hintline { font-size: 11px; color: var(--faint); }
+    @container pt (min-width: 700px) { .info .big { width: 64px; } .info .big b { font-size: 26px; } .info .txt { font-size: 12px; } .info .txt h3 { font-size: 16px; } }
+    @container pt (min-width: 900px) { .info .big { width: 84px; } .info .big b { font-size: 34px; } .info .txt { font-size: 13px; } .info .txt h3 { font-size: 19px; } }
+
+    /* Legend */
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 11.5px; color: var(--sub); align-items: center; }
+    .lg-it { display: inline-flex; align-items: center; gap: 5px; cursor: default; border: none; background: none; font-size: 11.5px; color: var(--sub); padding: 2px 0; }
+    button.lg-it { cursor: pointer; }
+    button.lg-it:hover, button.lg-it.on { color: var(--text); }
+    .lg-sw { width: 11px; height: 11px; border-radius: 3px; background: color-mix(in srgb, var(--c) 60%, var(--card)); flex-shrink: 0; }
+    .lg-grad { display: flex; align-items: center; gap: 6px; flex: 1 1 260px; min-width: 200px; }
+    .lg-bar { flex: 1; height: 8px; border-radius: 4px; }
+    .lg-note { font-size: 11px; color: var(--faint); width: 100%; }
+
+    /* ===== List ===== */
+    .lst { display: flex; flex-direction: column; }
+    .lst-hd { display: flex; align-items: center; gap: 8px; padding: 2px 0 8px; font-size: 12px; color: var(--sub); flex-wrap: wrap; }
+    .row { display: grid; grid-template-columns: 34px 38px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 7px 6px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 6px; text-align: left; border-left: none; border-right: none; border-top: none; background: none; width: 100%; }
+    .row:hover { background: var(--card2); }
+    .row .rz { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; text-align: right; }
+    .row .rs { width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: color-mix(in srgb, var(--c, var(--card3)) var(--mix), var(--card)); }
+    .row .rn { min-width: 0; }
+    .row .rn b { display: block; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row .rn span { font-size: 11.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+    .row .rv { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .row .rv small { display: block; font-size: 10.5px; color: var(--faint); font-weight: 500; }
+    .empty { text-align: center; color: var(--faint); font-size: 13px; padding: 30px 10px; line-height: 1.6; }
+
+    /* ===== Molar mass ===== */
+    .mm { max-width: 640px; display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
+    .card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; padding: 14px 16px; }
+    .mm .in { font-size: 16px; padding: 9px 12px; font-variant-numeric: tabular-nums; }
+    .mm-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { border: 1px solid var(--line2); background: var(--card2); border-radius: 20px; padding: 3px 10px; font-size: 12px; color: var(--sub); cursor: pointer; font-variant-numeric: tabular-nums; }
+    .chip:hover { color: var(--text); border-color: var(--acc); }
+    .mm-res { font-size: 13px; color: var(--sub); line-height: 1.5; }
+    .mm-res .tot { font-size: 30px; font-weight: 700; color: var(--text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .mm-res .tot small { font-size: 14px; font-weight: 500; color: var(--sub); margin-left: 4px; }
+    .mm-res .f { font-size: 15px; color: var(--text); font-weight: 600; }
+    .err { font-size: 12.5px; color: var(--red); font-weight: 500; line-height: 1.5; }
+    .tbl { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .tbl th { text-align: right; font-weight: 500; color: var(--faint); font-size: 11.5px; padding: 4px 6px; }
+    .tbl th:first-child, .tbl td:first-child { text-align: left; }
+    .tbl td { padding: 6px; border-top: 1px solid var(--line); text-align: right; }
+    .tbl td b { font-weight: 600; }
+    .pbar { display: inline-block; height: 6px; border-radius: 3px; background: var(--acc); vertical-align: middle; margin-right: 6px; opacity: .7; }
+    .hint { font-size: 12px; color: var(--faint); line-height: 1.5; }
+    .hint b { color: var(--sub); }
+
+    /* ===== Panels ===== */
+    .panel { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: opacity .22s, transform .22s, visibility 0s linear .22s; }
+    .panel.open { opacity: 1; pointer-events: auto; transform: none; visibility: visible; transition-delay: 0s; }
+    .p-hd { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .p-hd > span { font-weight: 700; font-size: 14px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .lbl { font-size: 11.5px; font-weight: 500; color: var(--sub); margin-bottom: 5px; display: block; }
+    .tg { display: flex; background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+    .tg button { flex: 1; border: none; background: none; padding: 6px 4px; font-size: 11.5px; font-weight: 600; border-radius: 4px; cursor: pointer; color: var(--sub); white-space: nowrap; }
+    .tg button.on { background: var(--card3); color: var(--text); }
+    .sw-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .sw { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--c); }
+    .sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+    .sw-cu { position: relative; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #34d399, #22d3ee, #818cf8, #e879f9, #f87171); cursor: pointer; border: 2px solid transparent; }
+    .sw-cu.on { border-color: var(--text); }
+    .sw-cu input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; width: 40px; height: 40px; }
+    .zr { display: flex; align-items: center; gap: 10px; }
+    .zr input { flex: 1; accent-color: var(--acc); }
+    .zr span { font-size: 11.5px; font-weight: 600; color: var(--sub); min-width: 38px; text-align: right; }
+    .link { background: none; border: none; color: var(--sub); font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+    /* Element details */
+    .d-top { display: flex; gap: 14px; align-items: center; }
+    .d-tile { width: 82px; aspect-ratio: 1 / 1.12; border-radius: 8px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: color-mix(in srgb, var(--c, var(--card3)) 32%, var(--card)); position: relative; }
+    .d-tile .z { position: absolute; top: 5px; left: 7px; font-size: 11px; font-weight: 600; color: var(--sub); }
+    .d-tile b { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+    .d-tile span { font-size: 10.5px; color: var(--sub); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .d-name h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+    .d-name div { font-size: 12.5px; color: var(--sub); margin-top: 3px; line-height: 1.5; }
+    .d-name .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: color-mix(in srgb, var(--c, var(--card3)) 26%, var(--card)); color: var(--text); margin: 4px 4px 0 0; }
+    .d-uses { font-size: 13px; line-height: 1.55; color: var(--text); background: var(--card2); border-radius: 8px; padding: 10px 12px; }
+    .d-uses b { font-size: 11.5px; color: var(--sub); font-weight: 600; display: block; margin-bottom: 2px; }
+    .d-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0 18px; }
+    .d-f { padding: 8px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+    .d-f .k { font-size: 11px; color: var(--faint); font-weight: 500; }
+    .d-f .v { font-size: 13.5px; font-weight: 600; margin-top: 1px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .d-f .v small { font-size: 11.5px; color: var(--sub); font-weight: 500; }
+    .d-links { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .d-links a { color: var(--acc); font-size: 12.5px; font-weight: 600; text-decoration: none; }
+    .d-links a:hover { text-decoration: underline; }
+
+    .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @container app (max-width: 520px) {
+      .hd-title { display: none; }
+      .seg .lg { display: none; } .seg .sh { display: inline; }
+      .tb { gap: 6px; }
+      .srch { max-width: none; }
+    }
+    @container app (max-width: 360px) {
+      .hd { padding: 8px 8px 4px; }
+      .tb, .main { padding-left: 8px; padding-right: 8px; }
+      .d-tile { width: 68px; } .d-tile b { font-size: 28px; }
+      .row { grid-template-columns: 26px 34px minmax(0,1fr) auto; gap: 8px; }
+    }
+
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left;  }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left;  }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--acc); color: var(--on-acc); font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left;  }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line2); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--line2); color: var(--text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .hw-body b { color: var(--text); font-weight: 600; }
+    .hw-hint { font-size: 12px; color: var(--faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line2); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+
+    @media (pointer: coarse) {
+      .ib { width: 36px; height: 36px; }
+      .seg button { padding: 8px 10px; font-size: 12px; }
+      .tg button { padding: 9px 4px; font-size: 12px; }
+      .sw, .sw-cu { width: 30px; height: 30px; }
+      .in, .sel, .mm .in { font-size: 16px; }
+      .chip { padding: 6px 12px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <header class="hd">
+      <div class="logo">Fe</div>
+      <span class="hd-title">Periodic Table</span>
+      <div class="seg" id="viewSeg" data-tip="views"><button data-v="table">Table</button><button data-v="list">List</button><button data-v="molar"><span class="lg">Molar mass</span><span class="sh">Mass</span></button></div>
+      <button class="ib" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </header>
+
+    <div class="tb" id="toolbar">
+      <div class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="in" id="q" type="search" placeholder="Search name, symbol or number" spellcheck="false" autocomplete="off" aria-label="Search elements"></div>
+      <label class="cb" data-tip="colour">Colour <select class="sel" id="colorBy" aria-label="Colour the table by">
+        <option value="cat">Category</option><option value="state">State at a temperature</option><option value="block">Block</option>
+        <option value="en">Electronegativity</option><option value="mp">Melting point</option><option value="dens">Density</option><option value="year">Discovery</option>
+      </select></label>
+      <div class="tw" id="tempWrap" hidden data-tip="temp"><input type="range" id="temp" min="0" max="6000" step="1" aria-label="Temperature"><b id="tempL"></b><button id="tempRoom">Room</button></div>
+    </div>
+
+    <main class="main" id="main"></main>
+
+    <!-- ===== Element details ===== -->
+    <div class="panel" id="pEl" role="dialog" aria-label="Element details">
+      <div class="p-hd"><button class="ib" id="elPrev" aria-label="Previous element"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><span id="elTitle"></span><button class="ib" id="elNext" aria-label="Next element"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button><button class="ib" data-close aria-label="Close details"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body" id="elBody"></div>
+    </div>
+
+    <!-- ===== Settings ===== -->
+    <div class="panel" id="pSet" role="dialog" aria-label="Settings">
+      <div class="p-hd"><span>Settings</span><button class="hw-q " id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+        <div><label class="lbl">Temperatures in</label><div class="tg" id="sUnit"><button data-v="C">°C</button><button data-v="K">Kelvin</button><button data-v="F">°F</button></div></div>
+        <div><label class="lbl">Start in</label><div class="tg" id="sStart"><button data-v="auto">Auto</button><button data-v="table">Table</button><button data-v="list">List</button><button data-v="molar">Molar mass</button></div><div class="hint" style="margin-top:6px">Auto shows the table when there's room and the list in a narrow block.</div></div>
+        <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+        <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
+        <div><label class="lbl">Zoom</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div></div>
+        <div class="hint">Data: PubChem periodic table (U.S. National Library of Medicine, public domain), checked by hand. Masses of elements with no stable isotope are for the most stable isotope.</div>
+        <div><button class="link" id="sReset">Reset settings</button></div>
+      </div>
+    </div>
+
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Exploring the table</h3><ul><li>Point at an element to preview it (in the space at the top of the table); click or tap it for everything about it. Use ‹ › in the details to step through them.</li><li>Each tile shows the atomic number, symbol and — when there’s room — the mass and name. A small dot marks radioactive elements.</li><li>The lanthanides (57–71) and actinides (89–103) sit in the two rows underneath, as in most textbooks.</li><li>With a keyboard: <b>/</b> jumps to search, the arrow keys move around the table and Enter opens an element.</li></ul></section>
+        <section><h3>Colour</h3><ul><li><b>Category</b> (alkali metals, halogens, noble gases…) — point at a name in the key to pick that group out.</li><li><b>State at a temperature</b>: drag the slider to see what is solid, liquid or gas at any temperature; <b>Room</b> jumps back to 25 °C.</li><li><b>Block</b> (s, p, d, f), <b>electronegativity</b>, <b>melting point</b>, <b>density</b> and <b>discovery</b> era. Hatched tiles have no data.</li></ul></section>
+        <section><h3>List & search</h3><ul><li>Search by name, symbol, number, category (“halogen”) or state (“gas” finds everything that’s a gas at room temperature). The table dims everything else; the list shows just the matches. Enter opens the best match.</li><li>The <b>List</b> sorts by number, name, mass, electronegativity, melting point, density or discovery.</li></ul></section>
+        <section><h3>Molar mass</h3><ul><li>Type a formula to get its molar mass in g/mol and how much of the mass each element makes up. Brackets, hydrates (CuSO₄·5H₂O) and a number in front (2H₂O) all work.</li><li>Capital letters matter: <b>Co</b> is cobalt, <b>CO</b> is carbon monoxide. Leave out charges.</li></ul></section>
+        <section><h3>About the data</h3><ul><li>Works offline — everything is built in. Data comes from PubChem’s periodic table (U.S. National Library of Medicine), checked by hand.</li><li>Masses are standard atomic weights; for elements with no stable isotope it’s the most stable isotope. Elements past 103 have only been made a few atoms at a time, so most of their properties are predicted or unknown.</li><li>Temperatures follow <b>Settings</b> (°C, kelvin or °F). Settings are saved on this device.</li></ul></section>
+
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>/</td><td>Search</td></tr><tr><td>Arrow keys</td><td>Move around the table · step through elements in the details</td></tr><tr><td>Enter</td><td>Open the element (or the best search match)</td></tr><tr><td>Esc</td><td>Clear the search · close a panel or this guide</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <script>
+  /* ==========================================================================
+     1. DATA
+     ========================================================================== */
+  const RAW=[
+'H|Hydrogen|1.008|1s1|2.2|13.598|g|13.81|20.28|0.00008988|nm|1766|+1,-1',
+'He|Helium|4.0026|1s2||24.587|g||4.22|0.0001785|ng|1868|0',
+'Li|Lithium|6.94|[He]2s1|0.98|5.392|s|453.65|1615|0.534|am|1817|+1',
+'Be|Beryllium|9.0122|[He]2s2|1.57|9.323|s|1560|2744|1.85|ae|1798|+2',
+'B|Boron|10.81|[He]2s2 2p1|2.04|8.298|s|2348|4273|2.37|md|1808|+3',
+'C|Carbon|12.011|[He]2s2 2p2|2.55|11.260|s|3823|4098|2.267|nm|Ancient|+4,+2,-4',
+'N|Nitrogen|14.007|[He]2s2 2p3|3.04|14.534|g|63.15|77.36|0.0012506|nm|1772|+5,+4,+3,+2,+1,-1,-2,-3',
+'O|Oxygen|15.999|[He]2s2 2p4|3.44|13.618|g|54.36|90.2|0.001429|nm|1774|-2',
+'F|Fluorine|18.998|[He]2s2 2p5|3.98|17.423|g|53.53|85.03|0.001696|ha|1886|-1',
+'Ne|Neon|20.180|[He]2s2 2p6||21.565|g|24.56|27.07|0.0008999|ng|1898|0',
+'Na|Sodium|22.990|[Ne]3s1|0.93|5.139|s|370.95|1156|0.97|am|1807|+1',
+'Mg|Magnesium|24.305|[Ne]3s2|1.31|7.646|s|923|1363|1.74|ae|1808|+2',
+'Al|Aluminium|26.982|[Ne]3s2 3p1|1.61|5.986|s|933.437|2792|2.70|pt|1825|+3',
+'Si|Silicon|28.085|[Ne]3s2 3p2|1.9|8.152|s|1687|3538|2.3296|md|1824|+4,+2,-4',
+'P|Phosphorus|30.974|[Ne]3s2 3p3|2.19|10.487|s|317.3|553.65|1.82|nm|1669|+5,+3,-3',
+'S|Sulfur|32.06|[Ne]3s2 3p4|2.58|10.360|s|388.36|717.75|2.067|nm|Ancient|+6,+4,-2',
+'Cl|Chlorine|35.45|[Ne]3s2 3p5|3.16|12.968|g|171.65|239.11|0.003214|ha|1774|+7,+5,+1,-1',
+'Ar|Argon|39.95|[Ne]3s2 3p6||15.760|g|83.8|87.3|0.0017837|ng|1894|0',
+'K|Potassium|39.098|[Ar]4s1|0.82|4.341|s|336.53|1032|0.89|am|1807|+1',
+'Ca|Calcium|40.078|[Ar]4s2|1|6.113|s|1115|1757|1.54|ae|1808|+2',
+'Sc|Scandium|44.956|[Ar]4s2 3d1|1.36|6.561|s|1814|3109|2.99|tm|1879|+3',
+'Ti|Titanium|47.867|[Ar]4s2 3d2|1.54|6.828|s|1941|3560|4.5|tm|1791|+4,+3,+2',
+'V|Vanadium|50.942|[Ar]4s2 3d3|1.63|6.746|s|2183|3680|6.0|tm|1801|+5,+4,+3,+2',
+'Cr|Chromium|51.996|[Ar]3d5 4s1|1.66|6.767|s|2180|2944|7.15|tm|1797|+6,+3,+2',
+'Mn|Manganese|54.938|[Ar]4s2 3d5|1.55|7.434|s|1519|2334|7.3|tm|1774|+7,+4,+3,+2',
+'Fe|Iron|55.845|[Ar]4s2 3d6|1.83|7.902|s|1811|3134|7.874|tm|Ancient|+3,+2',
+'Co|Cobalt|58.933|[Ar]4s2 3d7|1.88|7.881|s|1768|3200|8.86|tm|1735|+3,+2',
+'Ni|Nickel|58.693|[Ar]4s2 3d8|1.91|7.640|s|1728|3186|8.912|tm|1751|+3,+2',
+'Cu|Copper|63.546|[Ar]4s1 3d10|1.9|7.726|s|1357.77|2835|8.933|tm|Ancient|+2,+1',
+'Zn|Zinc|65.38|[Ar]4s2 3d10|1.65|9.394|s|692.68|1180|7.134|tm|1746|+2',
+'Ga|Gallium|69.723|[Ar]4s2 3d10 4p1|1.81|5.999|s|302.91|2477|5.91|pt|1875|+3',
+'Ge|Germanium|72.630|[Ar]4s2 3d10 4p2|2.01|7.900|s|1211.4|3106|5.323|md|1886|+4,+2',
+'As|Arsenic|74.922|[Ar]4s2 3d10 4p3|2.18|9.815|s|1090|887|5.776|md|Ancient|+5,+3,-3',
+'Se|Selenium|78.971|[Ar]4s2 3d10 4p4|2.55|9.752|s|493.65|958|4.809|nm|1817|+6,+4,-2',
+'Br|Bromine|79.904|[Ar]4s2 3d10 4p5|2.96|11.814|l|265.95|331.95|3.11|ha|1826|+5,+1,-1',
+'Kr|Krypton|83.798|[Ar]4s2 3d10 4p6|3|14.000|g|115.79|119.93|0.003733|ng|1898|0',
+'Rb|Rubidium|85.468|[Kr]5s1|0.82|4.177|s|312.46|961|1.53|am|1861|+1',
+'Sr|Strontium|87.62|[Kr]5s2|0.95|5.695|s|1050|1655|2.64|ae|1790|+2',
+'Y|Yttrium|88.906|[Kr]5s2 4d1|1.22|6.217|s|1795|3618|4.47|tm|1794|+3',
+'Zr|Zirconium|91.224|[Kr]5s2 4d2|1.33|6.634|s|2128|4682|6.52|tm|1789|+4',
+'Nb|Niobium|92.906|[Kr]5s1 4d4|1.6|6.759|s|2750|5017|8.57|tm|1801|+5,+3',
+'Mo|Molybdenum|95.95|[Kr]5s1 4d5|2.16|7.092|s|2896|4912|10.2|tm|1778|+6',
+'Tc|Technetium|96.906|[Kr]5s2 4d5|1.9|7.28|s|2430|4538|11|tm|1937|+7,+6,+4',
+'Ru|Ruthenium|101.07|[Kr]5s1 4d7|2.2|7.361|s|2607|4423|12.1|tm|1844|+3',
+'Rh|Rhodium|102.91|[Kr]5s1 4d8|2.28|7.459|s|2237|3968|12.4|tm|1803|+3',
+'Pd|Palladium|106.42|[Kr]4d10|2.2|8.337|s|1828.05|3236|12.0|tm|1803|+3,+2',
+'Ag|Silver|107.87|[Kr]5s1 4d10|1.93|7.576|s|1234.93|2435|10.501|tm|Ancient|+1',
+'Cd|Cadmium|112.41|[Kr]5s2 4d10|1.69|8.994|s|594.22|1040|8.69|tm|1817|+2',
+'In|Indium|114.82|[Kr]5s2 4d10 5p1|1.78|5.786|s|429.75|2345|7.31|pt|1863|+3',
+'Sn|Tin|118.71|[Kr]5s2 4d10 5p2|1.96|7.344|s|505.08|2875|7.287|pt|Ancient|+4,+2',
+'Sb|Antimony|121.76|[Kr]5s2 4d10 5p3|2.05|8.64|s|903.78|1860|6.685|md|Ancient|+5,+3,-3',
+'Te|Tellurium|127.60|[Kr]5s2 4d10 5p4|2.1|9.010|s|722.66|1261|6.232|md|1782|+6,+4,-2',
+'I|Iodine|126.90|[Kr]5s2 4d10 5p5|2.66|10.451|s|386.85|457.55|4.93|ha|1811|+7,+5,+1,-1',
+'Xe|Xenon|131.29|[Kr]5s2 4d10 5p6|2.6|12.130|g|161.36|165.03|0.005887|ng|1898|0',
+'Cs|Caesium|132.91|[Xe]6s1|0.79|3.894|s|301.59|944|1.93|am|1860|+1',
+'Ba|Barium|137.33|[Xe]6s2|0.89|5.212|s|1000|2170|3.62|ae|1808|+2',
+'La|Lanthanum|138.91|[Xe]6s2 5d1|1.1|5.577|s|1191|3737|6.15|la|1839|+3',
+'Ce|Cerium|140.12|[Xe]6s2 4f1 5d1|1.12|5.539|s|1071|3697|6.770|la|1803|+4,+3',
+'Pr|Praseodymium|140.91|[Xe]6s2 4f3|1.13|5.464|s|1204|3793|6.77|la|1885|+3',
+'Nd|Neodymium|144.24|[Xe]6s2 4f4|1.14|5.525|s|1294|3347|7.01|la|1885|+3',
+'Pm|Promethium|144.91|[Xe]6s2 4f5||5.55|s|1315|3273|7.26|la|1945|+3',
+'Sm|Samarium|150.36|[Xe]6s2 4f6|1.17|5.644|s|1347|2067|7.52|la|1879|+3,+2',
+'Eu|Europium|151.96|[Xe]6s2 4f7||5.670|s|1095|1802|5.24|la|1901|+3,+2',
+'Gd|Gadolinium|157.25|[Xe]6s2 4f7 5d1|1.2|6.150|s|1586|3546|7.90|la|1880|+3',
+'Tb|Terbium|158.93|[Xe]6s2 4f9||5.864|s|1629|3503|8.23|la|1843|+3',
+'Dy|Dysprosium|162.50|[Xe]6s2 4f10|1.22|5.939|s|1685|2840|8.55|la|1886|+3',
+'Ho|Holmium|164.93|[Xe]6s2 4f11|1.23|6.022|s|1747|2973|8.80|la|1878|+3',
+'Er|Erbium|167.26|[Xe]6s2 4f12|1.24|6.108|s|1802|3141|9.07|la|1843|+3',
+'Tm|Thulium|168.93|[Xe]6s2 4f13|1.25|6.184|s|1818|2223|9.32|la|1879|+3',
+'Yb|Ytterbium|173.05|[Xe]6s2 4f14||6.254|s|1092|1469|6.90|la|1878|+3,+2',
+'Lu|Lutetium|174.97|[Xe]6s2 4f14 5d1|1.27|5.426|s|1936|3675|9.84|la|1907|+3',
+'Hf|Hafnium|178.49|[Xe]6s2 4f14 5d2|1.3|6.825|s|2506|4876|13.3|tm|1923|+4',
+'Ta|Tantalum|180.95|[Xe]6s2 4f14 5d3|1.5|7.89|s|3290|5731|16.4|tm|1802|+5',
+'W|Tungsten|183.84|[Xe]6s2 4f14 5d4|2.36|7.98|s|3695|5828|19.3|tm|1783|+6',
+'Re|Rhenium|186.21|[Xe]6s2 4f14 5d5|1.9|7.88|s|3459|5869|20.8|tm|1925|+7,+6,+4',
+'Os|Osmium|190.23|[Xe]6s2 4f14 5d6|2.2|8.7|s|3306|5285|22.57|tm|1803|+4,+3',
+'Ir|Iridium|192.22|[Xe]6s2 4f14 5d7|2.2|9.1|s|2719|4701|22.42|tm|1803|+4,+3',
+'Pt|Platinum|195.08|[Xe]6s1 4f14 5d9|2.28|9|s|2041.55|4098|21.46|tm|1735|+4,+2',
+'Au|Gold|196.97|[Xe]6s1 4f14 5d10|2.54|9.226|s|1337.33|3129|19.282|tm|Ancient|+3,+1',
+'Hg|Mercury|200.59|[Xe]6s2 4f14 5d10|2|10.438|l|234.32|629.88|13.5336|tm|Ancient|+2,+1',
+'Tl|Thallium|204.38|[Xe]6s2 4f14 5d10 6p1|1.62|6.108|s|577|1746|11.8|pt|1861|+3,+1',
+'Pb|Lead|207.2|[Xe]6s2 4f14 5d10 6p2|2.33|7.417|s|600.61|2022|11.342|pt|Ancient|+4,+2',
+'Bi|Bismuth|208.98|[Xe]6s2 4f14 5d10 6p3|2.02|7.289|s|544.55|1837|9.807|pt|1753|+5,+3',
+'Po|Polonium|208.98|[Xe]6s2 4f14 5d10 6p4|2|8.417|s|527|1235|9.32|md|1898|+4,+2',
+'At|Astatine|209.99|[Xe]6s2 4f14 5d10 6p5|2.2|9.5|s|575||7|ha|1940|+7,+5,+3,+1,-1',
+'Rn|Radon|222.02|[Xe]6s2 4f14 5d10 6p6||10.745|g|202|211.45|0.00973|ng|1900|0',
+'Fr|Francium|223.02|[Rn]7s1|0.7|3.9|s|300|||am|1939|+1',
+'Ra|Radium|226.03|[Rn]7s2|0.9|5.279|s|973|1413|5|ae|1898|+2',
+'Ac|Actinium|227.03|[Rn]7s2 6d1|1.1|5.17|s|1324|3471|10.07|ac|1899|+3',
+'Th|Thorium|232.04|[Rn]7s2 6d2|1.3|6.08|s|2023|5061|11.72|ac|1828|+4',
+'Pa|Protactinium|231.04|[Rn]7s2 5f2 6d1|1.5|5.89|s|1845||15.37|ac|1913|+5,+4',
+'U|Uranium|238.03|[Rn]7s2 5f3 6d1|1.38|6.194|s|1408|4404|18.95|ac|1789|+6,+5,+4,+3',
+'Np|Neptunium|237.05|[Rn]7s2 5f4 6d1|1.36|6.266|s|917|4175|20.25|ac|1940|+6,+5,+4,+3',
+'Pu|Plutonium|244.06|[Rn]7s2 5f6|1.28|6.06|s|913|3501|19.84|ac|1940|+6,+5,+4,+3',
+'Am|Americium|243.06|[Rn]7s2 5f7|1.3|5.993|s|1449|2284|13.69|ac|1944|+6,+5,+4,+3',
+'Cm|Curium|247.07|[Rn]7s2 5f7 6d1|1.3|6.02|s|1618|3400|13.51|ac|1944|+3',
+'Bk|Berkelium|247.07|[Rn]7s2 5f9|1.3|6.23|s|1323||14|ac|1949|+4,+3',
+'Cf|Californium|251.08|[Rn]7s2 5f10|1.3|6.30|s|1173|||ac|1950|+3',
+'Es|Einsteinium|252.08|[Rn]7s2 5f11|1.3|6.42|s|1133|||ac|1952|+3',
+'Fm|Fermium|257.10|[Rn]7s2 5f12|1.3|6.50|s|1800|||ac|1952|+3',
+'Md|Mendelevium|258.10|[Rn]7s2 5f13|1.3|6.58|s|1100|||ac|1955|+3,+2',
+'No|Nobelium|259.10|[Rn]7s2 5f14|1.3|6.65|s|1100|||ac|1957|+3,+2',
+'Lr|Lawrencium|266.12|[Rn]7s2 5f14 6d1|1.3||s|1900|||ac|1961|+3',
+'Rf|Rutherfordium|267.12|[Rn]7s2 5f14 6d2*|||s?||||tm|1964|+4',
+'Db|Dubnium|268.13|[Rn]7s2 5f14 6d3*|||s?||||tm|1967|+5,+4,+3',
+'Sg|Seaborgium|269.13|[Rn]7s2 5f14 6d4*|||s?||||tm|1974|+6,+5,+4,+3,0',
+'Bh|Bohrium|270.13|[Rn]7s2 5f14 6d5*|||s?||||tm|1981|+7,+5,+4,+3',
+'Hs|Hassium|269.13|[Rn]7s2 5f14 6d6*|||s?||||tm|1984|+8,+6,+5,+4,+3,+2',
+'Mt|Meitnerium|277.15|[Rn]7s2 5f14 6d7*|||s?||||tm|1982|',
+'Ds|Darmstadtium|282.17|[Rn]7s2 5f14 6d8*|||s?||||tm|1994|',
+'Rg|Roentgenium|282.17|[Rn]7s2 5f14 6d9*|||s?||||tm|1994|',
+'Cn|Copernicium|286.18|[Rn]7s2 5f14 6d10*|||s?||||tm|1996|',
+'Nh|Nihonium|286.18|[Rn]7s2 5f14 6d10 7p1*|||s?||||pt|2004|',
+'Fl|Flerovium|290.19|[Rn]7s2 5f14 6d10 7p2*|||s?||||pt|1998|',
+'Mc|Moscovium|290.20|[Rn]7s2 5f14 6d10 7p3*|||s?||||pt|2003|',
+'Lv|Livermorium|293.21|[Rn]7s2 5f14 6d10 7p4*|||s?||||pt|2000|',
+'Ts|Tennessine|294.21|[Rn]7s2 5f14 6d10 7p5*|||s?||||ha|2010|',
+'Og|Oganesson|295.22|[Rn]7s2 5f14 6d10 7p6*|||g?||||ng|2006|'
+  ];
+  const USES=['',
+    'Rocket fuel, fuel cells and making ammonia for fertiliser','Party balloons, cooling MRI magnets and deep-sea diving gas','Rechargeable batteries and mood-stabilising medicine','Light, stiff alloys for aircraft and X-ray windows','Heat-proof glass (Pyrex), detergents and nuclear control rods','All living things, steel and fuels — as diamond and graphite','Fertilisers, keeping packaged food fresh, liquid-nitrogen cooling','Breathing, steelmaking, hospital oxygen and rocket fuel','Toothpaste (fluoride), non-stick Teflon pans and refrigerants','Glowing red-orange signs and lasers',
+    'Table salt, yellow street lamps and soap','Light alloys for cars and laptops, bright white fireworks','Drink cans, foil, aircraft and window frames','Computer chips, solar cells, glass and concrete','Fertilisers, matches — and the backbone of DNA','Sulfuric acid, toughening rubber, fertilisers','Clean drinking water, PVC plastic and bleach','Light bulbs, shielding gas for welding, double glazing','Fertilisers (potash); nerves and muscles depend on it','Bones and teeth, cement, chalk and limestone',
+    'Light aluminium alloys for bikes and aircraft, stadium lights','Aircraft, hip implants, white paint (titanium dioxide)','Tough steel for tools and springs','Stainless steel and shiny chrome plating','Steelmaking and batteries','Steel, bridges, cars; carries oxygen in your blood','Blue glass and paints, magnets, lithium-ion batteries','Stainless steel, coins and batteries','Electrical wiring, plumbing pipes and coins','Galvanising steel against rust, batteries, brass',
+    'LEDs and computer chips — it melts in your hand','Fibre optics, infrared lenses, early transistors','Gallium arsenide chips, wood preservative; poisonous','Photocopiers, solar cells and colouring glass','Flame retardants, photography and medicines','Bright camera-flash lamps and energy-saving windows','Atomic clocks and research','Red fireworks and emergency flares','Red colour in screens, lasers, superconductors','Nuclear fuel cladding and ceramic knives',
+    'Superconducting magnets in MRI scanners, jet engines','Strong high-temperature steel, lubricants','Medical scans (Tc-99m) — the first man-made element','Hard disk drives and electrical contacts','Car catalytic converters and mirrors','Catalytic converters, electronics and jewellery','Jewellery, mirrors, electronics, antibacterial coatings','Rechargeable Ni-Cd batteries and pigments; toxic','Touchscreens and flat screens (indium tin oxide)','Tin cans (tin plating), solder and bronze',
+    'Flame retardants and lead-acid batteries','Solar panels and rewritable discs','Antiseptic, iodised salt; needed by your thyroid','Car headlights, ion engines for spacecraft, anaesthesia','Atomic clocks — the second is defined by caesium','X-ray “barium meals” and green fireworks','Camera lenses and hybrid-car batteries','Lighter flints, self-cleaning ovens, polishing glass','Strong magnets, yellow glass, welders’ goggles','Super-strong magnets in headphones, motors and wind turbines',
+    'Glow-in-the-dark paint and nuclear batteries; radioactive','Magnets and cancer treatment','Red and blue screen colours, anti-forgery marks on euro notes','MRI contrast agents and nuclear reactors','Green screen colours and magnets in motors','Magnets for electric cars and wind turbines','Medical lasers and the strongest man-made magnetic fields','Boosting signals in fibre-optic cables, pink glass','Portable X-ray machines and lasers','Atomic clocks and lasers',
+    'PET scan detectors and cancer therapy','Nuclear control rods and microchips','Capacitors in phones and laptops, medical implants','Light-bulb filaments and drill bits — the highest melting point of all','Jet engine turbine blades','Fountain-pen tips — the densest element','Spark plugs and very hard alloys','Catalytic converters, jewellery and cancer drugs','Jewellery, coins and electronics','Old thermometers and fluorescent lamps; toxic',
+    'Heart scans in medicine; very toxic','Car batteries and radiation shielding','Stomach medicine and lead-free solder','Anti-static brushes; very radioactive','Cancer research — the rarest natural element','Radioactive gas that seeps from rocks','Research only — extremely rare and radioactive','Old glow-in-the-dark watch dials, early cancer treatment','Cancer therapy research and neutron sources','Old gas-lamp mantles, a possible nuclear fuel',
+    'Research only — rare and radioactive','Nuclear power stations and fuel','Neutron detectors and research','Nuclear reactors and power for space probes','Household smoke detectors','X-ray instruments on Mars rovers, research','Research — used to make heavier elements','Starting nuclear reactors, finding oil and gold','Research only','Research only',
+    'Research only','Research only','Research only'
+  ];
+  // Elements 104–118: made a few atoms at a time.
+  for(let z=104;z<=118;z++) USES[z]='Research only — made a few atoms at a time and gone in seconds or less';
+
+  const CATS={am:['Alkali metal','#e16259'],ae:['Alkaline earth metal','#d9730d'],tm:['Transition metal','#cb912f'],pt:['Post-transition metal','#4dab9a'],md:['Metalloid','#2f9e9e'],
+    nm:['Nonmetal','#529cca'],ha:['Halogen','#6f7fd6'],ng:['Noble gas','#9a6dd7'],la:['Lanthanide','#e255a1'],ac:['Actinide','#9f6b53']};
+  const STATES={s:['Solid','#8d9aa6'],l:['Liquid','#529cca'],g:['Gas','#e255a1'],u:['Unknown','']};
+  const BLOCKS={s:['s-block','#e16259'],p:['p-block','#dfab01'],d:['d-block','#529cca'],f:['f-block','#4dab9a']};
+  const ALIASES={aluminum:13,cesium:55,sulphur:16};
+
+  // Where each element sits: period 1–7 rows, f-block rows 9 and 10.
+  function place(z){
+    if(z===1) return [1,1]; if(z===2) return [1,18];
+    const per=[[3,10,2],[11,18,3],[19,36,4],[37,54,5],[55,86,6],[87,118,7]];
+    for(const [a,b,p] of per){
+      if(z<a||z>b) continue;
+      const o=z-a;
+      if(p<=3) return [p,o<2?o+1:o+11];
+      if(p<=5) return [p,o+1];
+      if(o<2) return [p,o+1];
+      if(o<17) return [p===6?9:10,o+1];          // La–Lu / Ac–Lr: f-block rows, columns 3–17
+      return [p,o-13];                            // Hf… / Rf…: columns 4–18
+    }
+  }
+  const EL=[null];
+  RAW.forEach((r,i)=>{
+    const f=r.split('|'), z=i+1, [row,col]=place(z);
+    const num=v=>v===''?null:+v;
+    EL.push({z,sym:f[0],name:f[1],mass:+f[2],cfgRaw:f[3],en:num(f[4]),ie:num(f[5]),
+      state:f[6].replace('?',''),pred:f[6].includes('?'),mp:num(f[7]),bp:num(f[8]),dens:num(f[9]),cat:f[10],year:f[11],ox:f[12],
+      row,col,period:row>=9?(row===9?6:7):row,group:row>=9?null:col,
+      block:row>=9?'f':(col<=2||z===2)?'s':col>=13?'p':'d',
+      radio:z===43||z===61||z>=84,
+      synthetic:z===43||z===61||z>=93});
+  });
+
+  /* Electron configuration in textbook order ([Ar] 3d⁶ 4s²) and electrons per shell. */
+  const CORE={He:[2],Ne:[2,8],Ar:[2,8,8],Kr:[2,8,18,8],Xe:[2,8,18,18,8],Rn:[2,8,18,32,18,8]};
+  const LORD={s:0,p:1,d:2,f:3};
+  function cfgParts(e){
+    const raw=e.cfgRaw.replace('*','').replace(/\(.*?\)/g,'');
+    const core=(/\[(\w+)\]/.exec(raw)||[])[1]||'';
+    const orbs=[...raw.replace(/\[\w+\]/,'').matchAll(/(\d)([spdf])(\d+)/g)].map(m=>({n:+m[1],l:m[2],c:+m[3]}));
+    orbs.sort((a,b)=>a.n-b.n||LORD[a.l]-LORD[b.l]);
+    return {core,orbs};
+  }
+  function cfgHTML(e){
+    const {core,orbs}=cfgParts(e);
+    return (core?'['+core+'] ':'')+orbs.map(o=>o.n+o.l+'<sup>'+o.c+'</sup>').join(' ')+(e.cfgRaw.includes('*')?' <small>(predicted)</small>':'');
+  }
+  function shells(e){
+    const {core,orbs}=cfgParts(e);
+    const s=(CORE[core]||[]).slice();
+    orbs.forEach(o=>{ while(s.length<o.n) s.push(0); s[o.n-1]+=o.c; });
+    return s;
+  }
+
+  /* ==========================================================================
+     2. STATE & PERSISTENCE
+     ========================================================================== */
+  const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
+  const KEY='pt1_'+INSTANCE;
+  const ACCENTS=['#529cca','#4dab9a','#d9730d','#9a6dd7','#e255a1','#dfab01'];
+  const DEF={theme:'auto',accent:'#529cca',unit:'C',start:'auto',color:'cat',temp:298,zoom:100,view:'',sort:'z',formula:''};
+  let S={...DEF};
+  const $=id=>document.getElementById(id);
+  const _mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function effectiveTheme(){ return S.theme==='auto'?(_mq.matches?'dark':'light'):S.theme; }
+  function cleanS(s){
+    s={...DEF,...(s&&typeof s==='object'?s:{})};
+    if(!['auto','dark','light'].includes(s.theme)) s.theme=DEF.theme;
+    if(!/^#[0-9a-f]{6}$/i.test(s.accent||'')) s.accent=DEF.accent;
+    if(!['C','K','F'].includes(s.unit)) s.unit='C';
+    if(!['auto','table','list','molar'].includes(s.start)) s.start='auto';
+    if(!['cat','state','block','en','mp','dens','year'].includes(s.color)) s.color='cat';
+    if(!['','table','list','molar'].includes(s.view)) s.view='';
+    if(!['z','name','mass','en','mp','dens','year'].includes(s.sort)) s.sort='z';
+    s.temp=Math.max(0,Math.min(6000,Math.round(+s.temp)||298));
+    s.zoom=Math.max(70,Math.min(140,Math.round(+s.zoom/5)*5||100));
+    s.formula=String(s.formula||'').slice(0,80);
+    return s;
+  }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+  try{ S=cleanS(JSON.parse(localStorage.getItem(KEY)||'null')); }catch(e){ S={...DEF}; }
+
+  /* ==========================================================================
+     3. HELPERS & FORMATTING
+     ========================================================================== */
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  let toastT;
+  function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2000); }
+  async function copyText(text){
+    try{ await navigator.clipboard.writeText(text); return true; }catch(e){}
+    try{ const ta=document.createElement('textarea'); ta.value=text; ta.style.cssText='position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok; }catch(e){ return false; }
+  }
+  const round=(v,d)=>{ const p=Math.pow(10,d); return Math.round(v*p)/p; };
+  function temp(K,withAll){
+    if(K==null) return '—';
+    const c=K-273.15, f=c*9/5+32;
+    const main=S.unit==='K'?round(K,2)+' K':S.unit==='F'?Math.round(f)+' °F':Math.round(c*10)/10+' °C';
+    if(!withAll) return main;
+    const other=S.unit==='K'?Math.round(c*10)/10+' °C':round(K,2)+' K';
+    return main+' <small>('+other+')</small>';
+  }
+  function massStr(e,short){ return short?String(Number(e.mass.toFixed(e.mass>=100?2:3))):String(e.mass); }
+  function densStr(e){
+    if(e.dens==null) return '—';
+    if(e.state==='g') return round(e.dens*1000,4)+' g/L <small>(as a gas)</small>';
+    return e.dens+' g/cm³';
+  }
+  function yearStr(e){ return e.year==='Ancient'?'Known since ancient times':e.year; }
+  function oxStr(e){ return e.ox?e.ox.split(',').map(x=>x.trim()).map(x=>x==='0'?'0':x.replace('-','−')).join(', '):'—'; }
+  // State at temperature T (kelvin), from the melting and boiling points.
+  function stateAt(e,T){
+    const {mp,bp}=e;
+    if(e.z===2) return bp!=null&&T>=bp?'g':'l';         // helium never freezes at normal pressure
+    if(mp!=null&&bp!=null&&bp<mp) return T>=bp?'g':'s';   // arsenic sublimes
+    if(mp==null) return 'u';
+    if(T<mp) return 's';
+    if(bp==null) return 'u';
+    return T<bp?'l':'g';
+  }
+  const ROOM=298;
+
+  /* ==========================================================================
+     4. COLOURING
+     ========================================================================== */
+  const NUMERIC={en:{key:'en',name:'Electronegativity',lo:0.7,hi:3.98,fmt:v=>v.toFixed(2),note:'Pauling scale · how strongly an atom pulls on shared electrons'},
+    mp:{key:'mp',name:'Melting point',log:false,lo:0,hi:3700,fmt:v=>temp(v),note:'Darker = higher melting point'},
+    dens:{key:'dens',name:'Density',log:true,lo:0.00008,hi:22.6,fmt:v=>v<0.01?round(v*1000,2)+' g/L':v+' g/cm³',note:'Log scale · gases are far lighter than solids'}};
+  const GRAD=['#bfe3f2','#7fc4e6','#4a9fd1','#3a6fb5','#4b3f99'];
+  function gradColor(t){ t=Math.max(0,Math.min(1,t)); const i=t*(GRAD.length-1), a=Math.floor(i), b=Math.min(GRAD.length-1,a+1), k=i-a;
+    const h=x=>[1,3,5].map(j=>parseInt(x.slice(j,j+2),16)); const A=h(GRAD[a]),B=h(GRAD[b]);
+    return '#'+A.map((v,j)=>Math.round(v+(B[j]-v)*k).toString(16).padStart(2,'0')).join(''); }
+  function eraOf(e){ if(e.year==='Ancient') return 'anc'; const y=+e.year; return y<1800?'e18':y<1900?'e19':y<1950?'e20':'e21'; }
+  const ERAS={anc:['Ancient','#9f6b53'],e18:['Before 1800','#d9730d'],e19:['1800s','#dfab01'],e20:['1900–1949','#4dab9a'],e21:['1950 onwards','#529cca']};
+  function colorOf(e){
+    switch(S.color){
+      case 'cat': return CATS[e.cat][1];
+      case 'block': return BLOCKS[e.block][1];
+      case 'year': return ERAS[eraOf(e)][1];
+      case 'state': { const s=stateAt(e,S.temp); return s==='u'?null:STATES[s][1]; }
+      default: {
+        const N=NUMERIC[S.color], v=e[N.key]; if(v==null) return null;
+        const t=N.log?(Math.log10(v)-Math.log10(N.lo))/(Math.log10(N.hi)-Math.log10(N.lo)):(v-N.lo)/(N.hi-N.lo);
+        return gradColor(t);
+      }
+    }
+  }
+  function legendHTML(){
+    const it=(k,[name,c],btn)=>`<${btn?'button':'span'} class="lg-it${hl===k?' on':''}" ${btn?`data-hl="${k}"`:''}><span class="lg-sw" style="--c:${c}"></span>${name}</${btn?'button':'span'}>`;
+    switch(S.color){
+      case 'cat': return Object.entries(CATS).map(([k,v])=>it(k,v,true)).join('')+'<span class="lg-note">Point at a category to pick it out · the dot marks radioactive elements</span>';
+      case 'block': return Object.entries(BLOCKS).map(([k,v])=>it(k,v,true)).join('')+'<span class="lg-note">The block is the type of orbital the outermost electrons fill</span>';
+      case 'year': return Object.entries(ERAS).map(([k,v])=>it(k,v,true)).join('');
+      case 'state': return ['s','l','g'].map(k=>it(k,STATES[k],true)).join('')+`<span class="lg-it"><span class="lg-sw" style="background:repeating-linear-gradient(135deg,var(--card2) 0 3px,var(--card) 3px 6px)"></span>Not known</span><span class="lg-note">At ${temp(S.temp)} and normal air pressure</span>`;
+      default: { const N=NUMERIC[S.color];
+        return `<div class="lg-grad"><span>${N.fmt(N.lo)}</span><span class="lg-bar" style="background:linear-gradient(90deg,${GRAD.map(c=>c).join(',')})"></span><span>${N.fmt(N.hi)}</span></div><span class="lg-it"><span class="lg-sw" style="background:repeating-linear-gradient(135deg,var(--card2) 0 3px,var(--card) 3px 6px)"></span>No data</span><span class="lg-note">${N.note}</span>`; }
+    }
+  }
+  function groupOf(e){ return S.color==='cat'?e.cat:S.color==='block'?e.block:S.color==='year'?eraOf(e):S.color==='state'?stateAt(e,S.temp):null; }
+
+  /* ==========================================================================
+     5. TABLE
+     ========================================================================== */
+  let sel=null;      // element shown in the info box
+  let hl=null;       // legend group picked out
+  function view(){
+    if(S.view) return S.view;
+    if(S.start!=='auto') return S.start;
+    return $('app').clientWidth<480?'list':'table';
+  }
+  function tileHTML(e){
+    const c=colorOf(e);
+    return `<button class="el${c?'':' nod'}${e.radio?' radio':''}" data-z="${e.z}" data-tip="el" style="grid-row:${e.row};grid-column:${e.col};${c?'--c:'+c:''}" aria-label="${esc(e.name)}, ${e.z}"><span class="z">${e.z}</span><span class="s">${e.sym}</span><span class="n">${esc(e.name)}</span><span class="m">${massStr(e,true)}</span></button>`;
+  }
+  function drawTable(){
+    let h='<div class="pt"><div class="grid" id="grid">';
+    for(let z=1;z<=118;z++) h+=tileHTML(EL[z]);
+    h+=`<div class="el ph" style="grid-row:6;grid-column:3" data-tip="ph-la">57–71</div><div class="el ph" style="grid-row:7;grid-column:3" data-tip="ph-ac">89–103</div>`;
+    h+=`<div class="info" id="info"></div>`;
+    h+='</div><div class="legend" id="legend"></div></div>';
+    $('main').innerHTML=h;
+    drawInfo(); drawLegend(); applyDim();
+  }
+  function drawLegend(){ const l=$('legend'); if(l) l.innerHTML=legendHTML(); }
+  function recolor(){
+    document.querySelectorAll('#grid .el[data-z]').forEach(b=>{ const e=EL[+b.dataset.z], c=colorOf(e); b.classList.toggle('nod',!c); if(c) b.style.setProperty('--c',c); else b.style.removeProperty('--c'); });
+    drawLegend(); applyDim(); drawInfo();
+  }
+  function drawInfo(){
+    const box=$('info'); if(!box) return;
+    const e=EL[sel||0];
+    if(!e){ box.innerHTML=`<div class="txt"><h3>Tap an element</h3><div class="hintline">${matches?matches.size+' match'+(matches.size===1?'':'es')+' · ':''}Point at one to preview it here; tap for everything about it.</div></div>`; return; }
+    const c=colorOf(e);
+    const extra=S.color==='state'?STATES[stateAt(e,S.temp)][0]+' at '+temp(S.temp):S.color==='en'?'Electronegativity '+(e.en??'—'):S.color==='mp'?'Melts at '+temp(e.mp):S.color==='dens'?'Density '+densStr(e).replace(/<[^>]+>/g,''):S.color==='year'?yearStr(e):CATS[e.cat][0];
+    box.innerHTML=`<div class="big" style="${c?'--c:'+c:''}"><b>${e.sym}</b><span>${e.z}</span></div><div class="txt"><h3>${esc(e.name)}</h3><div>${massStr(e)} u · ${esc(extra)}</div><div class="cfg">${cfgHTML(e)}</div></div>`;
+  }
+  // Search matches and the legend pick dim everything else.
+  let matches=null;
+  function applyDim(){
+    document.querySelectorAll('#grid .el[data-z]').forEach(b=>{
+      const e=EL[+b.dataset.z];
+      const off=(matches&&!matches.has(e.z))||(hl!=null&&groupOf(e)!==hl);
+      b.classList.toggle('dim',off);
+    });
+  }
+
+  /* ==========================================================================
+     6. LIST
+     ========================================================================== */
+  const SORTS={z:['Number',e=>e.z],name:['Name',e=>e.name],mass:['Mass',e=>e.mass],en:['Electronegativity',e=>e.en],mp:['Melting point',e=>e.mp],dens:['Density',e=>e.dens],year:['Discovered',e=>e.year==='Ancient'?0:+e.year]};
+  function listValue(e){
+    switch(S.sort){
+      case 'en': return [e.en??'—','electroneg.'];
+      case 'mp': return [temp(e.mp),'melting point'];
+      case 'dens': return [densStr(e).replace(/<small>.*<\/small>/,''),'density'];
+      case 'year': return [e.year,'discovered'];
+      default: return [massStr(e,true),'u'];
+    }
+  }
+  function drawList(){
+    const arr=[];
+    for(let z=1;z<=118;z++) if(!matches||matches.has(z)) arr.push(EL[z]);
+    // Name and mass A→Z, discovery oldest first, the rest highest first; no data last.
+    const f=SORTS[S.sort][1], desc=['en','mp','dens'].includes(S.sort);
+    arr.sort((a,b)=>{
+      const x=f(a), y=f(b);
+      if(x==null||y==null) return (x==null)-(y==null)||a.z-b.z;
+      if(typeof x==='string') return x.localeCompare(y);
+      return (desc?y-x:x-y)||a.z-b.z;
+    });
+    const opts=Object.entries(SORTS).map(([k,[n]])=>`<option value="${k}"${k===S.sort?' selected':''}>${n}</option>`).join('');
+    let h=`<div class="lst-hd"><span>${arr.length} element${arr.length===1?'':'s'}</span><span style="flex:1"></span><label class="cb">Sort <select class="sel" id="sortBy" aria-label="Sort by">${opts}</select></label></div><div class="lst">`;
+    h+=arr.length?arr.map(e=>{ const c=colorOf(e), [v,u]=listValue(e);
+      return `<button class="row" data-z="${e.z}" data-tip="el"><span class="rz">${e.z}</span><span class="rs" style="${c?'--c:'+c:''}">${e.sym}</span><span class="rn"><b>${esc(e.name)}</b><span>${CATS[e.cat][0]}${e.radio?' · radioactive':''}</span></span><span class="rv">${v}<small>${u}</small></span></button>`; }).join('')
+      :`<div class="empty">No element matches “${esc($('q').value)}”.</div>`;
+    h+='</div>';
+    $('main').innerHTML=h;
+    $('sortBy').addEventListener('change',e=>{ S.sort=e.target.value; save(); drawList(); });
+  }
+
+  /* ==========================================================================
+     7. ELEMENT DETAILS
+     ========================================================================== */
+  let cur=null;
+  function openEl(z){
+    cur=z; const e=EL[z]; if(!e) return;
+    const c=CATS[e.cat][1];
+    const sh=shells(e);
+    const rs=stateAt(e,ROOM);
+    const notes=[];
+    if(z===2) notes.push('Helium only becomes solid under high pressure.');
+    if(z===6) notes.push('At normal pressure carbon turns straight from solid to gas (it sublimes) at about 3,900 K.');
+    if(e.mp!=null&&e.bp!=null&&e.bp<e.mp) notes.push('At normal pressure it turns straight from solid to gas (sublimes) at '+temp(e.bp)+'; it only melts under pressure.');
+    if(e.radio&&!(z>=90&&z<=92)) notes.push('No stable isotope: the mass shown is for its most stable isotope.');
+    const F=(k,v,tip)=>`<div class="d-f"${tip?` data-tip="${tip}"`:''}><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    const ieKJ=e.ie!=null?Math.round(e.ie*96.485):null;
+    $('elTitle').textContent=e.z+' · '+e.name;
+    $('elBody').innerHTML=`
+      <div class="d-top"><div class="d-tile" style="--c:${c}"><span class="z">${e.z}</span><b>${e.sym}</b><span>${massStr(e,true)}</span></div>
+        <div class="d-name"><h2>${esc(e.name)}</h2><div><span class="tag" style="--c:${c}">${CATS[e.cat][0]}</span>${e.radio?'<span class="tag">Radioactive</span>':''}${e.synthetic?'<span class="tag">Made in a lab</span>':''}</div></div></div>
+      <div class="d-uses"><b>Used for</b>${esc(USES[z])}</div>
+      <div class="d-grid">
+        ${F('Atomic number',e.z,'d-z')}
+        ${F('Atomic mass',massStr(e)+' u','d-mass')}
+        ${F('Group · period · block',(e.group?'Group '+e.group:'f-block (no group number)')+' · period '+e.period+' · '+e.block+'-block','d-gpb')}
+        ${F('State at room temperature',(rs==='u'?(e.pred?STATES[e.state][0]+' (predicted)':'Unknown'):STATES[rs][0]+(e.pred?' (predicted)':'')),'d-state')}
+        ${F('Electron configuration',cfgHTML(e),'d-cfg')}
+        ${F('Electrons per shell',sh.join(', '),'d-shell')}
+        ${F('Electronegativity',e.en!=null?e.en+' <small>Pauling</small>':'—','d-en')}
+        ${F('First ionisation energy',e.ie!=null?e.ie+' eV <small>('+ieKJ+' kJ/mol)</small>':'—','d-ie')}
+        ${F('Oxidation states',oxStr(e),'d-ox')}
+        ${F('Melting point',z===2?'— <small>(needs high pressure)</small>':temp(e.mp,true),'')}
+        ${F('Boiling point',temp(e.bp,true),'')}
+        ${F('Density',densStr(e),'')}
+        ${F('Discovered',yearStr(e),'')}
+      </div>
+      ${notes.length?`<div class="hint">${notes.join(' ')}</div>`:''}
+      <div class="d-links"><a href="https://en.wikipedia.org/wiki/${encodeURIComponent(e.name+(e.name==='Mercury'?'_(element)':''))}" target="_blank" rel="noopener">Read more on Wikipedia ↗</a><span style="flex:1"></span><button class="link" id="elMolar">Use in molar mass</button></div>`;
+    $('elPrev').disabled=z===1; $('elNext').disabled=z===118;
+    $('elMolar').onclick=()=>{ closePanels(); setView('molar'); const i=$('mmIn'); if(i){ i.value=e.sym; S.formula=e.sym; save(); mmRun(); i.focus(); i.setSelectionRange(i.value.length,i.value.length); } };
+    if(!$('pEl').classList.contains('open')) openPanel('pEl');
+    $('elBody').scrollTop=0;
+    sel=z; drawInfo();
+    coach('details','Use ‹ › to step through the elements. Melting and boiling points follow the unit in Settings, and “Use in molar mass” adds the symbol to the calculator.');
+  }
+  $('elPrev').onclick=()=>{ if(cur>1) openEl(cur-1); };
+  $('elNext').onclick=()=>{ if(cur<118) openEl(cur+1); };
+
+  /* ==========================================================================
+     8. MOLAR MASS
+     ========================================================================== */
+  const SYM={}; for(let z=1;z<=118;z++) SYM[EL[z].sym]=EL[z];
+  function mmErr(m){ const e=new Error(m); e.mm=true; throw e; }
+  // formula := part ((· | . | *) coef? part)*   part := (element | (part) | [part])count?…
+  function parseFormula(src){
+    let s=src.replace(/\s+/g,'').replace(/[₀-₉]/g,d=>String.fromCharCode(d.charCodeAt(0)-0x2050));
+    if(!s) return null;
+    if(/[\^⁺⁻]|[+\-]$/.test(s)) mmErr('Leave out charges — type the formula on its own, e.g. SO4 instead of SO4²⁻.');
+    if(/^[a-z]/.test(s)) mmErr('Element symbols start with a capital letter — like H2O and NaCl, not h2o and nacl.');
+    let i=0;
+    const num=()=>{ const m=/^\d+/.exec(s.slice(i)); if(!m) return null; i+=m[0].length; return +m[0]; };
+    function part(close){
+      const tally={};
+      const add=(t,k)=>{ for(const x in t) tally[x]=(tally[x]||0)+t[x]*k; };
+      while(i<s.length){
+        const c=s[i];
+        if(c==='('||c==='['||c==='{'){
+          i++; const want={'(':')','[':']','{':'}'}[c];
+          const inner=part(want);
+          if(s[i]!==want) mmErr('A bracket “'+c+'” isn’t closed.');
+          i++; const k=num(); if(k===0) mmErr('A count can’t be 0.'); add(inner,k||1); continue;
+        }
+        if(c===')'||c===']'||c==='}'){ if(c===close) return tally; mmErr('There’s an extra “'+c+'”.'); }
+        if(c==='·'||c==='.'||c==='*'||c==='•'){ if(close) mmErr('A “·” can’t go inside brackets.'); return tally; }
+        if(/[A-Z]/.test(c)){
+          let sym=c; if(/[a-z]/.test(s[i+1]||'')&&SYM[c+s[i+1]]) sym=c+s[i+1];
+          else if(/[a-z]/.test(s[i+1]||'')&&!SYM[c]) mmErr('“'+c+s[i+1]+'” isn’t an element symbol.');
+          if(!SYM[sym]) mmErr('“'+sym+'” isn’t an element symbol.');
+          i+=sym.length; const k=num(); if(k===0) mmErr('A count can’t be 0.'); add({[sym]:1},k||1); continue;
+        }
+        if(/[a-z]/.test(c)) mmErr('“'+c+'” — element symbols start with a capital letter (Co is cobalt, CO is carbon monoxide).');
+        if(/\d/.test(c)) mmErr('A number has to come after an element or a bracket (or at the very start, like 2H2O).');
+        mmErr('“'+c+'” isn’t allowed in a formula.');
+      }
+      if(close) mmErr('A bracket isn’t closed.');
+      return tally;
+    }
+    const total={};
+    let first=true;
+    while(i<s.length||first){
+      const k=num()||1;
+      const t=part(null);
+      if(!Object.keys(t).length) mmErr(first?'Add a formula after the number, like 2H2O.':'Something’s missing after “·”.');
+      first=false;
+      for(const x in t) total[x]=(total[x]||0)+t[x]*k;
+      if(i<s.length){ i++; if(i>=s.length) mmErr('Something’s missing after “·”.'); }
+    }
+    return total;
+  }
+  function fmtFormula(src){ return esc(src.replace(/\s+/g,'')).replace(/([A-Za-z\)\]\}])(\d+)/g,'$1<sub>$2</sub>').replace(/[.*•]/g,'·'); }
+  const EXAMPLES=['H2O','CO2','NaCl','C6H12O6','Ca(OH)2','H2SO4','CuSO4·5H2O','KMnO4','C2H5OH','Fe2O3'];
+  function drawMolar(){
+    $('main').innerHTML=`<div class="mm">
+      <div class="card"><label class="lbl" for="mmIn">Chemical formula</label>
+        <input class="in" id="mmIn" placeholder="e.g. H2SO4 or CuSO4·5H2O" spellcheck="false" autocomplete="off" autocapitalize="off" data-tip="mmin">
+        <div class="mm-ex">${EXAMPLES.map(x=>`<button class="chip" data-f="${esc(x)}">${fmtFormula(x)}</button>`).join('')}</div></div>
+      <div class="card" id="mmOut"></div></div>`;
+    $('mmIn').value=S.formula||'';
+    $('mmIn').addEventListener('input',()=>{ S.formula=$('mmIn').value.slice(0,80); save(); mmRun(); });
+    $('mmIn').addEventListener('keydown',e=>{ if(e.key==='Enter') mmRun(); });
+    $('main').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ $('mmIn').value=b.dataset.f; S.formula=b.dataset.f; save(); mmRun(); });
+    mmRun();
+  }
+  function mmRun(){
+    const out=$('mmOut'), src=$('mmIn').value; if(!out) return;
+    let t;
+    try{ t=parseFormula(src); }catch(e){ if(!e.mm) throw e; out.innerHTML=`<div class="err">${esc(e.message)}</div>`; return; }
+    if(!t){ out.innerHTML=`<div class="hint">Type a formula to get its <b>molar mass</b> (grams per mole) and how much of the mass each element makes up. Brackets, hydrates (·5H₂O) and a number in front (2H₂O) all work.</div>`; return; }
+    const rows=Object.entries(t).map(([sym,n])=>({e:SYM[sym],n,m:SYM[sym].mass*n}));
+    const tot=rows.reduce((a,r)=>a+r.m,0);
+    const radio=rows.some(r=>r.e.radio&&!(r.e.z>=90&&r.e.z<=92));
+    const fixed=round(tot,3).toFixed(3);
+    out.innerHTML=`<div class="mm-res"><div class="f">${fmtFormula(src)}</div><div class="tot">${fixed}<small>g/mol</small></div>
+      <table class="tbl"><tr><th>Element</th><th>Atoms</th><th>Mass</th><th>% by mass</th></tr>
+      ${rows.map(r=>`<tr><td><b>${r.e.sym}</b> <span style="color:var(--sub)">${esc(r.e.name)}</span></td><td>${r.n}</td><td>${round(r.m,3).toFixed(3)}</td><td><span class="pbar" style="width:${Math.max(2,Math.round(r.m/tot*60))}px"></span>${(r.m/tot*100).toFixed(2)}%</td></tr>`).join('')}
+      </table>
+      <div class="d-links" style="margin-top:10px"><button class="link" id="mmCopy">Copy ${fixed} g/mol</button></div>
+      ${radio?'<div class="hint" style="margin-top:6px">Includes an element with no stable isotope — its most stable isotope’s mass was used.</div>':''}</div>`;
+    $('mmCopy').onclick=async()=>toast(await copyText(fixed)?'Copied '+fixed:'Couldn’t copy');
+    coach('molar','Each atom’s mass is added up, so H₂O = 2 × 1.008 + 15.999 = 18.015 g/mol. The table shows how much of the mass each element makes up.');
+  }
+
+  /* ==========================================================================
+     9. VIEWS, SEARCH & INTERACTION
+     ========================================================================== */
+  function setView(v){ S.view=v; save(); render(); }
+  function render(){
+    const v=view();
+    viewSeg(v);
+    $('toolbar').hidden=v==='molar';
+    $('tempWrap').hidden=!(v==='table'&&S.color==='state');
+    $('colorBy').closest('.cb').hidden=v!=='table'&&v!=='list';
+    if(v==='table') drawTable(); else if(v==='list') drawList(); else drawMolar();
+  }
+  function search(q){
+    q=q.trim().toLowerCase();
+    if(!q){ matches=null; return; }
+    const n=parseInt(q,10);
+    matches=new Set();
+    if(/^\d+$/.test(q)){ if(n>=1&&n<=118) matches.add(n); return; }
+    if(ALIASES[q]) matches.add(ALIASES[q]);
+    // "gas", "liquid", "solid": what's in that state at room temperature
+    const st={gas:'g',gases:'g',liquid:'l',liquids:'l',solid:'s',solids:'s'}[q];
+    for(let z=1;z<=118;z++){ const e=EL[z], cat=CATS[e.cat][0].toLowerCase();
+      if(st&&stateAt(e,ROOM)===st) matches.add(z);
+      if(e.sym.toLowerCase()===q||e.name.toLowerCase().startsWith(q)||(q.length>=3&&(e.name.toLowerCase().includes(q)||cat.includes(q)))||cat.startsWith(q)) matches.add(z); }
+    Object.keys(ALIASES).forEach(a=>{ if(a.startsWith(q)) matches.add(ALIASES[a]); });
+  }
+  $('q').addEventListener('input',()=>{
+    search($('q').value);
+    if(view()==='list') drawList(); else { applyDim(); if(matches&&matches.size===1){ sel=[...matches][0]; } drawInfo(); }
+  });
+  $('q').addEventListener('keydown',e=>{
+    if(e.key==='Enter'){ e.preventDefault(); if(matches&&matches.size){ const z=[...matches].sort((a,b)=>{ const q=$('q').value.trim().toLowerCase(); return (EL[b].sym.toLowerCase()===q)-(EL[a].sym.toLowerCase()===q)||a-b; })[0]; openEl(z); } }
+    if(e.key==='Escape'&&$('q').value){ e.stopPropagation(); $('q').value=''; search(''); render(); }
+  });
+  $('colorBy').addEventListener('change',e=>{ S.color=e.target.value; hl=null; save(); render(); if(S.color==='state') coach('temp','Drag the slider to see which elements are solid, liquid or gas at any temperature. “Room” jumps back to 25 °C.'); });
+  function setTemp(T){
+    S.temp=T; $('temp').value=T;
+    const c=T-273.15;
+    $('tempL').textContent=S.unit==='K'?T+' K':S.unit==='F'?Math.round(c*9/5+32)+' °F':Math.round(c)+' °C';   // whole degrees on the slider
+  }
+  $('temp').addEventListener('input',e=>{ setTemp(+e.target.value); recolor(); });
+  $('temp').addEventListener('change',save);
+  $('tempRoom').onclick=()=>{ setTemp(ROOM); save(); recolor(); };
+
+  // Pointing at an element previews it in the info box; tapping opens it.
+  $('main').addEventListener('pointerover',e=>{ const b=e.target.closest('.el[data-z]'); if(b&&e.pointerType!=='touch'){ sel=+b.dataset.z; drawInfo(); } });
+  $('main').addEventListener('click',e=>{
+    const lg=e.target.closest('[data-hl]');
+    if(lg){ hl=hl===lg.dataset.hl?null:lg.dataset.hl; drawLegend(); applyDim(); return; }
+    const b=e.target.closest('[data-z]'); if(b) openEl(+b.dataset.z);
+  });
+  $('main').addEventListener('mouseover',e=>{ const lg=e.target.closest('[data-hl]'); if(lg&&hl===null){ document.querySelectorAll('#grid .el[data-z]').forEach(b=>b.classList.toggle('dim',groupOf(EL[+b.dataset.z])!==lg.dataset.hl)); } });
+  $('main').addEventListener('mouseout',e=>{ const lg=e.target.closest('[data-hl]'); if(lg&&!lg.contains(e.relatedTarget)) applyDim(); });
+  // Arrow keys move around the table like a grid.
+  const POS={}; for(let z=1;z<=118;z++) POS[EL[z].row+','+EL[z].col]=z;
+  $('main').addEventListener('keydown',e=>{
+    const b=e.target.closest('.el[data-z]'); if(!b) return;
+    const d={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key]; if(!d) return;
+    e.preventDefault();
+    let {row,col}=EL[+b.dataset.z];
+    for(let i=0;i<20;i++){
+      row+=d[0]; col+=d[1];
+      if(row===8) row+=d[0];
+      if(row<1||row>10||col<1||col>18) return;
+      const z=POS[row+','+col];
+      if(z){ const t=document.querySelector(`#grid .el[data-z="${z}"]`); t.focus(); sel=z; drawInfo(); return; }
+      if(d[1]===0&&row>=1&&row<=7) continue;
+    }
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='/'&&!e.target.closest('input,select,textarea')&&!document.querySelector('.panel.open')){ e.preventDefault(); if(view()!=='molar') $('q').focus(); }
+    if(document.querySelector('#pEl.open')&&!helpOpen()){
+      if(e.key==='ArrowLeft'&&cur>1) openEl(cur-1);
+      if(e.key==='ArrowRight'&&cur<118) openEl(cur+1);
+    }
+  });
+
+  /* ==========================================================================
+     10. PANELS & SETTINGS
+     ========================================================================== */
+  let returnFocus=null;
+  function openPanel(id){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(id==='pSet') prepSettings();
+    const p=$(id); p.classList.add('open');
+    setTimeout(()=>{ if(p.contains(document.activeElement)) return; const f=p.querySelector('.p-hd [data-close]'); if(f) f.focus({preventScroll:true}); },30);
+  }
+  function closePanels(){
+    const was=!!document.querySelector('.panel.open');
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(was&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+    else if(was&&cur){ const t=document.querySelector(`#main [data-z="${cur}"]`); if(t) t.focus({preventScroll:true}); }
+    returnFocus=null;
+  }
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.querySelector('.panel.open')) closePanels(); });
+  $('gearBtn').onclick=()=>openPanel('pSet');
+  $('hwHelpBtn').onclick=()=>openHelp();
+  function tg(id,onPick){
+    const el=$(id);
+    el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; onPick(b.dataset.v); });
+    return v=>el.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===String(v); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  }
+  const viewSeg=tg('viewSeg',v=>setView(v));
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme',effectiveTheme());
+    document.documentElement.style.setProperty('--acc',S.accent);
+    $('app').style.zoom=S.zoom/100;
+  }
+  const setUnit=tg('sUnit',v=>{ S.unit=v; setUnit(v); save(); setTemp(S.temp); render(); if(cur&&$('pEl').classList.contains('open')) openEl(cur); });
+  const setStart=tg('sStart',v=>{ S.start=v; S.view=''; setStart(v); save(); render(); });
+  const setTheme=tg('sTheme',v=>{ S.theme=v; setTheme(v); save(); applyTheme(); });
+  function drawAccents(){
+    const custom=!ACCENTS.includes(S.accent);
+    $('sAccent').innerHTML=ACCENTS.map(c=>`<button type="button" class="sw${c===S.accent?' on':''}" style="--c:${c}" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')
+      +`<label class="sw-cu${custom?' on':''}" title="Custom colour"><input type="color" id="sAccIn" value="${S.accent}"></label>`;
+    $('sAccIn').addEventListener('input',e=>{ S.accent=e.target.value; save(); applyTheme(); drawAccents(); });
+  }
+  $('sAccent').addEventListener('click',e=>{ const s=e.target.closest('.sw'); if(s){ S.accent=s.dataset.c; save(); applyTheme(); drawAccents(); } });
+  $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; applyTheme(); });
+  $('sZoom').addEventListener('change',save);
+  let armed=false;
+  $('sReset').onclick=()=>{ if(!armed){ armed=true; $('sReset').textContent='Tap again to reset'; return; } armed=false; $('sReset').textContent='Reset settings'; S={...DEF}; save(); applyTheme(); prepSettings(); setTemp(S.temp); $('colorBy').value=S.color; render(); toast('Settings reset'); };
+  function prepSettings(){ setUnit(S.unit); setStart(S.start); setTheme(S.theme); drawAccents(); $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%'; armed=false; $('sReset').textContent='Reset settings'; }
+  _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
+  const _coarse=window.matchMedia('(pointer: coarse)');
+  function detectDevice(){ document.documentElement.dataset.touch=(_coarse.matches||navigator.maxTouchPoints>0&&!window.matchMedia('(pointer: fine)').matches)?'1':'0'; }
+  _coarse.addEventListener('change',detectDevice);
+  // Auto view follows the embed's width.
+  let lastAuto=null;
+  new ResizeObserver(()=>{ if(S.view||S.start!=='auto') return; const v=view(); if(v!==lastAuto){ lastAuto=v; render(); } }).observe($('app'));
+
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+
+    if(k==='el'){ const e=EL[+el.dataset.z]; if(!e) return '';
+      let v='';
+      if(S.color==='state'){ const s=stateAt(e,S.temp); v='\n'+(s==='u'?'State not known':STATES[s][0])+' at '+temp(S.temp); }
+      else if(S.color==='en') v='\nElectronegativity: '+(e.en??'not known');
+      else if(S.color==='mp') v='\nMelts at '+temp(e.mp);
+      else if(S.color==='dens') v='\nDensity: '+densStr(e).replace(/<[^>]+>/g,'');
+      else if(S.color==='year') v='\nDiscovered: '+yearStr(e);
+      else if(S.color==='block') v='\n'+e.block+'-block';
+      return e.z+' · '+e.name+' ('+e.sym+')\n'+massStr(e,true)+' u · '+CATS[e.cat][0]+(e.radio?' · radioactive':'')+v; }
+    if(k==='ph-la') return 'Lanthanides (57–71) — shown in the first row underneath';
+    if(k==='ph-ac') return 'Actinides (89–103) — shown in the second row underneath';
+    if(k==='views') return 'Table: the classic layout\nList: search and sort every element\nMolar mass: work out g/mol for any formula';
+    if(k==='colour') return 'Colour the table by category, state at a temperature, block, electronegativity, melting point, density or when it was discovered';
+    if(k==='temp') return 'Drag to change the temperature — elements change colour as they melt and boil';
+    if(k==='mmin') return 'Type a formula like H2SO4, Ca(OH)2 or CuSO4·5H2O\nCapital letters matter: Co is cobalt, CO is carbon monoxide';
+    if(k==='d-z') return 'The number of protons — it decides which element this is';
+    if(k==='d-mass') return 'Average mass of one atom in atomic mass units (u)\nThe same number gives grams per mole';
+    if(k==='d-gpb') return 'Group = column, period = row\nThe block is the kind of orbital the outer electrons fill';
+    if(k==='d-state') return 'At 25 °C and normal air pressure';
+    if(k==='d-cfg') return 'How the electrons are arranged in orbitals\n[Ar] is short for argon’s electrons';
+    if(k==='d-shell') return 'Electrons in each shell, from the innermost out — the last number is the outer (valence) shell';
+    if(k==='d-en') return 'How strongly the atom pulls shared electrons towards itself\nFluorine is the highest at 3.98';
+    if(k==='d-ie') return 'Energy needed to pull off the outermost electron\nLow = gives up electrons easily (like sodium)';
+    if(k==='d-ox') return 'The charges the element usually takes in compounds';
+
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('app').getBoundingClientRect(), z=(S.zoom/100)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,W-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.panel.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('app').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('app').addEventListener('pointerup',hwEndPress); hwEl('app').addEventListener('pointercancel',hwEndPress);
+  hwEl('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['main','viewSeg'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='pt1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+
+  /* ==========================================================================
+     11. INIT
+     ========================================================================== */
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||e.newValue==null) return;
+    try{ S=cleanS(JSON.parse(e.newValue)); }catch(err){ return; }
+    applyTheme(); setTemp(S.temp); $('colorBy').value=S.color;
+    if(!document.activeElement||!document.activeElement.closest('#mmIn,#q')) render();
+  });
+  detectDevice();
+  applyTheme();
+  $('colorBy').value=S.color;
+  setTemp(S.temp);
+  render(); lastAuto=view();
+  setTimeout(()=>coach('first',document.documentElement.dataset.touch==='1'?'Tap any element for its details. Long-press anything to see what it means, and try “Colour” to see the table in new ways.':'Point at an element to preview it, click for everything about it. Try “Colour” to see the table in new ways — and / jumps to search.',12000),1500);
+  </script>
+</body>
+</html>

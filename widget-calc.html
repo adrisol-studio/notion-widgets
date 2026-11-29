@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculator</title>
+
+  <!--
+    ============================================================================
+    SCIENTIFIC CALCULATOR  —  self-contained calculator widget for Notion (/embed)
+    ============================================================================
+    • Notion-native look (#191919 dark / white light, Inter), orange accent;
+      Auto / Dark / Light.
+    • Basic or Scientific keypad. Type with the keys or the keyboard; the answer
+      shows as you type and lands in History when you press =.
+    • A real expression parser (no eval): order of operations, implicit
+      multiplication (2π, 3(4+1)), degrees / radians, %, x!, nCr / nPr, powers
+      of ten (EXP), roots, memory (MC MR M+ M−), Ans and clear error messages.
+    • Settings, history, memory and Ans are saved per ?instance= in localStorage
+      ('calc1_<instance>'); two open copies stay in sync.
+
+    HOW THE MATHS WORKS (section 3)
+      tokenize() turns the text into tokens; a recursive-descent parser then
+      evaluates them, highest precedence last:
+        expr    = term  (+ | −  term)*           a ± b% means a ± (b% of a)
+        term    = combo (× | ÷ | implicit combo)*
+        combo   = unary (nCr | nPr  unary)*
+        unary   = (− | +) unary  |  power        so −2² = −4
+        power   = post (^ unary | ˣ√ unary)?     right-assoc, 2^−1 works
+        post    = prim (! | % | ² | ³ | ⁻¹)*
+        prim    = number | π | e | Ans | ( expr ) | fn( … ) | √ / ∛ prim
+      Missing closing brackets are added at the end. Trig snaps
+      floating dust (sin 30° = 0.5 exactly, cos 90° = 0, tan 90° = error).
+
+    SECTIONS
+      <style>   tokens · header · display · keypad · panels · phone/touch
+      <body>    header, display, keypad, history + settings panels, toast
+      <script>  state · helpers · maths · formatting · keypad · input ·
+                history · memory · settings · help · init
+    ============================================================================
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===== Tokens — Notion-native, orange accent ===== */
+    :root { --acc: #d9730d; }
+    [data-theme="dark"] {
+      --bg: #191919; --card: #202020; --card2: #252525; --card3: #2f2f2f;
+      --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.11);
+      --text: rgba(255,255,255,.92); --sub: rgba(255,255,255,.6); --faint: rgba(255,255,255,.36);
+      --red: #ff7369; --on-acc: #fff;
+      --shadow: 0 12px 40px rgba(0,0,0,.5);
+      --key: #252525; --key-hi: #2f2f2f; --fn: #1f1f1f;
+    }
+    [data-theme="light"] {
+      --bg: #ffffff; --card: #ffffff; --card2: #f7f7f5; --card3: #ededeb;
+      --line: rgba(55,53,47,.09); --line2: rgba(55,53,47,.16);
+      --text: #37352f; --sub: rgba(55,53,47,.65); --faint: rgba(55,53,47,.42);
+      --red: #d44c47; --on-acc: #fff;
+      --shadow: 0 12px 40px rgba(15,15,15,.12);
+      --key: #f1f1ef; --key-hi: #e6e6e3; --fn: #f7f7f5;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input { font-family: inherit; color: inherit; }
+    .app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: size; container-name: app; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+    /* ===== Header ===== */
+    .hd { display: flex; align-items: center; gap: 6px; padding: 10px 12px 6px; flex-shrink: 0; }
+    .logo { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--acc); flex-shrink: 0; }
+    .logo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+    .hd-title { font-weight: 700; font-size: 14px; white-space: nowrap; letter-spacing: -.01em; margin: 0 4px 0 2px; }
+    .seg { display: flex; gap: 2px; flex-shrink: 0; }
+    .seg button { border: none; background: none; font-size: 12.5px; font-weight: 500; padding: 5px 9px; cursor: pointer; color: var(--sub); white-space: nowrap; border-radius: 6px; }
+    .seg button:hover { background: var(--card2); color: var(--text); }
+    .seg button.on { background: var(--card3); color: var(--text); font-weight: 600; }
+    .ib { position: relative; width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--sub); flex-shrink: 0; }
+    .ib:hover { background: var(--card2); color: var(--text); }
+    .ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .badge { position: absolute; top: 1px; right: 0; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--acc); color: var(--on-acc); font-size: 9px; font-weight: 700; line-height: 14px; text-align: center; pointer-events: none; }
+    .badge:empty { display: none; }
+
+    /* ===== Display ===== */
+    .disp { margin: 2px 12px 8px; padding: 8px 12px 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--card); flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .d-meta { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 11px; font-weight: 600; color: var(--faint); }
+    .d-meta .chip { padding: 1px 6px; border-radius: 4px; background: var(--card2); letter-spacing: .03em; }
+    .d-meta .chip.m { color: var(--acc); }
+    .d-meta .sp { flex: 1; }
+    .d-in { width: 100%; min-width: 0; border: none; outline: none; background: none; font-size: 19px; font-weight: 500; color: var(--sub); text-align: right; padding: 2px 0; font-variant-numeric: tabular-nums; letter-spacing: .01em; caret-color: var(--acc); }
+    .d-in::placeholder { color: var(--faint); }
+    .d-row { display: flex; align-items: center; gap: 6px; min-height: 42px; }
+    .d-res { flex: 1; min-width: 0; text-align: right; font-size: 34px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; color: var(--faint); transition: color .12s; }
+    .d-res.done { color: var(--text); }
+    .d-res.err { color: var(--red); font-size: 20px !important; font-weight: 600; letter-spacing: 0; }
+    .d-res sup { font-size: .55em; vertical-align: super; line-height: 0; }
+    .d-res .x { font-weight: 500; color: var(--sub); margin: 0 .12em; }
+    .cp { width: 26px; height: 26px; border-radius: 6px; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--faint); flex-shrink: 0; opacity: 0; pointer-events: none; transition: opacity .15s; }
+    .cp.show { opacity: 1; pointer-events: auto; }
+    .cp:hover { background: var(--card2); color: var(--text); }
+    .cp svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .mem { display: flex; gap: 4px; }
+    .mem button { border: none; background: none; font-size: 11px; font-weight: 600; color: var(--sub); padding: 3px 6px; border-radius: 5px; cursor: pointer; }
+    .mem button:hover { background: var(--card2); color: var(--text); }
+
+    /* ===== Keypad =====
+       Narrow: the 20 function keys sit in 5 columns above the 4-column basic
+       pad. Wide: they sit side by side. Rows share the height left over, so the
+       keys grow or shrink with the embed (never below a comfortable minimum). */
+    .pad { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 12px 12px; overflow-y: auto; scrollbar-width: none; }
+    .pad::-webkit-scrollbar { display: none; }
+    .fns, .nums { display: grid; gap: 6px; }   /* never shorter than their rows, so the two grids can't overlap */
+    .fns { grid-template-columns: repeat(5, minmax(0,1fr)); grid-template-rows: repeat(4, minmax(30px,1fr)); flex: 4 1 0; }
+    .nums { grid-template-columns: repeat(4, minmax(0,1fr)); grid-template-rows: repeat(5, minmax(36px,1fr)); flex: 5 1 0; }
+    .app.basic .fns { display: none; }
+    .k { position: relative; border: none; border-radius: 8px; background: var(--key); cursor: pointer; font-size: 18px; font-weight: 500; color: var(--text); display: grid; place-items: center; min-width: 0; padding: 0 2px; user-select: none; -webkit-user-select: none; transition: background .08s, transform .08s; font-variant-numeric: tabular-nums; }
+    .k:hover { background: var(--key-hi); }
+    .k:active, .k.press { transform: scale(.96); background: var(--card3); }
+    .fns .k { background: var(--fn); border: 1px solid var(--line); font-size: 13.5px; font-weight: 500; color: var(--sub); }
+    .fns .k:hover { color: var(--text); background: var(--key-hi); }
+    .k > span { pointer-events: none; white-space: nowrap; }
+    .k sup { font-size: .68em; line-height: 0; vertical-align: super; }
+    .k.op { color: var(--acc); font-size: 20px; }
+    .k.eq { background: var(--acc); color: var(--on-acc); font-size: 22px; }
+    .k.eq:hover { filter: brightness(1.08); background: var(--acc); }
+    .k.ac { color: var(--red); font-size: 15px; font-weight: 600; }
+    .k.sm { font-size: 15px; }
+    .fns .k.on { background: color-mix(in srgb, var(--acc) 22%, var(--fn)); color: var(--acc); border-color: color-mix(in srgb, var(--acc) 45%, transparent); }
+    .fns .k.shifted { color: var(--acc); }
+    .k svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    @container app (min-width: 540px) {
+      .pad { flex-direction: row; }
+      .fns .k { order: var(--w); }
+      .fns { grid-template-columns: repeat(4, minmax(0,1fr)); grid-template-rows: repeat(5, minmax(34px,1fr)); flex: 4 1 0; }
+      .nums { flex: 4 1 0; }
+    }
+    @container app (max-width: 330px) {
+      .hd-title { display: none; }
+      .hd { padding: 8px 8px 4px; }
+      .disp { margin: 2px 8px 6px; padding: 6px 10px 8px; }
+      .pad { padding: 0 8px 8px; gap: 5px; }
+      .fns, .nums { gap: 5px; }
+      .fns .k { font-size: 12px; }
+      .d-res { font-size: 28px; }
+      .seg .lg { display: none; }
+    }
+    .seg .sh { display: none; }
+    @container app (max-width: 330px) { .seg .sh { display: inline; } }
+    /* Short blocks: a compact display and smaller keys, so everything still fits. */
+    @container app (max-height: 470px) {
+      .hd { padding-top: 6px; padding-bottom: 4px; }
+      .disp { padding: 3px 10px 5px; margin-bottom: 5px; gap: 0; }
+      .d-meta { min-height: 16px; }
+      .d-in { font-size: 16px; padding: 0; }
+      .d-res { font-size: 26px; }
+      .d-row { min-height: 30px; }
+      .pad, .fns, .nums { gap: 4px; }
+      .pad { padding-bottom: 8px; }
+      .fns { grid-template-rows: repeat(4, minmax(22px,1fr)); }
+      .nums { grid-template-rows: repeat(5, minmax(28px,1fr)); }
+      .fns .k { font-size: 12px; border-radius: 6px; }
+      .k { font-size: 16px; border-radius: 6px; }
+      .k.op { font-size: 18px; } .k.eq { font-size: 19px; }
+    }
+    @container app (max-height: 470px) {
+      .hd { padding-top: 4px; padding-bottom: 2px; }
+      .disp { padding-top: 2px; padding-bottom: 3px; }
+      .app .mem button { padding-top: 2px; padding-bottom: 2px; }   /* beats the touch sizes below */
+      .hd .ib { height: 30px; }
+      .app .cp { height: 26px; }
+    }
+    /* Very short and narrow: the function keys become a two-row strip you swipe
+       sideways (a sliver of the next column shows that there is more). */
+    @container app (max-height: 380px) and (max-width: 539px) {
+      .fns { grid-auto-flow: column; grid-template-columns: none; grid-template-rows: repeat(2, minmax(24px,1fr)); grid-auto-columns: calc((100% - 20px) / 5.4); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scrollbar-width: none; flex: 0 0 auto; overscroll-behavior-x: contain; }
+      .fns::-webkit-scrollbar { display: none; }
+      .fns .k { order: var(--s); scroll-snap-align: start; }
+      .nums { grid-template-rows: repeat(5, minmax(26px,1fr)); }
+    }
+    @container app (max-height: 470px) and (min-width: 540px) {
+      .fns { grid-template-rows: repeat(5, minmax(26px,1fr)); }
+    }
+
+    /* ===== Panels ===== */
+    .panel { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: opacity .22s, transform .22s, visibility 0s linear .22s; }
+    .panel.open { opacity: 1; pointer-events: auto; transform: none; visibility: visible; transition-delay: 0s; }
+    .p-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .p-hd span { font-weight: 700; font-size: 14px; flex: 1; }
+    .p-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .lbl { font-size: 11.5px; font-weight: 500; color: var(--sub); margin-bottom: 5px; display: block; }
+    .tg { display: flex; background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+    .tg button { flex: 1; border: none; background: none; padding: 6px 4px; font-size: 11.5px; font-weight: 600; border-radius: 4px; cursor: pointer; color: var(--sub); white-space: nowrap; }
+    .tg button.on { background: var(--card3); color: var(--text); }
+    .sw-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .sw { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--c); }
+    .sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+    .sw-cu { position: relative; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #34d399, #22d3ee, #818cf8, #e879f9, #f87171); cursor: pointer; border: 2px solid transparent; }
+    .sw-cu.on { border-color: var(--text); }
+    .sw-cu input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; width: 40px; height: 40px; }
+    .zr { display: flex; align-items: center; gap: 10px; }
+    .zr input { flex: 1; accent-color: var(--acc); }
+    .zr span { font-size: 11.5px; font-weight: 600; color: var(--sub); min-width: 38px; text-align: right; }
+    .row2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
+    .hint { font-size: 12px; color: var(--faint); line-height: 1.5; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .link { background: none; border: none; color: var(--sub); font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+    /* History list */
+    .h-list { display: flex; flex-direction: column; }
+    .h-it { display: flex; align-items: center; gap: 8px; padding: 9px 4px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 6px; }
+    .h-it:hover { background: var(--card2); }
+    .h-txt { flex: 1; min-width: 0; text-align: right; }
+    .h-ex { font-size: 12.5px; color: var(--sub); word-break: break-all; font-variant-numeric: tabular-nums; }
+    .h-rs { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; word-break: break-all; }
+    .h-rs sup { font-size: .6em; }
+    .h-use { border: 1px solid var(--line2); background: none; border-radius: 6px; padding: 4px 7px; font-size: 11px; font-weight: 600; color: var(--sub); cursor: pointer; flex-shrink: 0; }
+    .h-use:hover { color: var(--text); border-color: var(--acc); }
+    .h-empty { text-align: center; color: var(--faint); font-size: 13px; padding: 30px 10px; line-height: 1.6; }
+
+    .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left;  }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; top: 6px; transform: translate(-50%, -4px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left;  }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--acc); color: var(--on-acc); font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left;  }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line2); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--line2); color: var(--text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .hw-body b { color: var(--text); font-weight: 600; }
+    .hw-hint { font-size: 12px; color: var(--faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line2); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+
+    @media (pointer: coarse) {
+      .ib { width: 36px; height: 36px; }
+      .seg button { padding: 8px 11px; font-size: 12px; }
+      .tg button { padding: 9px 4px; font-size: 12px; }
+      .sw, .sw-cu { width: 30px; height: 30px; }
+      .mem button { padding: 6px 8px; font-size: 12px; }
+      .cp { width: 34px; height: 34px; }
+      .h-use { padding: 7px 10px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <header class="hd">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M5 7h14M12 4v6M5 17h6M14 15l5 5M19 15l-5 5"/></svg></div>
+      <span class="hd-title">Calculator</span>
+      <div class="seg" id="modeSeg" data-tip="mode"><button data-v="basic">Basic</button><button data-v="sci"><span class="lg">Scientific</span><span class="sh">Sci</span></button></div>
+      <button class="ib" id="histBtn" aria-label="History" data-tip="hist"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span class="badge" id="histBadge"></span></button>
+      <button class="ib" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </header>
+
+    <section class="disp" id="disp">
+      <div class="d-meta">
+        <span class="chip" id="angChip" data-tip="angchip"></span>
+        <span class="chip m" id="memChip" data-tip="memchip" hidden>M</span>
+        <span class="sp"></span>
+        <div class="mem" id="memRow" data-tip="mem"><button data-m="mc">MC</button><button data-m="mr">MR</button><button data-m="m+">M+</button><button data-m="m-">M−</button></div>
+      </div>
+      <input class="d-in" id="inp" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Expression" placeholder="0">
+      <div class="d-row">
+        <button class="cp" id="copyBtn" aria-label="Copy the answer" data-tip="copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button>
+        <div class="d-res" id="res" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <div class="pad" id="pad">
+      <div class="fns" id="fns"></div>
+      <div class="nums" id="nums"></div>
+    </div>
+
+    <!-- ===== History ===== -->
+    <div class="panel" id="pHist" role="dialog" aria-label="History">
+      <div class="p-hd"><span>History</span><button class="link" id="hClear">Clear</button><button class="ib" data-close aria-label="Close history"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body"><div class="h-list" id="hList"></div></div>
+    </div>
+
+    <!-- ===== Settings ===== -->
+    <div class="panel" id="pSet" role="dialog" aria-label="Settings">
+      <div class="p-hd"><span>Settings</span><button class="hw-q " id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+        <div><label class="lbl">Angles</label><div class="tg" id="sAng"><button data-v="deg">Degrees (DEG)</button><button data-v="rad">Radians (RAD)</button></div></div>
+        <div><label class="lbl">Answer format</label><div class="tg" id="sFmt"><button data-v="auto">Auto</button><button data-v="fix">Fixed</button><button data-v="sci">Scientific</button></div></div>
+        <div id="sDecWrap"><label class="lbl" id="sDecLbl">Decimal places</label><div class="zr"><input type="range" id="sDec" min="0" max="10" step="1"><span id="sDecL"></span></div></div>
+        <div><label class="lbl">Digit grouping</label><div class="tg" id="sGrp"><button data-v="1">1,234,567.8</button><button data-v="0">1234567.8</button></div></div>
+        <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+        <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
+        <div><label class="lbl">Zoom</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5"><span id="sZoomL"></span></div></div>
+        <div class="btns"><button class="link" id="sClearH">Clear history</button><button class="link" id="sReset">Reset settings</button></div>
+      </div>
+    </div>
+
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Working things out</h3><ul><li>Tap the keys or type with your keyboard — the answer shows as you type, and <b>=</b> (or Enter) keeps it.</li><li>It follows the usual order: brackets, then powers, then × and ÷, then + and −. So 2 + 3 × 4 = 14 and −2² = −4.</li><li>You can skip the × sign: <b>2π</b>, <b>3(4 + 1)</b> and <b>2√9</b> all work. Missing closing brackets are added for you.</li><li>After an answer, pressing an operator carries on from it (it shows as <b>Ans</b>); pressing a number starts a new sum. Tap the line to edit it instead.</li><li><b>±</b> makes the last number negative; <b>⌫</b> deletes one step (a whole “sin(” at once); <b>AC</b> clears.</li></ul></section>
+        <section><h3>Scientific keys</h3><ul><li><b>DEG / RAD</b> chooses degrees or radians for sin, cos and tan — the tag above the answer shows which is on.</li><li><b>2nd</b> swaps several keys for one press: inverse trig, x³, roots, eˣ, 10ˣ and nPr.</li><li><b>%</b> divides by 100, and 200 + 10% = 220 (it adds 10% of 200).</li><li><b>EXP</b> means ×10 to the power: 6.02 EXP 23. <b>x!</b> works for non-whole numbers too. <b>nCr</b>/<b>nPr</b> count combinations and arrangements.</li><li>Impossible sums say why: “Can’t divide by 0”, “Math error” (like √ of a negative number or tan 90°) or “Syntax error”.</li></ul></section>
+        <section><h3>History & memory</h3><ul><li><b>History</b> (the clock) keeps your last 100 answers. Tap one to bring it back, or <b>Use</b> to drop the answer into what you’re typing.</li><li><b>M+</b> adds the answer to memory, <b>M−</b> takes it away, <b>MR</b> puts it in, <b>MC</b> clears it.</li><li>The copy button next to an answer copies it. Everything is saved on this device.</li></ul></section>
+        <section><h3>Settings</h3><ul><li><b>Answer format</b>: Auto, Fixed decimals or Scientific (×10ⁿ), plus <b>digit grouping</b> (1,234,567).</li><li>Theme, accent colour and zoom. <b>Basic</b> in the header hides the scientific keys for a small block.</li></ul></section>
+
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>0–9 . + − × ÷ ^ ( ) % !</td><td>Type straight in (* and / work too)</td></tr><tr><td>Enter or =</td><td>Work it out</td></tr><tr><td>Backspace</td><td>Delete one step</td></tr><tr><td>Esc</td><td>Clear — or close a panel / this guide</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <script>
+  /* ==========================================================================
+     1. STATE & PERSISTENCE
+     ========================================================================== */
+  const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
+  const KEY='calc1_'+INSTANCE;
+  const ACCENTS=['#d9730d','#529cca','#4dab9a','#9a6dd7','#e255a1','#dfab01'];   // Notion orange, blue, green, purple, pink, yellow
+  const DEF={theme:'auto',accent:'#d9730d',mode:'sci',angle:'deg',fmt:'auto',dec:4,grp:1,zoom:100};
+  let S={...DEF};
+  let H=[];            // history: [{e:expression, v:value}] newest first, max 100
+  let MEM=0, ANS=0;
+  const $=id=>document.getElementById(id);
+  const _mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function effectiveTheme(){ return S.theme==='auto'?(_mq.matches?'dark':'light'):S.theme; }
+
+  function cleanS(s){
+    s={...DEF,...(s&&typeof s==='object'?s:{})};
+    if(!['auto','dark','light'].includes(s.theme)) s.theme=DEF.theme;
+    if(!/^#[0-9a-f]{6}$/i.test(s.accent||'')) s.accent=DEF.accent;
+    if(!['basic','sci'].includes(s.mode)) s.mode=DEF.mode;
+    if(!['deg','rad'].includes(s.angle)) s.angle=DEF.angle;
+    if(!['auto','fix','sci'].includes(s.fmt)) s.fmt=DEF.fmt;
+    s.dec=Math.max(0,Math.min(10,Math.round(+s.dec)||0));
+    s.grp=+s.grp?1:0;
+    s.zoom=Math.max(70,Math.min(140,Math.round(+s.zoom/5)*5||100));
+    return s;
+  }
+  const finite=v=>typeof v==='number'&&isFinite(v);
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({s:S,h:H,m:MEM,a:ANS})); }catch(e){} }
+  function loadFrom(raw){
+    try{
+      const p=JSON.parse(raw); if(!p) return;
+      S=cleanS(p.s);
+      H=Array.isArray(p.h)?p.h.filter(x=>x&&typeof x.e==='string'&&finite(x.v)).slice(0,100).map(x=>({e:x.e.slice(0,300),v:x.v})):[];
+      MEM=finite(p.m)?p.m:0; ANS=finite(p.a)?p.a:0;
+    }catch(e){}
+  }
+
+  /* ==========================================================================
+     2. HELPERS
+     ========================================================================== */
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  let toastT;
+  function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2000); }
+  async function copyText(text){
+    try{ await navigator.clipboard.writeText(text); return true; }catch(e){}
+    try{
+      const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta);
+      ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok;
+    }catch(e){ return false; }
+  }
+
+  /* ==========================================================================
+     3. THE MATHS  (tokenizer + recursive-descent parser; no eval)
+     ========================================================================== */
+  const MSG={syn:'Syntax error',div:'Can’t divide by 0',dom:'Math error',big:'Number too big'};
+  function fail(k){ const e=new Error(MSG[k]); e.calc=k; throw e; }
+
+  // Longest names first, so "sin⁻¹" wins over "sin".
+  const NAMES=[['sin⁻¹','asin'],['cos⁻¹','acos'],['tan⁻¹','atan'],['arcsin','asin'],['arccos','acos'],['arctan','atan'],
+    ['asin','asin'],['acos','acos'],['atan','atan'],['sqrt','sqrt'],['cbrt','cbrt'],['sin','sin'],['cos','cos'],['tan','tan'],
+    ['abs','abs'],['log','log'],['ln','ln'],['Ans','ans'],['ans','ans'],['ANS','ans'],['nCr','ncr'],['nPr','npr'],['pi','pi'],['ˣ√','root']];
+  const FUNCS=new Set(['asin','acos','atan','sqrt','cbrt','sin','cos','tan','abs','log','ln']);
+  const SINGLE={'+':'+','-':'−','−':'−','–':'−','×':'×','*':'×','x':'×','·':'×','÷':'÷','/':'÷',':':'÷','^':'^','(':'(',')':')','[':'(',']':')',
+    '!':'!','%':'%','²':'²','³':'³','√':'sqrt','∛':'cbrt','π':'pi','e':'e'};
+
+  function tokenize(s){
+    const out=[]; let i=0;
+    while(i<s.length){
+      const c=s[i];
+      if(c===' '||c===' '){ i++; continue; }
+      const m=/^(\d+\.?\d*|\.\d+)(?:E([+\-−]?\d+))?/.exec(s.slice(i));
+      if(m){
+        let v=parseFloat(m[1]); if(m[2]!==undefined) v*=Math.pow(10,parseInt(m[2].replace('−','-'),10));
+        const last=out[out.length-1];
+        if(last&&last.t==='num') fail('syn');                 // "2 3" isn't 23 or 2×3
+        if(s[i+m[0].length]==='.') fail('syn');                // "2.5.3"
+        out.push({t:'num',v}); i+=m[0].length; continue;
+      }
+      if(s.startsWith('⁻¹',i)){ out.push({t:'inv'}); i+=2; continue; }
+      let hit=null;
+      for(const [n,t] of NAMES){ if(s.startsWith(n,i)){ hit=[n,t]; break; } }
+      if(hit){ out.push({t:FUNCS.has(hit[1])?'fn':hit[1],f:hit[1]}); i+=hit[0].length; continue; }
+      if(c in SINGLE){
+        const t=SINGLE[c];
+        if(t==='sqrt'||t==='cbrt') out.push({t:'fn',f:t}); else out.push({t});
+        i++; continue;
+      }
+      fail('syn');
+    }
+    return out;
+  }
+
+  const isDeg=()=>S.angle==='deg';
+  const snap=v=>Math.abs(v)<1e-14?0:v;
+  function trig(f,x){
+    if(isDeg()){
+      if(f==='tan'&&(((x%180)+180)%180)===90) fail('dom');
+      const r=x*Math.PI/180;
+      return snap(Math[f](r));
+    }
+    const v=snap(Math[f](x));
+    if(f==='tan'&&Math.abs(v)>1e15) fail('dom');
+    return v;
+  }
+  function inv(f,x){
+    if((f==='asin'||f==='acos')&&(x<-1||x>1)) fail('dom');
+    const r=Math[f](x);
+    return isDeg()?r*180/Math.PI:r;
+  }
+  // Lanczos approximation, for x! of non-whole numbers.
+  function gamma(z){
+    if(z<0.5) return Math.PI/(Math.sin(Math.PI*z)*gamma(1-z));
+    const g=7, c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    z-=1; let x=c[0]; for(let i=1;i<g+2;i++) x+=c[i]/(z+i);
+    const t=z+g+0.5; return Math.sqrt(2*Math.PI)*Math.pow(t,z+0.5)*Math.exp(-t)*x;
+  }
+  const isInt=x=>Math.abs(x-Math.round(x))<1e-9;
+  function fact(x){
+    if(isInt(x)){
+      x=Math.round(x); if(x<0) fail('dom'); if(x>170) fail('big');
+      let r=1; for(let i=2;i<=x;i++) r*=i; return r;
+    }
+    if(x<0&&isInt(x)) fail('dom');
+    const v=gamma(x+1); if(!isFinite(v)) fail('big'); return v;
+  }
+  function comb(n,r,perm){
+    if(!isInt(n)||!isInt(r)) fail('dom');
+    n=Math.round(n); r=Math.round(r); if(n<0||r<0||r>n) fail('dom');
+    let v=1;
+    if(perm){ for(let i=0;i<r;i++) v*=n-i; }
+    else{ r=Math.min(r,n-r); for(let i=1;i<=r;i++) v=v*(n-r+i)/i; v=Math.round(v); }
+    if(!isFinite(v)) fail('big'); return v;
+  }
+  // Real roots of negative numbers where they exist: (−8)^(1/3) = −2.
+  function pow(a,b){
+    if(a===0&&b<0) fail('div');
+    let v=Math.pow(a,b);
+    if(isNaN(v)&&a<0){
+      const k=1/b;
+      if(isInt(k)&&Math.round(k)%2!==0) v=-Math.pow(-a,b); else fail('dom');
+    }
+    if(!isFinite(v)) fail('big');
+    return v;
+  }
+  function root(n,x){ if(n===0) fail('dom'); if(x<0){ if(isInt(n)&&Math.round(n)%2!==0) return -Math.pow(-x,1/n); fail('dom'); } return Math.pow(x,1/n); }
+  function applyFn(f,x){
+    switch(f){
+      case 'sin': case 'cos': case 'tan': return trig(f,x);
+      case 'asin': case 'acos': case 'atan': return inv(f,x);
+      case 'sqrt': if(x<0) fail('dom'); return Math.sqrt(x);
+      case 'cbrt': return Math.cbrt(x);
+      case 'abs': return Math.abs(x);
+      case 'ln': if(x<=0) fail('dom'); return Math.log(x);
+      case 'log': if(x<=0) fail('dom'); return Math.log10(x);
+    }
+    fail('syn');
+  }
+
+  function evaluate(src){
+    const T=tokenize(src);
+    if(!T.length) fail('syn');
+    let p=0;
+    const peek=()=>T[p], next=()=>T[p++];
+    const startsValue=t=>t&&['num','pi','e','ans','(','fn'].includes(t.t);
+
+    function expr(){
+      let a=term().v;
+      while(peek()&&(peek().t==='+'||peek().t==='−')){
+        const op=next().t, r=term();
+        const b=r.pct?a*r.v:r.v;        // 200 + 10% = 200 + 20
+        a=op==='+'?a+b:a-b;
+      }
+      return {v:a};
+    }
+    function term(){
+      const r=combo(); let a=r.v, pct=r.pct;
+      for(;;){
+        const t=peek(); if(!t) break;
+        if(t.t==='×'||t.t==='÷'){
+          next(); const b=combo().v;
+          if(t.t==='÷'){ if(b===0) fail('div'); a/=b; } else a*=b;
+          pct=false;
+        }else if(startsValue(t)){ a*=combo().v; pct=false; }     // 2π, 3(4+1), 2√9
+        else break;
+      }
+      return {v:a,pct};
+    }
+    function combo(){
+      const r=unary(); let a=r.v, pct=r.pct;
+      while(peek()&&(peek().t==='ncr'||peek().t==='npr')){ const op=next().t; a=comb(a,unary().v,op==='npr'); pct=false; }
+      return {v:a,pct};
+    }
+    function unary(){
+      const t=peek();
+      if(t&&(t.t==='−'||t.t==='+')){ next(); const r=unary(); return {v:t.t==='−'?-r.v:r.v,pct:r.pct}; }
+      return power();
+    }
+    function power(){
+      const r=post(); const t=peek();
+      if(t&&t.t==='^'){ next(); return {v:pow(r.v,unary().v)}; }
+      if(t&&t.t==='root'){ next(); return {v:root(r.v,unary().v)}; }
+      return r;
+    }
+    function post(){
+      let a=prim(), pct=false;
+      for(;;){
+        const t=peek(); if(!t) break;
+        if(t.t==='!'){ next(); a=fact(a); pct=false; }
+        else if(t.t==='%'){ next(); a/=100; pct=true; }
+        else if(t.t==='²'){ next(); a=a*a; pct=false; }
+        else if(t.t==='³'){ next(); a=a*a*a; pct=false; }
+        else if(t.t==='inv'){ next(); if(a===0) fail('div'); a=1/a; pct=false; }
+        else break;
+      }
+      return {v:a,pct};
+    }
+    function paren(){            // after "(": an expression, then ")" or the end (auto-closed)
+      const v=expr().v;
+      const t=peek();
+      if(t&&t.t===')') next(); else if(t) fail('syn');
+      return v;
+    }
+    function prim(){
+      const t=next(); if(!t) fail('syn');
+      switch(t.t){
+        case 'num': return t.v;
+        case 'pi': return Math.PI;
+        case 'e': return Math.E;
+        case 'ans': return ANS;
+        case '(': return paren();
+        case 'fn': {
+          let x;
+          if(peek()&&peek().t==='('){ next(); x=paren(); } else x=unary().v;   // sin30 works too
+          return applyFn(t.f,x);
+        }
+      }
+      fail('syn');
+    }
+    const v=expr().v;
+    if(p<T.length) fail('syn');
+    if(isNaN(v)) fail('dom');
+    if(!isFinite(v)) fail('big');
+    return v;
+  }
+
+  /* ==========================================================================
+     4. FORMATTING
+     ========================================================================== */
+  const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+  function group(intPart){ return S.grp?intPart.replace(/\B(?=(\d{3})+(?!\d))/g,','):intPart; }
+  function trimZeros(s){ return s.indexOf('.')>=0?s.replace(/\.?0+$/,''):s; }
+  function plainFixed(x,d){
+    const s=Math.abs(x).toFixed(d), neg=x<0&&parseFloat(s)!==0;
+    const [i,f]=s.split('.'); return (neg?'−':'')+group(i)+(f?'.'+f:'');
+  }
+  // Returns {html, text}: html for the display (×10 with superscripts), text for copying.
+  function fmtNum(x){
+    if(Object.is(x,-0)) x=0;
+    const r=Number(x.toPrecision(12));
+    const a=Math.abs(r);
+    let mode=S.fmt;
+    if(mode==='auto') mode=(a!==0&&(a>=1e12||a<1e-6))?'sciAuto':'plain';
+    if(mode==='fix'){ const s=plainFixed(r,S.dec); return {html:esc(s),text:s.replace('−','-').replace(/,/g,'')}; }
+    if(mode==='sci'||mode==='sciAuto'){
+      if(r===0) return {html:'0',text:'0'};
+      let [m,e]=(mode==='sci'?r.toExponential(S.dec):r.toExponential(9)).split('e');
+      if(mode==='sciAuto') m=trimZeros(m);
+      const ee=String(parseInt(e,10));
+      const mm=m.replace('-','−');
+      return {html:esc(mm)+'<span class="x">×</span>10<sup>'+esc(ee.replace('-','−'))+'</sup>', text:m+'E'+ee};
+    }
+    // plain: up to 12 significant digits, no exponent
+    const dp=a===0?0:Math.max(0,Math.min(20,11-Math.floor(Math.log10(a))));
+    const s=trimZeros(Math.abs(r).toFixed(dp));
+    const [i,f]=s.split('.');
+    const out=(r<0?'−':'')+group(i)+(f?'.'+f:'');
+    return {html:esc(out),text:(r<0?'-':'')+s};
+  }
+  // A value written back into an expression (MR, "Use", ± on a result).
+  function toExpr(v){
+    let s=String(Number(v.toPrecision(15)));
+    s=s.replace(/e\+?/,'E').replace('E-','E−');
+    if(s[0]==='-') s='(−'+s.slice(1)+')';
+    return s;
+  }
+
+  /* ==========================================================================
+     5. KEYPAD
+     ========================================================================== */
+  // [label, insert, 2nd label, 2nd insert, class, tip key]
+  // Laid out for 5 columns (phones / narrow); the last number is the slot in
+  // the 4-column layout used when the keypad sits beside the number pad.
+  // [label, insert, 2nd label, 2nd insert, tip key, wide slot, strip slot]
+  const FN_KEYS=[
+    ['2nd','#shift','','','2nd',1,1],['DEG','#angle','','','deg',2,2],['sin','sin(','sin⁻¹','sin⁻¹(','trig',5,3],['cos','cos(','cos⁻¹','cos⁻¹(','trig',6,5],['tan','tan(','tan⁻¹','tan⁻¹(','trig',7,7],
+    ['x<sup>2</sup>','²','x<sup>3</sup>','³','sq',9,4],['x<sup>y</sup>','^','<sup>x</sup>√y','ˣ√','pow',10,6],['√','√(','∛','∛(','sqrt',11,8],['π','π','','','pi',8,9],['e','e','','','e',12,10],
+    ['ln','ln(','e<sup>x</sup>','e^(','ln',13,11],['log','log(','10<sup>x</sup>','10^(','log',14,13],['x!','!','','','fact',15,15],['EXP','E','','','exp',16,17],['1/x','⁻¹','','','inv',17,16],
+    ['(','(','','','',3,12],[')',')','','','',4,14],['|x|','abs(','','','abs',18,18],['nCr','nCr','nPr','nPr','ncr',19,20],['Ans','Ans','','','ans',20,19]
+  ];
+  const BS='<svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12a1 1 0 001-1V6a1 1 0 00-1-1z"/><path d="M17.5 9.5l-5 5M12.5 9.5l5 5"/></svg>';
+  const NUM_KEYS=[
+    ['AC','#ac','ac','ac'],[BS,'#bs','sm','bs'],['%','%','op','pct'],['÷','÷','op'],
+    ['7','7'],['8','8'],['9','9'],['×','×','op'],
+    ['4','4'],['5','5'],['6','6'],['−','−','op'],
+    ['1','1'],['2','2'],['3','3'],['+','+','op'],
+    ['±','#neg','sm','neg'],['0','0'],['.','.'],['=','#eq','eq']
+  ];
+  let shift=false;
+  function buildKeys(){
+    $('fns').innerHTML=FN_KEYS.map((k,i)=>`<button class="k" data-f="${i}" style="--w:${k[5]};--s:${k[6]}"${k[4]?` data-tip="k-${k[4]}"`:''} aria-label="${esc(k[0].replace(/<[^>]+>/g,''))}"><span>${k[0]}</span></button>`).join('');
+    $('nums').innerHTML=NUM_KEYS.map((k,i)=>`<button class="k${k[2]?' '+k[2]:''}" data-n="${i}"${k[3]?` data-tip="k-${k[3]}"`:''} aria-label="${k[0].startsWith('<')?'Delete':esc(k[0])}"><span>${k[0]}</span></button>`).join('');
+    syncKeys();
+  }
+  function syncKeys(){
+    $('fns').querySelectorAll('.k').forEach(b=>{
+      const k=FN_KEYS[+b.dataset.f];
+      if(k[1]==='#shift'){ b.classList.toggle('on',shift); return; }
+      if(k[1]==='#angle'){ const u=S.angle==='deg'?'DEG':'RAD'; b.innerHTML='<span>'+u+'</span>'; b.setAttribute('aria-label',u==='DEG'?'Degrees (tap for radians)':'Radians (tap for degrees)'); return; }
+      const sh=shift&&k[2], lb=sh?k[2]:k[0];
+      b.innerHTML='<span>'+lb+'</span>'; b.classList.toggle('shifted',!!sh);
+      b.setAttribute('aria-label',lb.replace(/<sup>(.*?)<\/sup>/g,'^$1').replace(/<[^>]+>/g,''));
+    });
+    $('angChip').textContent=S.angle==='deg'?'DEG':'RAD';
+    $('angChip').hidden=S.mode==='basic';
+    $('memChip').hidden=MEM===0;
+  }
+  function press(btn){ btn.classList.add('press'); setTimeout(()=>btn.classList.remove('press'),110); }
+
+  // Keep the caret in the field on desktop: keys must not take focus from it.
+  $('pad').addEventListener('mousedown',e=>{ if(e.target.closest('.k')) e.preventDefault(); });
+  $('pad').addEventListener('click',e=>{
+    const b=e.target.closest('.k'); if(!b) return;
+    if(b.dataset.f!==undefined){
+      const k=FN_KEYS[+b.dataset.f];
+      if(k[1]==='#shift'){ shift=!shift; syncKeys(); return; }
+      if(k[1]==='#angle'){ setAngle(S.angle==='deg'?'rad':'deg'); return; }
+      const ins=shift&&k[3]?k[3]:k[1];
+      if(shift){ shift=false; syncKeys(); }
+      insert(ins);
+      if(/^(sin|cos|tan)/.test(ins)) coach('trig',S.angle==='deg'?'Angles are in degrees, so sin(30) = 0.5. Tap DEG to switch to radians.':'Angles are in radians, so sin(π/6) = 0.5. Tap RAD to switch to degrees.');
+      return;
+    }
+    const k=NUM_KEYS[+b.dataset.n];
+    if(k[1]==='#ac') return clearAll();
+    if(k[1]==='#bs') return backspace();
+    if(k[1]==='#neg') return negate();
+    if(k[1]==='#eq') return equals();
+    insert(k[1]);
+    if(k[1]==='%') coach('pct','% divides by 100 — and 200 + 10% adds 10% of 200, giving 220 (like a phone calculator).');
+  });
+
+  /* ==========================================================================
+     6. THE EXPRESSION LINE
+     ========================================================================== */
+  const inp=$('inp');
+  let done=false;              // true right after =: the next digit starts afresh
+  let lastErr='';
+  const touch=()=>document.documentElement.dataset.touch==='1';
+
+  function caret(){ const a=inp.selectionStart, b=inp.selectionEnd; return a==null?[inp.value.length,inp.value.length]:[a,b]; }
+  function setVal(v,pos){
+    inp.value=v; const c=pos==null?v.length:pos;
+    try{ inp.setSelectionRange(c,c); }catch(e){}
+    // Keep the caret in view on long expressions.
+    if(c>=v.length) inp.scrollLeft=inp.scrollWidth;
+  }
+  const OPS_START=/^(?:[+−×÷^²³!%]|⁻¹|ˣ√|nCr|nPr)/;
+  function insert(txt){
+    if(done){
+      done=false;
+      setVal(OPS_START.test(txt)?'Ans':'');      // "+ 2" after an answer continues from it
+    }
+    const [a,b]=caret();
+    setVal(inp.value.slice(0,a)+txt+inp.value.slice(b),a+txt.length);
+    refresh();
+  }
+  // Multi-letter pieces are deleted whole.
+  const CHUNKS=['sin⁻¹(','cos⁻¹(','tan⁻¹(','sin(','cos(','tan(','log(','abs(','ln(','√(','∛(','e^(','10^(','Ans','nCr','nPr','ˣ√','⁻¹'];
+  function backspace(){
+    if(done) done=false;
+    const [a,b]=caret();
+    if(a!==b){ setVal(inp.value.slice(0,a)+inp.value.slice(b),a); refresh(); return; }
+    if(a===0) return;
+    const before=inp.value.slice(0,a);
+    const chunk=CHUNKS.find(c=>before.endsWith(c));
+    const n=chunk?chunk.length:1;
+    setVal(inp.value.slice(0,a-n)+inp.value.slice(a),a-n);
+    refresh();
+  }
+  function clearAll(){ done=false; setVal(''); refresh(); }
+  function negate(){
+    if(done){ done=false; setVal('(−Ans)'); refresh(); return; }
+    const [a]=caret(); const before=inp.value.slice(0,a), after=inp.value.slice(a);
+    let m=/\(−([^()]*)\)$/.exec(before);
+    if(m){ const nb=before.slice(0,m.index)+m[1]; setVal(nb+after,nb.length); refresh(); return; }
+    m=/((?:\d+\.?\d*|\.\d+)(?:E[+−]?\d+)?|π|e|Ans)$/.exec(before);
+    if(m){ const nb=before.slice(0,m.index)+'(−'+m[1]+')'; setVal(nb+after,nb.length); refresh(); return; }
+    insert('−');
+  }
+  function equals(){
+    const s=inp.value.trim();
+    if(!s){ return; }
+    if(done) return;
+    try{
+      const v=evaluate(s);
+      ANS=Number(v.toPrecision(15));
+      if(!H.length||H[0].e!==s||H[0].v!==ANS){ H.unshift({e:s,v:ANS}); if(H.length>100) H.length=100; }
+      done=true; save(); showRes(ANS,true); drawBadge();
+      setTimeout(()=>coach('hist','Every answer is kept in History (the clock button) — tap one to use it again. Ans is always your last answer.'),500);
+    }catch(e){
+      if(!e.calc) throw e;
+      showErr(e.message);
+    }
+  }
+  // Live answer while typing (nothing shown until the expression makes sense).
+  function refresh(){
+    const s=inp.value.trim();
+    $('res').classList.remove('done','err');
+    if(!s){ $('res').innerHTML=''; $('copyBtn').classList.remove('show'); fitRes(); return; }
+    try{ const v=evaluate(s); showRes(v,false); }
+    catch(e){ if(!e.calc) throw e; $('res').innerHTML=''; $('copyBtn').classList.remove('show'); fitRes(); }
+  }
+  let shown=null;
+  function showRes(v,final){
+    shown=v;
+    const f=fmtNum(v);
+    $('res').classList.toggle('done',final); $('res').classList.remove('err');
+    $('res').innerHTML=final?f.html:'<span style="font-size:.6em;font-weight:500">= </span>'+f.html;
+    $('res').dataset.text=f.text;
+    $('copyBtn').classList.toggle('show',final);
+    fitRes();
+  }
+  function showErr(msg){
+    $('res').classList.remove('done'); $('res').classList.add('err');
+    $('res').textContent=msg; $('copyBtn').classList.remove('show');
+    lastErr=msg;
+  }
+  // Long answers shrink to fit instead of being cut off.
+  function fitRes(){
+    const r=$('res'); r.style.fontSize='';
+    if(r.classList.contains('err')) return;
+    let fs=parseFloat(getComputedStyle(r).fontSize);
+    while(r.scrollWidth>r.clientWidth+1&&fs>14){ fs-=1; r.style.fontSize=fs+'px'; }
+  }
+
+  // Typing straight into the field: tidy symbols as they arrive.
+  inp.addEventListener('beforeinput',e=>{
+    if(done&&e.inputType==='insertText'&&e.data){
+      done=false;
+      const ch=e.data;
+      const op=OPS_START.test(SINGLE[ch]&&SINGLE[ch].length===1?SINGLE[ch]:ch);
+      inp.value=op?'Ans':''; inp.setSelectionRange(inp.value.length,inp.value.length);
+    }
+  });
+  inp.addEventListener('input',()=>{
+    const pos=inp.selectionStart, v=inp.value;
+    let nv='', np=pos;
+    for(let i=0;i<v.length;i++){
+      let c=v[i];
+      if(c==='*') c='×'; else if(c==='/') c='÷'; else if(c==='-') c='−';
+      nv+=c;
+    }
+    nv=nv.replace(/pi/g,()=>{ return 'π'; });
+    if(nv.length!==v.length) np=pos-(v.length-nv.length);
+    if(nv!==v){ inp.value=nv; try{ inp.setSelectionRange(np,np); }catch(e){} }
+    done=false; refresh();
+  });
+  // Clicking into the line (or moving the caret) after = means "edit this".
+  inp.addEventListener('pointerdown',()=>{ done=false; });
+  inp.addEventListener('keydown',e=>{
+    if(/^(Arrow|Home|End)/.test(e.key)) done=false;
+    if(e.key==='Enter'||e.key==='='){ e.preventDefault(); equals(); }
+    else if(e.key==='Escape'&&!document.querySelector('.panel.open')&&!helpOpen()){ e.preventDefault(); clearAll(); }
+  });
+  // On phones the keypad is the keyboard: no system keyboard on top of it.
+  function setInputMode(){ inp.setAttribute('inputmode',touch()?'none':'text'); }
+  // Keys typed while the field isn't focused still reach it.
+  document.addEventListener('keydown',e=>{
+    if(e.target===inp||e.ctrlKey||e.metaKey||e.altKey) return;
+    if(document.querySelector('.panel.open')||helpOpen()) return;
+    if(e.target.closest&&e.target.closest('input,textarea')) return;
+    const k=e.key;
+    if(k==='Enter'||k==='='){ if(e.target.closest&&e.target.closest('button')&&k==='Enter') return; e.preventDefault(); equals(); return; }
+    if(k==='Backspace'){ e.preventDefault(); backspace(); return; }
+    if(k==='Escape'){ clearAll(); return; }
+    if(/^[0-9.+\-*/^()%!]$/.test(k)){ e.preventDefault(); insert(SINGLE[k]&&SINGLE[k].length===1?SINGLE[k]:k); }
+  });
+
+  /* ==========================================================================
+     7. HISTORY & MEMORY
+     ========================================================================== */
+  function drawBadge(){ $('histBadge').textContent=H.length?(H.length>99?'99+':H.length):''; }
+  function drawHist(){
+    $('hList').innerHTML=H.length?H.map((h,i)=>{ const f=fmtNum(h.v);
+      return `<div class="h-it" data-i="${i}" role="button" tabindex="0"><div class="h-txt"><div class="h-ex">${esc(h.e)} =</div><div class="h-rs">${f.html}</div></div><button class="h-use" data-use="${i}" title="Put this answer into the current calculation">Use</button></div>`; }).join('')
+      :'<div class="h-empty">No calculations yet.<br>Press = and your answers appear here.</div>';
+    $('hClear').hidden=!H.length;
+  }
+  $('hList').addEventListener('click',e=>{
+    const u=e.target.closest('[data-use]');
+    if(u){ const h=H[+u.dataset.use]; closePanels(); if(h){ if(done){ done=false; setVal(''); } insert(toExpr(h.v)); } return; }
+    const it=e.target.closest('.h-it'); if(!it) return;
+    const h=H[+it.dataset.i]; if(!h) return;
+    closePanels(); setVal(h.e); ANS=h.v; done=true; showRes(h.v,true); save();
+  });
+  $('hList').addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('h-it')){ e.preventDefault(); e.target.click(); } });
+  let clrArmed=false;
+  $('hClear').onclick=()=>{
+    if(!clrArmed){ clrArmed=true; $('hClear').textContent='Tap again to clear'; setTimeout(()=>{ clrArmed=false; $('hClear').textContent='Clear'; },3000); return; }
+    clrArmed=false; $('hClear').textContent='Clear'; H=[]; save(); drawHist(); drawBadge(); toast('History cleared');
+  };
+
+  // Memory: M+ / M− use the answer on screen (or work out the current line).
+  function currentValue(){
+    if(done) return ANS;
+    const s=inp.value.trim(); if(!s) return null;
+    try{ return evaluate(s); }catch(e){ if(!e.calc) throw e; return null; }
+  }
+  $('memRow').addEventListener('mousedown',e=>e.preventDefault());
+  $('memRow').addEventListener('click',e=>{
+    const b=e.target.closest('[data-m]'); if(!b) return;
+    const m=b.dataset.m;
+    if(m==='mc'){ MEM=0; toast('Memory cleared'); }
+    else if(m==='mr'){ if(done){ done=false; setVal(''); } insert(toExpr(MEM)); }
+    else{
+      const v=currentValue();
+      if(v==null){ toast('Nothing to add yet'); return; }
+      MEM=Number((m==='m+'?MEM+v:MEM-v).toPrecision(15));
+      toast('Memory: '+fmtNum(MEM).text.replace('-','−'));
+      coach('mem','M+ adds the answer to memory, M− takes it away, MR puts it back in and MC clears it. The M tag shows when memory isn’t empty.');
+    }
+    save(); syncKeys();
+  });
+  $('copyBtn').onclick=async()=>{ const t=$('res').dataset.text; if(!t) return; toast(await copyText(t)?'Copied '+t:'Couldn’t copy — select the answer instead'); };
+
+  /* ==========================================================================
+     8. PANELS & SETTINGS
+     ========================================================================== */
+  let returnFocus=null;
+  function openPanel(id){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(id==='pSet') prepSettings();
+    if(id==='pHist') drawHist();
+    const p=$(id); p.classList.add('open');
+    setTimeout(()=>{ if(p.contains(document.activeElement)) return; const f=p.querySelector('.p-hd [data-close]'); if(f) f.focus({preventScroll:true}); },30);
+  }
+  function closePanels(){
+    const was=!!document.querySelector('.panel.open');
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(was&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+    returnFocus=null;
+  }
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.querySelector('.panel.open')) closePanels(); });
+  $('gearBtn').onclick=()=>openPanel('pSet');
+  $('hwHelpBtn').onclick=()=>openHelp();
+  $('histBtn').onclick=()=>openPanel('pHist');
+
+  function tg(id,onPick){
+    const el=$(id);
+    el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; onPick(b.dataset.v); });
+    return v=>el.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===String(v); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  }
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme',effectiveTheme());
+    document.documentElement.style.setProperty('--acc',S.accent);
+    $('app').style.zoom=S.zoom/100;
+    $('app').classList.toggle('basic',S.mode==='basic');
+    modeSeg(S.mode);
+  }
+  const modeSeg=tg('modeSeg',v=>{ S.mode=v; save(); applyTheme(); syncKeys(); refresh(); });
+  function setAngle(v){ S.angle=v; save(); syncKeys(); setAng(v); if(done&&H[0]){ /* re-evaluate shown answer in the new unit */ try{ const nv=evaluate(inp.value.trim()); ANS=Number(nv.toPrecision(15)); showRes(ANS,true); }catch(e){ if(!e.calc) throw e; showErr(e.message); } } else refresh(); toast(v==='deg'?'Degrees':'Radians'); }
+  const setAng=tg('sAng',v=>setAngle(v));
+  const setFmt=tg('sFmt',v=>{ S.fmt=v; setFmt(v); save(); syncDec(); redraw(); });
+  const setGrp=tg('sGrp',v=>{ S.grp=+v; setGrp(v); save(); redraw(); });
+  const setTheme=tg('sTheme',v=>{ S.theme=v; setTheme(v); save(); applyTheme(); });
+  function syncDec(){ $('sDecWrap').hidden=S.fmt==='auto'; $('sDec').value=S.dec; $('sDecL').textContent=S.dec; $('sDecLbl').textContent=S.fmt==='sci'?'Decimal places (in the number before ×10)':'Decimal places'; }
+  $('sDec').addEventListener('input',e=>{ S.dec=+e.target.value; $('sDecL').textContent=S.dec; save(); redraw(); });
+  function redraw(){ if(done&&shown!=null) showRes(shown,true); else refresh(); }
+  function drawAccents(){
+    const custom=!ACCENTS.includes(S.accent);
+    $('sAccent').innerHTML=ACCENTS.map(c=>`<button type="button" class="sw${c===S.accent?' on':''}" style="--c:${c}" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')
+      +`<label class="sw-cu${custom?' on':''}" title="Custom colour"><input type="color" id="sAccIn" value="${S.accent}"></label>`;
+    $('sAccIn').addEventListener('input',e=>{ S.accent=e.target.value; save(); applyTheme(); drawAccents(); });
+  }
+  $('sAccent').addEventListener('click',e=>{ const s=e.target.closest('.sw'); if(s){ S.accent=s.dataset.c; save(); applyTheme(); drawAccents(); } });
+  $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; applyTheme(); });
+  $('sZoom').addEventListener('change',save);
+  let armed=null;
+  function disarm(){ armed=null; $('sClearH').textContent='Clear history'; $('sReset').textContent='Reset settings'; }
+  $('sClearH').onclick=()=>{ if(armed!=='h'){ disarm(); armed='h'; $('sClearH').textContent='Tap again to clear history'; return; } H=[]; save(); drawBadge(); disarm(); toast('History cleared'); };
+  $('sReset').onclick=()=>{ if(armed!=='r'){ disarm(); armed='r'; $('sReset').textContent='Tap again to reset'; return; } S={...DEF}; save(); applyTheme(); syncKeys(); prepSettings(); redraw(); toast('Settings reset'); };
+  function prepSettings(){ setAng(S.angle); setFmt(S.fmt); setGrp(S.grp); setTheme(S.theme); syncDec(); drawAccents(); $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%'; disarm(); }
+  _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
+
+  /* Device: touch decides the keyboard and the help wording. */
+  const _coarse=window.matchMedia('(pointer: coarse)');
+  function detectDevice(){
+    const t=_coarse.matches||navigator.maxTouchPoints>0&&!window.matchMedia('(pointer: fine)').matches;
+    document.documentElement.dataset.touch=t?'1':'0'; setInputMode();
+  }
+  _coarse.addEventListener('change',detectDevice);
+
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+
+    const kb=document.documentElement.dataset.touch!=='1', deg=S.angle==='deg';
+    const K={
+      'k-2nd':'Second functions: the keys swap to sin⁻¹, cos⁻¹, tan⁻¹, x³, ˣ√y, ∛, eˣ, 10ˣ and nPr for one press',
+      'k-deg':(deg?'Angles in degrees (sin 90 = 1)':'Angles in radians (sin(π/2) = 1)')+'\nTap to switch',
+      'k-trig':deg?'Works in degrees: sin(30) = 0.5\nWith 2nd: the inverse (sin⁻¹) gives an angle in degrees':'Works in radians: sin(π/6) = 0.5\nWith 2nd: the inverse (sin⁻¹) gives an angle in radians',
+      'k-pi':'π ≈ 3.14159… — 2π works without a ×',
+      'k-sq':'Squares the number before it: 5² = 25\nWith 2nd: cube (x³)',
+      'k-pow':'Raises to a power: 2^10 = 1024\nWith 2nd: the y-th root — 3 ˣ√ 27 = 3 (cube root of 27)',
+      'k-sqrt':'Square root: √(16) = 4\nWith 2nd: cube root ∛',
+      'k-e':'e ≈ 2.71828…, the base of natural logs',
+      'k-ln':'Natural log (base e): ln(e) = 1\nWith 2nd: eˣ',
+      'k-log':'Log base 10: log(1000) = 3\nWith 2nd: 10ˣ',
+      'k-fact':'Factorial: 5! = 5×4×3×2×1 = 120\nWorks for non-whole numbers too',
+      'k-exp':'Times ten to the power: 3 EXP 8 = 3×10⁸\n(you can also type 3E8)',
+      'k-inv':'One over the number: 4⁻¹ = 0.25',
+      'k-abs':'Absolute value: |−7| = 7',
+      'k-ncr':'Combinations: 5 nCr 2 = 10 ways to choose 2 from 5\nWith 2nd: nPr, where order matters (5 nPr 2 = 20)',
+      'k-ans':'Your last answer'+(H.length?': '+fmtNum(ANS).text:'')+'\nAfter =, pressing an operator carries on from it',
+      'k-ac':'Clear the line'+(kb?' (Esc)':''),
+      'k-bs':'Delete one step back'+(kb?' (Backspace)':''),
+      'k-pct':'Percent: 50% = 0.5\n200 + 10% = 220 and 200 − 10% = 180, like a phone calculator',
+      'k-neg':'Make the last number negative (or positive again)',
+      'mode':'Basic: just the number pad\nScientific: adds trig, powers, logs and more',
+      'hist':'History: your last 100 answers — tap one to use it again',
+      'angchip':deg?'Angles are in degrees':'Angles are in radians',
+      'memchip':'Memory holds '+fmtNum(MEM).text,
+      'mem':'Memory: MC clears · MR recalls · M+ adds the answer · M− takes it away',
+      'copy':'Copy the answer'
+    };
+    if(K[k]) return K[k];
+
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('app').getBoundingClientRect(), z=(S.zoom/100)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,W-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.panel.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('app').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('app').addEventListener('pointerup',hwEndPress); hwEl('app').addEventListener('pointercancel',hwEndPress);
+  hwEl('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['pad','memRow','modeSeg'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='calc1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+
+  /* ==========================================================================
+     10. INIT
+     ========================================================================== */
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||e.newValue==null) return;
+    loadFrom(e.newValue); applyTheme(); syncKeys(); drawBadge();
+    if($('pHist').classList.contains('open')) drawHist();
+    if($('pSet').classList.contains('open')) prepSettings();
+  });
+  try{ const raw=localStorage.getItem(KEY); if(raw) loadFrom(raw); }catch(e){}
+  detectDevice();
+  buildKeys();
+  applyTheme();
+  drawBadge();
+  refresh();
+  setTimeout(()=>coach('first','Use the keys or your keyboard — the answer shows as you type, and = keeps it. Point at any function key (or long-press it) to see what it does.',12000),1500);
+  </script>
+</body>
+</html>
