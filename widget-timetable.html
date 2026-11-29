@@ -533,9 +533,9 @@
         <section><h3>Your timetable</h3><ul><li><b>Today</b> shows the class happening now (with the time left), what’s next, free time and the rest of the day. <b>Week</b> shows the whole week as a grid.</li><li>It updates by itself through the day — no need to refresh.</li><li>‹ › move through days (or weeks); <b>Today</b> / <b>This week</b> jumps back.</li></ul></section>
         <section><h3>Adding classes</h3><ul><li><b>+</b> adds a class: name, code, type, day, start and end, room, teacher, a colour, a sticker and a note.</li><li><b>⬇ Import with AI</b>: copy the prompt, give it to ChatGPT, Claude or Gemini with a photo or screenshot of your timetable, then paste the reply back — every class is added at once. Choose <b>Replace all</b> or <b>Add to current</b>.</li><li>Tap any class to edit or delete it.</li></ul></section>
         <section><h3>Changes to a normal week</h3><ul><li><b>Cancel for this day</b> (the ⊘ button on a class) hides it just for that date — it still happens in other weeks. Tap ↺ to restore it.</li><li><b>Holidays & exam weeks</b> (the calendar button): holidays hide classes on those days and show a countdown; exam weeks show a banner.</li><li><b>Week A / Week B</b> (Settings) for schools that alternate: each class can repeat every week or only in A or B.</li></ul></section>
-        <section><h3>Settings & your data</h3><ul><li>12 or 24-hour time, week starting Monday or Sunday, weekends in the week view, theme, accent and zoom.</li><li><b>Attendance link</b>: paste a Notion page link and a “Log attendance” button appears after class.</li><li>Notion keeps widget data per device — copy the <b>portable link</b> to use the same timetable on your phone and laptop. <b>Backup</b> / <b>Restore</b> save everything as text.</li></ul></section>
+        <section><h3>Settings & your data</h3><ul><li>12 or 24-hour time, week starting Monday or Sunday, weekends in the week view, theme, accent and zoom.</li><li><b>Attendance link</b>: paste a Notion page link and a <b>Log attendance</b> button appears during and after class.</li><li>Notion keeps widget data per device — copy the <b>portable link</b> to use the same timetable on your phone and laptop. <b>Backup</b> / <b>Restore</b> save everything as text.</li></ul></section>
 
-        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Enter</td><td>On a focused class: edit it</td></tr><tr><td>Esc</td><td>Close a panel or this guide</td></tr></table></section>
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Enter / Space</td><td>On a focused class: edit it</td></tr><tr><td>Enter</td><td>In the class form: save</td></tr><tr><td>Esc</td><td>Close a panel or this guide</td></tr></table></section>
         <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
       </div>
     </div>
@@ -807,10 +807,10 @@
     if(!storageOK&&D.classes.length) parts.push(`<button class="pill warn" data-act="nosave" title="Open Settings">⚠ Not saved on this device — tap for the portable link</button>`);
     const h=nextHoliday(), t=ymd(today());
     if(h){
-      if(h.start<=t) parts.push(`<span class="pill gold">${h.kind==='exam'?'📝':'🏖'} ${esc(h.name)} · ${h.end===t?'ends today':'until '+fmtDate(parseYmd(h.end))}</span>`);
+      if(h.start<=t) parts.push(`<span class="pill gold" data-tip="holpill">${h.kind==='exam'?'📝':'🏖'} ${esc(h.name)} · ${h.end===t?'ends today':'until '+fmtDate(parseYmd(h.end))}</span>`);
       else{
         const n=Math.round((parseYmd(h.start)-today())/864e5);
-        parts.push(`<span class="pill gold">${h.kind==='exam'?'📝':'🏖'} ${esc(h.name)} in ${n} day${n===1?'':'s'}</span>`);
+        parts.push(`<span class="pill gold" data-tip="holpill">${h.kind==='exam'?'📝':'🏖'} ${esc(h.name)} in ${n} day${n===1?'':'s'}</span>`);
       }
     }
     if(D.classes.length){
@@ -818,7 +818,7 @@
       const wl=weekLabel(today());
       const live=D.classes.filter(c=>!S.ab||!wl||!c.week||c.week===wl);
       const n=live.length, hrs=live.reduce((a,c)=>a+toMin(c.end)-toMin(c.start),0);
-      parts.push(`<span class="pill">${n} class${n===1?'':'es'} · ${fmtDur(hrs)} / week</span>`);
+      parts.push(`<span class="pill" data-tip="weekpill">${n} class${n===1?'':'es'} · ${fmtDur(hrs)} / week</span>`);
     }
     $('ft').innerHTML=parts.join('');
   }
@@ -1100,11 +1100,14 @@
     const p=$(id); p.classList.add('open');
     setTimeout(()=>{ if(p.contains(document.activeElement)) return; const f=p.querySelector('.p-body input:not([type=color]), .p-body textarea, .p-body select, .p-body button'); (f||p.querySelector('.p-hd button')).focus({preventScroll:true}); },30);
   }
+  let holNote=null;
   function closePanels(){
     const was=!!document.querySelector('.panel.open');
     document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
     if(was&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
     returnFocus=null;
+    if(holNote){ const k=holNote; holNote=null;
+      setTimeout(()=>coach('hol',k==='exam'?'Exam weeks show a banner on those days — your classes still show.':'Classes are hidden on holiday days. The footer counts down to the break, and during it Today shows the days off left.'),250); }
   }
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePanels(); });
@@ -1296,7 +1299,7 @@ Rules:
     // Auto-enable Week A/B if the AI found an alternating timetable.
     if(classes.some(c=>c.week)&&!S.ab){ S.ab=true; if(!S.abAnchor) S.abAnchor=ymd(mondayOf(today())); }
     save(); $('impText').value=''; closePanels(); viewDate=today(); render();
-    if(!classes.length||!coach('import','Imported! Check the classes look right — tap any class to fix its details, or ⊘ to cancel it for one day.')) toast(classes.length?'Imported '+classes.length+' class'+(classes.length===1?'':'es')+(dup?' · '+dup+' already there':'')+' 🎉':dup===1?'Nothing new — that class is already there':'Nothing new — all '+dup+' classes are already there');
+    if(!classes.length||!coach('import','Imported '+classes.length+' class'+(classes.length===1?'':'es')+'! Check they look right — tap any class to fix its details, or ⊘ to cancel it for one day.')) toast(classes.length?'Imported '+classes.length+' class'+(classes.length===1?'':'es')+(dup?' · '+dup+' already there':'')+' 🎉':dup===1?'Nothing new — that class is already there':'Nothing new — all '+dup+' classes are already there');
   };
 
   /* ==========================================================================
@@ -1328,7 +1331,8 @@ Rules:
     if($('hEnd').value&&$('hEnd').value<$('hStart').value){ $('hErr').textContent='"To" is before "From".'; return; }
     D.holidays.push(h); save();
     $('hName').value=''; $('hEnd').value=''; $('hErr').textContent='';
-    drawHolList(); render(); if(!coach('hol',h.kind==='exam'?'Exam weeks show a banner on those days (classes still show).':'Classes are hidden on holiday days, and Today counts down to the end of the break.')) toast('Added '+h.name);
+    drawHolList(); render(); toast('Added '+h.name);
+    holNote=h.kind;      // explained once the panel closes, so the note never covers the form
   };
 
   /* ==========================================================================
@@ -1580,7 +1584,7 @@ Rules:
       if(t.includes('in class now')) return 'The class happening right now\nThe big number counts down to its end; the bar fills as it goes';
       if(t.includes('free time')) return 'A break between classes\nThe big number counts down to your next class';
       if(t.includes('first up')) return 'Your first class today\nThe big number counts down to it';
-      if(t.includes('holiday')) return 'A holiday you added — no classes until it ends';
+      if(t.includes('holiday')) return 'A holiday you added — no classes until it ends\nThe big number is how many days off are left, today included';
       return 'Your day at a glance — it updates by itself as classes start and end';
     }
     if(k==='xp') return 'How far through this class (or break) you are';
@@ -1590,8 +1594,11 @@ Rules:
     if(k==='ab') return 'Your school alternates Week A and Week B — this is the current one\nClasses can repeat every week or only in A or B';
     if(k==='date') return 'Today’s date';
     if(k==='seg') return 'Today: what’s on now, next and later today\nWeek: the whole week as a grid';
-    if(k==='wkhead') return 'Tap a class to edit it · dashed = cancelled for that day · the line is the time now'+(S.ab?'':'')+'\n📝 marks a day in an exam week';
+    if(k==='wkhead') return 'Tap a class to edit it · dashed = cancelled for that day · the line is the time now\n📝 marks a day in an exam week';
     if(k==='cancelled') return 'Cancelled for this day only — it still happens in other weeks\nTap ↺ to bring it back';
+    if(k==='holpill'){ const ex=el.textContent.includes('📝')?'exam week':'holiday';
+      return (/ in \d+ day/.test(el.textContent)?'Days until your next '+ex+' starts':'Your '+ex+' is on now — this shows when it ends')+'\nAdd or remove them with the calendar button'; }
+    if(k==='weekpill') return 'How many classes you have this week and the total time in class'+(S.ab?'\nCounts only this week’s A/B classes':'');
     if(k==='sticker') return 'A sticker you picked for this class — change it when editing';
 
     return '';
