@@ -81,6 +81,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Tile presets keep the numbers readable** — picking a light tile (Parchment) under white numbers, or a dark tile under black ones, switches the numbers to black / white
   - **Adapts to the device** — works in the Notion mobile app: bigger tap targets on touchscreens and a settings popup that fits small screens; the time re-syncs instantly when you come back to the tab
   - Responsive layout for narrow embeds; gear icon auto-adapts to tile brightness
+  - **Explains itself** — point at the time, AM/PM, the date or ⚙ (or long-press on a phone) for a short tip; a one-time note shows where ⚙ is, and another explains when a tile preset switches the numbers to black or white; **? How it works** in Settings covers reading it and every setting. Esc closes Settings or the guide
 
 - `widget-pomodoro.html` — Pomodoro timer with focus/break cycles and session tracking. Settings include:
   - **Theme** — Auto (follows your system), Dark or Light
