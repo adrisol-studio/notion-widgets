@@ -136,6 +136,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - Fills any embed size; settings accessible via gear icon (always visible on touchscreens), Esc closes the panel
   - **Adapts to the device** — characters are drawn at the screen's real resolution, so they stay sharp on phones and Retina screens; the settings panel fits narrow embeds
   - **Link options** — `?charset=katakana|latin|binary|numbers|symbols|mixed&theme=dark|light&color=00ff41&speed=1-4&size=8-20&trail=2-14`; values that aren't valid are ignored
+  - **Explains itself** — in Settings, point at a character set, the theme, colour, speed, size or trail (or long-press on a phone) for what it does; a one-time note shows where ⚙ is; **? How it works** in Settings covers what you're seeing, every setting and the link options (which apply on every load)
 
 - `widget-timetable.html` — Class timetable in the Dark XP look (Dark, Light or Auto). Features:
   - **AI import** — the widget provides a ready-made prompt; paste it into Claude, ChatGPT or Gemini with a photo of your timetable, paste the JSON reply back, preview it (bad rows are listed and skipped), then **Replace all** or **Add to current**. Holiday dates shown on the timetable come through too
