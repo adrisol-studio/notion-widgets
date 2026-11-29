@@ -145,6 +145,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Safe with your data** — if the browser won't let the embed save (private mode, blocked storage) a warning points you to the portable link; the same widget open in two tabs stays in sync instead of overwriting each other
   - **Keyboard friendly** — every button, class and colour is reachable with Tab, opens with Enter / Space, panels close with Esc and return focus where you were
   - **Samples** — try it before importing: a hypothetical **B.Tech CSE** 3rd-semester timetable (Mon–Sat, labs, tutorials, mid-sem exams + a winter break) or a **General college** timetable
+  - **Explains itself** — point at the class happening now, the progress bar, a free gap, a holiday or exam banner, Week A/B, a cancelled class and more (or long-press on a phone) for a short tip; one-time notes the first time you open it, cancel a class, add a holiday, import with AI or switch to Week; **? How it works** in Settings covers adding classes, AI import, cancelling, holidays, Week A/B and moving your data between devices
   - Accent colour, 12 / 24 h, week starts Mon / Sun, zoom 70 – 140 %; `?instance=name` keeps several copies on one page separate
 
 - `widget-gpa.html` — GPA / CGPA calculator with a Notion-native minimal look: Notion's own dark grey (#191919) or white page colours (or Auto), clean Inter type with large numbers, a thin progress bar with your target marked on it, and flat cards; accent colours from Notion's palette (mint by default, blue, purple, orange, pink, yellow) or custom. Features:

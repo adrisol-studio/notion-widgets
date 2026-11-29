@@ -257,6 +257,30 @@
     .hl-it .nm { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .hl-it .dt { color: var(--sub); font-size: 11px; white-space: nowrap; }
     .hl-it.past { opacity: .45; }
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left;  }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left;  }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--acc); color: #fff; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left;  }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line2); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--line2); color: var(--text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .hw-body b { color: var(--text); font-weight: 600; }
+    .hw-hint { font-size: 12px; color: var(--faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line2); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
     .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 14px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); text-align: center; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -354,14 +378,14 @@
       <div class="hd-l">
         <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z"/></svg></div>
         <span class="hd-title">Timetable</span>
-        <span class="ab-badge" id="abBadge" hidden></span>
-        <div class="seg" id="viewSeg"><button data-v="today">Today</button><button data-v="week">Week</button></div>
+        <span class="ab-badge" id="abBadge" data-tip="ab" hidden></span>
+        <div class="seg" id="viewSeg" data-tip="seg"><button data-v="today">Today</button><button data-v="week">Week</button></div>
         <button class="ib" id="importBtn" title="Import with AI"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
         <button class="ib" id="addBtn" title="Add a class"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <button class="ib" id="holBtn" title="Holidays & exam weeks"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></button>
         <button class="ib" id="gearBtn" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
       </div>
-      <span class="hd-date" id="hdDate"></span>
+      <span class="hd-date" id="hdDate" data-tip="date"></span>
     </header>
 
     <main class="main" id="main"></main>
@@ -446,7 +470,7 @@
 
     <!-- ===== Settings ===== -->
     <div class="panel" id="pSet" role="dialog" aria-label="Settings">
-      <div class="p-hd"><span>Settings</span><button class="ib" data-close title="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-hd"><span>Settings</span><button class="hw-q " id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <div class="p-body">
         <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
         <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
@@ -499,6 +523,22 @@
       </div>
     </div>
 
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Your timetable</h3><ul><li><b>Today</b> shows the class happening now (with the time left), what’s next, free time and the rest of the day. <b>Week</b> shows the whole week as a grid.</li><li>It updates by itself through the day — no need to refresh.</li><li>‹ › move through days (or weeks); <b>Today</b> / <b>This week</b> jumps back.</li></ul></section>
+        <section><h3>Adding classes</h3><ul><li><b>+</b> adds a class: name, code, type, day, start and end, room, teacher, a colour, a sticker and a note.</li><li><b>⬇ Import with AI</b>: copy the prompt, give it to ChatGPT, Claude or Gemini with a photo or screenshot of your timetable, then paste the reply back — every class is added at once. Choose <b>Replace all</b> or <b>Add to current</b>.</li><li>Tap any class to edit or delete it.</li></ul></section>
+        <section><h3>Changes to a normal week</h3><ul><li><b>Cancel for this day</b> (the ⊘ button on a class) hides it just for that date — it still happens in other weeks. Tap ↺ to restore it.</li><li><b>Holidays & exam weeks</b> (the calendar button): holidays hide classes on those days and show a countdown; exam weeks show a banner.</li><li><b>Week A / Week B</b> (Settings) for schools that alternate: each class can repeat every week or only in A or B.</li></ul></section>
+        <section><h3>Settings & your data</h3><ul><li>12 or 24-hour time, week starting Monday or Sunday, weekends in the week view, theme, accent and zoom.</li><li><b>Attendance link</b>: paste a Notion page link and a “Log attendance” button appears after class.</li><li>Notion keeps widget data per device — copy the <b>portable link</b> to use the same timetable on your phone and laptop. <b>Backup</b> / <b>Restore</b> save everything as text.</li></ul></section>
+
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Enter</td><td>On a focused class: edit it</td></tr><tr><td>Esc</td><td>Close a panel or this guide</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
     <div class="toast" id="toast"></div>
   </div>
 
@@ -717,7 +757,7 @@
     right:'<svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>'
   };
   function colorOf(c){ return isHex(c.color)?c.color:PALETTE[0]; }
-  function stk(c){ return c.sticker?`<span class="stk">${esc(c.sticker)}</span>`:''; }
+  function stk(c){ return c.sticker?`<span class="stk" data-tip="sticker">${esc(c.sticker)}</span>`:''; }
   function metaChips(c){
     let h='';
     if(c.code) h+=`<span class="chip c">${esc(c.code)}</span>`;
@@ -790,7 +830,7 @@
     const t=today(), ds=ymd(t), min=nowMin();
     const hol=holidayOn(ds,'holiday');
     const exam=holidayOn(ds,'exam');
-    const examBanner=exam?`<div class="banner exam">📝 ${esc(exam.name)} — good luck!</div>`:'';
+    const examBanner=exam?`<div class="banner exam" data-tip="banner">📝 ${esc(exam.name)} — good luck!</div>`:'';
 
     if(hol){
       // Days left in the break (today included), then the first day that
@@ -800,7 +840,7 @@
       const n=Math.round((back-t)/864e5);
       const nc=nextClassFrom(back,-1);
       const resume=nc?`Back to class ${fmtDate(nc.day,true)} · ${stk(nc.c)}${esc(nc.c.title)} at ${fmtT(nc.c.s)}`:`Break ends ${fmtDate(addDays(back,-1),true)}`;
-      return `<div class="hero calm"><div class="h-lbl">🏖 Holiday</div>
+      return `<div class="hero calm"><div class="h-lbl" data-tip="hero">🏖 Holiday</div>
         <div class="h-row"><div class="h-title">${esc(hol.name)}</div><div class="h-big">${n}<small>DAY${n===1?'':'S'} OFF</small></div></div>
         <div class="h-meta">${resume}</div></div>`;
     }
@@ -817,10 +857,10 @@
         const gap=nxt.s-cur.e;
         next=`<div class="h-next">Next: ${stk(nxt)}<b>${esc(nxt.title)}</b> at ${fmtT(nxt.s)}${nxt.room?' · '+esc(nxt.room):''}${gap>=15?' · '+fmtDur(gap)+' break before it':''}${logBtn()}</div>`;
       }else next=`<div class="h-next">Last class of the day 🎉${logBtn()}</div>`;
-      return `<div class="hero" style="--acc:${colorOf(cur)}"><div class="h-lbl"><span class="pulse"></span>In class now</div>
+      return `<div class="hero" style="--acc:${colorOf(cur)}"><div class="h-lbl" data-tip="hero"><span class="pulse"></span>In class now</div>
         <div class="h-row"><div class="h-title">${stk(cur)} ${esc(cur.title)}</div><div class="h-big">${fmtDur(left).toUpperCase()}<small>LEFT</small></div></div>
         <div class="h-meta">${cur.room?'<span>📍 '+esc(cur.room)+'</span>':''}<span>${fmtT(cur.s)} – ${fmtT(cur.e)}</span>${cur.teacher?'<span>'+esc(cur.teacher)+'</span>':''}</div>
-        <div class="xp"><div class="xp-fill" style="width:${p.toFixed(1)}%"></div></div>${next}</div>${examBanner}`;
+        <div class="xp" data-tip="xp"><div class="xp-fill" style="width:${p.toFixed(1)}%"></div></div>${next}</div>${examBanner}`;
     }
 
     if(nxt){
@@ -829,10 +869,10 @@
       const lbl=first?'First up today':'Free time';
       const prevEnd=first?null:list[list.indexOf(nxt)-1].e;
       const p=prevEnd!=null?Math.min(100,Math.max(0,(min-prevEnd)/(nxt.s-prevEnd)*100)):null;
-      return `<div class="hero${first?'':' calm'}"><div class="h-lbl">${first?'⚡':'☕'} ${lbl}</div>
+      return `<div class="hero${first?'':' calm'}"><div class="h-lbl" data-tip="hero">${first?'⚡':'☕'} ${lbl}</div>
         <div class="h-row"><div class="h-title">${stk(nxt)} ${esc(nxt.title)}</div><div class="h-big">${fmtDur(Math.ceil(wait)).toUpperCase()}<small>${first?'TO GO':'FREE'}</small></div></div>
         <div class="h-meta"><span>Starts ${fmtT(nxt.s)}</span>${nxt.room?'<span>📍 '+esc(nxt.room)+'</span>':''}${nxt.type?'<span>'+esc(nxt.type)+'</span>':''}</div>
-        ${p!=null?`<div class="xp"><div class="xp-fill" style="width:${p.toFixed(1)}%"></div></div>`:''}${nxt.note?`<div class="note">📌 ${esc(nxt.note)}</div>`:''}
+        ${p!=null?`<div class="xp" data-tip="xp"><div class="xp-fill" style="width:${p.toFixed(1)}%"></div></div>`:''}${nxt.note?`<div class="note">📌 ${esc(nxt.note)}</div>`:''}
         ${first?'':`<div class="h-next">Just had: <b>${esc(list[list.indexOf(nxt)-1].title)}</b>${logBtn()}</div>`}</div>${examBanner}`;
     }
 
@@ -841,7 +881,7 @@
     const nc=nextClassFrom(t,min);
     // After class is when people log attendance, so the button stays here too.
     const nextLine=nc?`<div class="h-next">Next: ${stk(nc.c)}<b>${esc(nc.c.title)}</b> ${whenLabel(nc.i,nc.day)} at ${fmtT(nc.c.s)}${any?logBtn():''}</div>`:(any&&S.logUrl?`<div class="h-next">${logBtn()}</div>`:'');
-    return `<div class="hero calm"><div class="h-lbl">${any?'✅ All done':'🌤 Free day'}</div>
+    return `<div class="hero calm"><div class="h-lbl" data-tip="hero">${any?'✅ All done':'🌤 Free day'}</div>
       <div class="h-row"><div class="h-title">${any?'Done for today 🎉':'No classes today'}</div></div>${nextLine}</div>${examBanner}`;
   }
 
@@ -852,15 +892,15 @@
     const isToday=sameDay(d,today()), ds=ymd(d), min=nowMin();
     const label=isToday?'Today':sameDay(d,addDays(today(),1))?'Tomorrow':sameDay(d,addDays(today(),-1))?'Yesterday':fmtDate(d,true);
     let h=`<div class="dnav"><button class="ib" data-act="prev" title="Previous day">${ICON.left}</button>
-      <span class="dnav-t">${label}${weekLabel(d)?' · Week '+weekLabel(d):''}</span>
+      <span class="dnav-t" data-tip="dnav">${label}${weekLabel(d)?' · Week '+weekLabel(d):''}</span>
       ${isToday?'':'<button class="today-btn" data-act="today">Today</button>'}
       <button class="ib" data-act="next" title="Next day">${ICON.right}</button></div>`;
 
     const hol=holidayOn(ds,'holiday');
     // Today's holiday is already the hero card; other days get a banner.
-    if(hol) return h+(isToday?'':`<div class="banner hol">🏖 ${esc(hol.name)} — no classes</div>`);
+    if(hol) return h+(isToday?'':`<div class="banner hol" data-tip="banner">🏖 ${esc(hol.name)} — no classes</div>`);
     const exam=holidayOn(ds,'exam');
-    if(exam&&!isToday) h+=`<div class="banner exam" style="margin:0 0 8px">📝 ${esc(exam.name)}</div>`;
+    if(exam&&!isToday) h+=`<div class="banner exam" data-tip="banner" style="margin:0 0 8px">📝 ${esc(exam.name)}</div>`;
 
     const list=classesOn(d);
     if(!list.length) return h+`<div class="empty" style="padding:18px"><div class="empty-ic">🌤</div><p>No classes ${isToday?'today':'on this day'}.</p></div>`;
@@ -869,7 +909,7 @@
     let prevEnd=null;
     list.forEach(c=>{
       if(!c.cancelled){
-        if(prevEnd!=null&&c.s-prevEnd>=15) h+=`<div class="gap">${c.s-prevEnd>=45?'☕ ':''}Free · ${fmtDur(c.s-prevEnd)}</div>`;
+        if(prevEnd!=null&&c.s-prevEnd>=15) h+=`<div class="gap" data-tip="gap">${c.s-prevEnd>=45?'☕ ':''}Free · ${fmtDur(c.s-prevEnd)}</div>`;
         prevEnd=Math.max(prevEnd||0,c.e);
       }
       const st=isToday?(min>=c.e?' past':(min>=c.s?' now':'')):(d<today()?' past':'');
@@ -877,7 +917,7 @@
         <div class="it-time">${fmtT(c.s)}<span>${fmtT(c.e)}</span></div>
         <div class="it-main">
           <div class="it-title">${stk(c)}<span class="tx">${esc(c.title)}</span></div>
-          <div class="chips">${c.cancelled?'<span class="chip cx">Cancelled</span>':''}${metaChips(c)}</div>
+          <div class="chips">${c.cancelled?'<span class="chip cx" data-tip="cancelled">Cancelled</span>':''}${metaChips(c)}</div>
           ${c.note?`<div class="note">📌 ${esc(c.note)}</div>`:''}
         </div>
         <div class="it-act">
@@ -947,11 +987,11 @@
     const rangeLbl=MONTHS[days[0].getMonth()]+' '+days[0].getDate()+' – '+MONTHS[days[days.length-1].getMonth()]+' '+days[days.length-1].getDate();
     main.innerHTML=`<div class="wk" style="--n:${days.length};--mins:${range};--hr:calc(100% / ${hi-lo})">
       <div class="wk-nav"><button class="ib" data-act="prevw" title="Previous week">${ICON.left}</button>
-        <span class="dnav-t">${rangeLbl}${wl?' · Week '+wl:''}</span>
+        <span class="dnav-t" data-tip="dnav">${rangeLbl}${wl?' · Week '+wl:''}</span>
         ${thisWeek?'':'<button class="today-btn" data-act="today">This week</button>'}
         <button class="ib" data-act="nextw" title="Next week">${ICON.right}</button></div>
       <div class="wk-scroll"><div class="wk-grid">
-        <div class="wk-head"><div></div>${heads}</div>
+        <div class="wk-head" data-tip="wkhead"><div></div>${heads}</div>
         <div class="wk-row"><div class="wk-gut">${gut}</div>${cols}</div>
       </div></div>
     </div>`;
@@ -1042,7 +1082,7 @@
     // Drop cancellations older than 60 days so the list never grows forever.
     const cut=ymd(addDays(today(),-60)); D.cancels=D.cancels.filter(x=>x.date>=cut);
     save(); render();
-    toast(i>=0?'Class restored':'Cancelled for '+(sameDay(viewDate,today())?'today':fmtDate(viewDate)));
+    if(i>=0||!coach('cancel','Cancelled for this date only — the class still happens in other weeks. Tap ↺ on it to bring it back.')) toast(i>=0?'Class restored':'Cancelled for '+(sameDay(viewDate,today())?'today':fmtDate(viewDate)));
   }
 
   /* ==========================================================================
@@ -1072,9 +1112,11 @@
   $('addBtn').onclick=()=>openEditor(null);
   $('holBtn').onclick=()=>openPanel('pHol');
   $('gearBtn').onclick=()=>openPanel('pSet');
+  $('hwHelpBtn').onclick=()=>openHelp();
   $('viewSeg').addEventListener('click',e=>{
     const b=e.target.closest('button'); if(!b) return;
     S.view=b.dataset.v; save(); render();
+    if(S.view==='week') coach('week','Tap any class to edit it. Dashed blocks are cancelled for that day, and the line shows the time now.');
   });
 
   /* Wire a segmented toggle: returns a setter that highlights a value. */
@@ -1254,7 +1296,7 @@ Rules:
     // Auto-enable Week A/B if the AI found an alternating timetable.
     if(classes.some(c=>c.week)&&!S.ab){ S.ab=true; if(!S.abAnchor) S.abAnchor=ymd(mondayOf(today())); }
     save(); $('impText').value=''; closePanels(); viewDate=today(); render();
-    toast(classes.length?'Imported '+classes.length+' class'+(classes.length===1?'':'es')+(dup?' · '+dup+' already there':'')+' 🎉':dup===1?'Nothing new — that class is already there':'Nothing new — all '+dup+' classes are already there');
+    if(!classes.length||!coach('import','Imported! Check the classes look right — tap any class to fix its details, or ⊘ to cancel it for one day.')) toast(classes.length?'Imported '+classes.length+' class'+(classes.length===1?'':'es')+(dup?' · '+dup+' already there':'')+' 🎉':dup===1?'Nothing new — that class is already there':'Nothing new — all '+dup+' classes are already there');
   };
 
   /* ==========================================================================
@@ -1286,7 +1328,7 @@ Rules:
     if($('hEnd').value&&$('hEnd').value<$('hStart').value){ $('hErr').textContent='"To" is before "From".'; return; }
     D.holidays.push(h); save();
     $('hName').value=''; $('hEnd').value=''; $('hErr').textContent='';
-    drawHolList(); render(); toast('Added '+h.name);
+    drawHolList(); render(); if(!coach('hol',h.kind==='exam'?'Exam weeks show a banner on those days (classes still show).':'Classes are hidden on holiday days, and Today counts down to the end of the break.')) toast('Added '+h.name);
   };
 
   /* ==========================================================================
@@ -1525,6 +1567,100 @@ Rules:
     }catch(err){}
   });
 
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+
+    if(k==='hero'){
+      const t=(el.textContent||'').toLowerCase();
+      if(t.includes('in class now')) return 'The class happening right now\nThe big number counts down to its end; the bar fills as it goes';
+      if(t.includes('free time')) return 'A break between classes\nThe big number counts down to your next class';
+      if(t.includes('first up')) return 'Your first class today\nThe big number counts down to it';
+      if(t.includes('holiday')) return 'A holiday you added — no classes until it ends';
+      return 'Your day at a glance — it updates by itself as classes start and end';
+    }
+    if(k==='xp') return 'How far through this class (or break) you are';
+    if(k==='dnav') return S.view==='week'?'‹ › move a week at a time; “This week” jumps back':'‹ › move a day at a time; “Today” jumps back';
+    if(k==='gap') return 'Free time between two classes';
+    if(k==='banner') return (el.classList.contains('exam')?'An exam week you added':'A holiday you added — no classes that day')+'\nAdd or remove them with the calendar button';
+    if(k==='ab') return 'Your school alternates Week A and Week B — this is the current one\nClasses can repeat every week or only in A or B';
+    if(k==='date') return 'Today’s date';
+    if(k==='seg') return 'Today: what’s on now, next and later today\nWeek: the whole week as a grid';
+    if(k==='wkhead') return 'Tap a class to edit it · dashed = cancelled for that day · the line is the time now'+(S.ab?'':'')+'\n📝 marks a day in an exam week';
+    if(k==='cancelled') return 'Cancelled for this day only — it still happens in other weeks\nTap ↺ to bring it back';
+    if(k==='sticker') return 'A sticker you picked for this class — change it when editing';
+
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('app').getBoundingClientRect(), z=(S.zoom/100)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,W-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.panel.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('app').addEventListener('pointerdown',e=>{
+    hideTip();
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); } else clearTimeout(tipT); };
+  hwEl('app').addEventListener('pointerup',hwEndPress); hwEl('app').addEventListener('pointercancel',hwEndPress);
+  hwEl('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['main','viewSeg'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='tt1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)) return false;
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(()=>hwEl('hwCoach').classList.remove('show'),autoHide);
+    return true;
+  }
+  hwEl('hwCoachOk').onclick=()=>{ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); };
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
   const hadLocal=loadLocal();
   // Probe once whether this browser lets the embed save at all.
   try{ localStorage.setItem(KEY+'_probe','1'); localStorage.removeItem(KEY+'_probe'); }catch(e){ storageOK=false; }
@@ -1532,6 +1668,7 @@ Rules:
   detectDevice();
   render();
   loadFromHash(hadLocal);
+  setTimeout(()=>coach('first',D.classes.length?'Tap a class to edit it, or switch to Week for the full grid. Point at anything (or long-press) to see what it means.':'Add classes with +, or let AI read a photo of your timetable with ⬇ Import. Point at anything (or long-press) for help.',12000),1500);
   </script>
 </body>
 </html>
