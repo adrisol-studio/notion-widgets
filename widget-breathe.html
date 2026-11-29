@@ -699,14 +699,14 @@
   });
   let pressAt=null;
   $('app').addEventListener('pointerdown',e=>{
-    hideTip();
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
     if(e.pointerType!=='touch') return;
     const el=tipTarget(e); if(!el) return;
     pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
     tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
   });
   $('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
-  const endPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); } else clearTimeout(tipT); };
+  const endPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
   $('app').addEventListener('pointerup',endPress); $('app').addEventListener('pointercancel',endPress);
   $('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
   /* A long-press that showed a tip must not also press the chip under it. */

@@ -1324,14 +1324,14 @@
   });
   let pressAt=null;
   hwEl('cont').addEventListener('pointerdown',e=>{
-    hideTip();
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
     if(e.pointerType!=='touch') return;
     const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;
     pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
     tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
   });
   hwEl('cont').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
-  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); } else clearTimeout(tipT); };
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
   hwEl('cont').addEventListener('pointerup',hwEndPress); hwEl('cont').addEventListener('pointercancel',hwEndPress);
   hwEl('cont').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
   /* A long-press that showed a tip must not also press what is under it. */
