@@ -732,7 +732,39 @@
     }
     /* Narrow embeds (phones): settings tabs run along the top instead of a
        sidebar, so the panes get the full width. */
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: #1f1c27; color: #e8e6ee; font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left; font-family: 'Quicksand', sans-serif; }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; top: 12px; transform: translate(-50%, -4px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: #1f1c27; color: #e8e6ee; font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); border-left: 3px solid #ffffff; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left; font-family: 'Quicksand', sans-serif; }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: #ffffff; color: #27222e; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: #121016; color: #e8e6ee; display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left; font-family: 'Quicksand', sans-serif; }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #262430; flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: #a29eb4; cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: #262430; color: #e8e6ee; }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: #a29eb4; }
+    .hw-body b { color: #e8e6ee; font-weight: 600; }
+    .hw-hint { font-size: 12px; color: #6c6880; line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: #a29eb4; border-bottom: 1px solid #262430; vertical-align: top; }
+    .hw-keys td:first-child { color: #e8e6ee; font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: #a29eb4; font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+    /* The guide sits where the Settings panel does, at the same size. */
+    .hw-help { inset: 0; margin: auto; width: 92%; height: 94%; max-width: 560px; max-height: 440px; border: 1px solid #262430; border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+    .hw-body { padding: 16px 20px 22px; } .hw-body ul { font-size: 13px; } .hw-body h3 { font-size: 14px; }
+    .hw-body::-webkit-scrollbar { width: 6px; } .hw-body::-webkit-scrollbar-thumb { background: #2c2a38; border-radius: 6px; }
+    .hw-tip, .hw-coach { font-weight: 500; }
+    .hw-coach { z-index: 45; }   /* under Settings (and its dimmed backdrop): a note never covers the panel */
+    .hw-topq { right: 48px; } .hw-topq svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     @media (max-width: 460px) {
+      .side { padding-right: 86px !important; }
       .modal { flex-direction: column; width: 96%; height: 96%; }
       .side { flex: 0 0 auto; max-width: none; flex-direction: row; align-items: center; padding: 6px 48px 6px 8px; border-right: none; border-bottom: 1px solid #232130; gap: 0; }
       .side h4 { display: none; }
@@ -758,26 +790,26 @@
         <!-- Mode tabs + session dots -->
         <div class="tabwrap">
           <div class="tabs" id="tabs">
-            <button class="pill on" data-m="focus">pomodoro</button>
-            <button class="pill" data-m="short">short break</button>
-            <button class="pill" data-m="long">long break</button>
+            <button class="pill on" data-m="focus" data-tip="pill">pomodoro</button>
+            <button class="pill" data-m="short" data-tip="pill">short break</button>
+            <button class="pill" data-m="long" data-tip="pill">long break</button>
           </div>
-          <div class="dots" id="dots"></div>
+          <div class="dots" id="dots" data-tip="dots"></div>
         </div>
 
         <!-- Timer readout -->
-        <div class="time" id="time">25:00</div>
+        <div class="time" id="time" data-tip="time">25:00</div>
 
         <!-- Start/pause + reset + settings (gear) -->
         <div class="ctrls">
-          <button class="start" id="startBtn">start</button>
-          <button class="iconbtn" id="skipBtn" aria-label="Skip to next session">
+          <button class="start" id="startBtn" data-tip="start">start</button>
+          <button class="iconbtn" id="skipBtn" data-tip="skip" aria-label="Skip to next session">
             <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
           </button>
-          <button class="iconbtn" id="resetBtn" aria-label="Reset">
+          <button class="iconbtn" id="resetBtn" data-tip="reset" aria-label="Reset">
             <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
-          <button class="iconbtn" id="gearBtn" aria-label="Settings">
+          <button class="iconbtn" id="gearBtn" data-tip="gear" aria-label="Settings">
             <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
         </div>
@@ -789,6 +821,7 @@
     <div class="ov" id="ov"></div>
     <div class="modal" id="modal">
       <button class="topx" id="closeX" aria-label="Close">✕</button>
+      <button class="topx hw-topq" id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
 
       <!-- Sidebar tabs -->
       <div class="side">
@@ -861,6 +894,22 @@
       <div class="footer">
         <button class="reset" id="resetAll">Reset all</button>
         <button class="done" id="doneBtn">Done</button>
+      </div>
+    </div>
+
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>The timer</h3><ul><li>Pick <b>pomodoro</b> (focus), <b>short break</b> or <b>long break</b>, then press <b>start</b>. ⏭ skips to the next one — a skipped pomodoro still counts — and ↺ starts the current one again.</li><li>When a timer ends, a sound plays and the next one is set up: a short break after each pomodoro, and a long break after every 4. The dots under the buttons show how far through the cycle you are.</li><li><b>Auto-start next</b> (Timers) begins the next one by itself.</li><li>It keeps exact time in a background tab, and a running timer carries on after a reload or when you switch Notion pages.</li></ul></section>
+        <section><h3>Backgrounds</h3><ul><li>19 scenes drawn right in the widget, grouped by how they move: <b>Pan</b>, <b>Zoom</b>, <b>Ken Burns</b> and <b>Cinemagraph</b>. Choose a type, then a scene.</li><li>Each scene has gentle motion of its own — rain, snow, petals, fireflies… It switches off if your device is set to reduce motion.</li><li><b>Custom background</b>: paste an image or video link, switch on <b>Use custom background</b> and choose how it moves. If it can’t load, the built-in scene comes back.</li><li><b>Overlay darkness</b> keeps the white text readable on bright scenes. <b>Zoom</b> sizes the timer — it still shrinks to fit a small block.</li></ul></section>
+        <section><h3>Timers & sounds</h3><ul><li>Durations: pomodoro 1–180 minutes, breaks 1–120; 2–8 pomodoros before a long break.</li><li>Alert sound: Bell, Chime, Soft or None, with a play-on-end switch, volume and <b>Test sound</b>.</li><li><b>Reset all</b> brings back the defaults. Settings are saved on this device.</li></ul></section>
+
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Space</td><td>Start / pause</td></tr><tr><td>R</td><td>Reset</td></tr><tr><td>S</td><td>Skip to the next one</td></tr><tr><td>1 2 3</td><td>Pomodoro / short break / long break</td></tr><tr><td>Esc</td><td>Close this guide or Settings</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
       </div>
     </div>
   </div>
@@ -1250,6 +1299,7 @@
     if(S.playSound&&S.sound!=='none') playAlert(S.sound);
     flash();
     if(mode==='focus'){
+      setTimeout(()=>coach('done','Pomodoro done! Each dot is a finished pomodoro — after '+(S.sess===1?'1':S.sess)+' you get a long break.'+(S.auto?'':' Press start when you’re ready for the break.')),600);
       sessionsDone++;
       const next=(sessionsDone>=S.sess)?'long':'short';
       if(sessionsDone>=S.sess) sessionsDone=0;   // long break resets the cycle
@@ -1274,6 +1324,7 @@
   function skipPhase(){
     running=false;
     clearLoop();
+    if(mode==='focus'&&!skipPhase.quiet) coach('skip','Skipped to the break — the pomodoro still counts toward your long break.');
     if(mode==='focus'){
       sessionsDone++;
       const next=(sessionsDone>=S.sess)?'long':'short';
@@ -1303,7 +1354,7 @@
     if(t.running){
       const left=(t.endTime-Date.now())/1000;
       if(left>0){ remaining=left; renderTime(); startTimer(); }
-      else skipPhase();
+      else { skipPhase.quiet=true; skipPhase(); skipPhase.quiet=false; }
     }else if(t.remaining>0&&t.remaining<=durOf(t.mode)){
       remaining=t.remaining; renderTime(); saveTimer();
     }
@@ -1584,6 +1635,102 @@
   });
 
   /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+
+    const kb=document.documentElement.dataset.touch!=='1', key=s=>kb?' ('+s+')':'';
+    const NAME={focus:'pomodoro',short:'short break',long:'long break'};
+    const nP=n=>n===1?'1 pomodoro':n+' pomodoros';
+    if(k==='pill'){ const m=el.dataset.m;
+      return (m==='focus'?'Focus for '+S.focus+' minutes':m==='short'?'A '+S.short+'-minute break after each pomodoro':'A '+S.long+'-minute break after every '+nP(S.sess))
+        +'\nChoosing it sets that timer up fresh'+key(m==='focus'?'1':m==='short'?'2':'3'); }
+    if(k==='dots') return 'Pomodoros done in this cycle: '+sessionsDone+' of '+S.sess+'\nAfter '+nP(S.sess)+' comes a long break, then the dots start again';
+    if(k==='time') return (running?'Time left in this '+NAME[mode]:'This '+NAME[mode]+' is ready — press start'+key('Space'))
+      +'\nAt 0 '+(S.playSound&&S.sound!=='none'?'a sound plays and ':'')+'the next one is set up'+(S.auto?' and starts by itself':'');
+    if(k==='start') return (running?'Pause':'Start')+key('Space');
+    if(k==='skip') return mode==='focus'?'Skip to the break'+key('S')+'\nA skipped pomodoro still counts toward your long break':'Skip to the next pomodoro'+key('S');
+    if(k==='reset') return 'Start this '+NAME[mode]+' again from '+fmt(durOf(mode))+key('R');
+    if(k==='gear') return 'Settings: background, timers and sounds';
+
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('stage').getBoundingClientRect(), z=(1)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,W-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.modal.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('stage').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('stage').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('stage').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('stage').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('stage').addEventListener('pointerup',hwEndPress); hwEl('stage').addEventListener('pointercancel',hwEndPress);
+  hwEl('stage').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['uiInner'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='scn1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} (m=>{ hwEl('hwHelpReset').textContent='✓ '+m; })('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+  hwEl('hwHelpBtn').onclick=()=>openHelp();
+
+  /* ==========================================================================
      11. INIT
      ========================================================================== */
   detectDevice();
@@ -1593,6 +1740,7 @@
   applyZoom();
   renderDots();
   if(!restoreTimer()) setMode('focus',false);   // restore reads the saved timer before anything re-saves it
+  setTimeout(()=>coach('first','Press start to begin a '+S.focus+'-minute pomodoro. Point at anything (or long-press it) to see what it means — ⚙ changes the scene.',12000),1500);
   </script>
 </body>
 </html>

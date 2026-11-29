@@ -110,6 +110,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Controls** — start / pause, skip to the next session, reset; keyboard shortcuts: Space start / pause · R reset · S skip · 1 / 2 / 3 modes · Esc closes settings
   - Timestamp-based countdown that stays accurate across tab throttling, and a running timer (with its session dots) carries on after a reload or switching Notion pages; session dots under the mode pills fill as focus sessions complete; dark settings modal with General / Timers / Sounds tabs
   - **Adapts to the device** — works in the Notion mobile app: bigger tap targets on touchscreens, fields that don't trigger iPhone zoom, and on narrow embeds the settings tabs move to the top so the options get the full width
+  - **Explains itself** — point at a mode pill, the session dots, the time, start, skip (a skipped pomodoro still counts) or reset (or long-press on a phone) for a short tip, with its keyboard shortcut on a computer; one-time notes the first time you open it, finish a pomodoro or skip one; **? How it works** (next to ✕ in Settings) covers the timer, backgrounds, timers & sounds and every shortcut
 
 - `widget-music-player.html` — Embedded Spotify or YouTube player. Settings include:
   - **Theme** — Auto (follows your system), Minimal, Dark, OLED, Mono
