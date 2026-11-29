@@ -223,6 +223,41 @@
     .pop-dark .svc-sw-btn:hover { background: #333; color: #fff; }
     .pop-dark ::-webkit-scrollbar-thumb { background: #444; }
 
+    :root { --hw-bg: #ffffff; --hw-card: #ffffff; --hw-line: #ececec; --hw-text: #222222; --hw-sub: #5f5f5f; --hw-faint: #9a9a9a; --hw-acc: #1DB954; --hw-shadow: 0 8px 28px rgba(0,0,0,.16), 0 0 0 1px rgba(0,0,0,.05); }
+    body.hw-dark { --hw-bg: #1e1e1e; --hw-card: #2a2a2a; --hw-line: #363636; --hw-text: #e6e6e6; --hw-sub: #aaaaaa; --hw-faint: #777777; --hw-shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06); }
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--hw-card); color: var(--hw-text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--hw-shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left; font-family: 'Inter', sans-serif; }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--hw-card); color: var(--hw-text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--hw-shadow); border-left: 3px solid var(--hw-acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left; font-family: 'Inter', sans-serif; }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--hw-acc); color: #ffffff; font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--hw-bg); color: var(--hw-text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left; font-family: 'Inter', sans-serif; }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--hw-line); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--hw-sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--hw-line); color: var(--hw-text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--hw-sub); }
+    .hw-body b { color: var(--hw-text); font-weight: 600; }
+    .hw-hint { font-size: 12px; color: var(--hw-faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--hw-sub); border-bottom: 1px solid var(--hw-line); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--hw-text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--hw-sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+    .hw-help { position: fixed; }
+    .hw-coach { z-index: 60; }   /* above the card's own panels, below the Settings popup */
+    @media (max-height: 280px), (max-width: 330px) {
+      .hw-coach { font-size: 11.5px; line-height: 1.4; padding: 7px 9px; gap: 8px; bottom: 6px; border-radius: 10px; }
+      .hw-coach button { font-size: 11px; padding: 5px 8px; }
+      .hw-tip { font-size: 11.5px; padding: 6px 9px; }
+    }
+    .pop-hd .hw-q { margin-left: auto; margin-right: 4px; color: inherit; opacity: .55; }
+    .pop-hd .hw-q:hover { opacity: 1; background: rgba(128,128,128,.14); }
     .pop-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .pop-hd span { font-size: 14px; font-weight: 700; }
     .pop-x { width: 26px; height: 26px; background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 16px; transition: background .15s; }
@@ -351,7 +386,7 @@
 </head>
 
 <body>
-  <div class="container">
+  <div class="container" id="cont">
     <div class="wrapper" id="wrapper">
 
       <!-- Header: service icon + title + action buttons (all kept left so
@@ -361,19 +396,19 @@
           <div class="header-icon" id="hdrIcon"></div>
           <div class="header-title" id="hdrTitle">Music Player</div>
           <div class="header-actions">
-          <button class="icon-btn" id="backBtn" style="display:none" title="Back">
+          <button class="icon-btn" id="backBtn" style="display:none" data-tip="back" aria-label="Back to the link box">
             <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
           </button>
-          <button class="icon-btn" id="toggleBtn" style="display:none" title="Toggle view">
+          <button class="icon-btn" id="toggleBtn" style="display:none" data-tip="view" aria-label="Toggle view">
             <svg id="toggleIcon" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
           </button>
-          <button class="icon-btn" id="savePresetBtn" style="display:none" title="Save as Preset">
+          <button class="icon-btn" id="savePresetBtn" style="display:none" data-tip="bookmark" aria-label="Save as preset">
             <svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z"/></svg>
           </button>
-          <button class="icon-btn" id="presetsBtn" title="Focus Presets">
+          <button class="icon-btn" id="presetsBtn" data-tip="presets" aria-label="Focus presets">
             <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
           </button>
-          <button class="icon-btn" id="gearBtn" style="display:none" title="Settings">
+          <button class="icon-btn" id="gearBtn" style="display:none" data-tip="gear" aria-label="Settings">
             <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96a7.04 7.04 0 00-1.62-.94l-.36-2.54a.48.48 0 00-.48-.41h-3.84a.48.48 0 00-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 00-.59.22L2.74 8.87a.49.49 0 00.12.61l2.03 1.58c-.04.31-.06.63-.06.94 0 .31.02.63.06.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.26.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 00-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1112 8.4a3.6 3.6 0 010 7.2z"/></svg>
           </button>
           </div>
@@ -386,11 +421,11 @@
           <div class="url-icon">🎵</div>
           <div class="url-title">Add Your Study Soundtrack</div>
           <div class="url-sub">Supports Spotify playlists, albums, tracks and YouTube Music links.</div>
-          <input class="url-input" id="urlInput" placeholder="Paste Spotify or YouTube link..." spellcheck="false">
+          <input class="url-input" id="urlInput" data-tip="urlin" placeholder="Paste Spotify or YouTube link..." spellcheck="false">
           <div class="url-error" id="urlError"></div>
           <div id="recentSection" style="display:none;width:100%;max-width:300px">
             <div class="recent-lbl">Recent</div>
-            <div id="recentList"></div>
+            <div id="recentList" data-tip="recent"></div>
           </div>
           <button class="url-btn" id="urlBtn">Save</button>
         </div>
@@ -438,12 +473,27 @@
       </div>
 
     </div>
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:230">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Playing music</h3><ul><li>Paste a link from <b>Spotify</b> (playlist, album, song, episode or podcast) or <b>YouTube / YouTube Music</b> (video, playlist, Short or live stream). A start time in a YouTube link (like ?t=90) is kept.</li><li>Music plays in the official Spotify or YouTube player, so use its own play, skip and volume controls.</li><li><b>Spotify plays whole songs only when you’re signed in to Spotify</b> in this browser (or the Notion app). Otherwise you’ll hear 30-second previews.</li><li>Some YouTube videos can’t be played on other sites — their owner turned that off. If one won’t play, try another video or a playlist.</li><li>Short spotify.link links can’t be read: open the link, then copy the full open.spotify.com address.</li></ul></section>
+        <section><h3>The buttons</h3><ul><li><b>←</b> goes back to the link box, to change the link.</li><li><b>— / ☰</b> (Spotify only, next to ←) switches between the full player with its track list and a slim Now Playing bar.</li><li>The <b>bookmark</b> saves the link as a preset; it fills in once it’s saved. Saving the same link again just renames it.</li><li><b>♪ Focus presets</b>: ready-made study playlists and your own. <b>×</b> removes one, and removed ready-made ones can be brought back.</li><li>The link box lists your last 5 links under <b>Recent</b>.</li></ul></section>
+        <section><h3>Settings</h3><ul><li><b>Theme</b>: Auto (follows your device), Minimal (light), Dark, OLED (pure black) or Mono. <b>Ambient Glow</b> adds a slow pulse around the player.</li><li><b>Zoom</b> — the player always fits its block. <b>Link</b>: paste a new one here too. <b>Default View</b> picks the Spotify player size.</li><li><b>Reset to defaults</b> asks first, then clears everything — including your presets and recent links. Everything is saved on this device.</li></ul></section>
+
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Enter</td><td>In the link box: play it · in the preset name: save</td></tr><tr><td>Esc</td><td>Close the top panel, Settings or this guide</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
   </div>
 
   <!-- Settings popup -->
   <div class="ov" id="ov"></div>
   <div class="pop pop-dark" id="pop">
-    <div class="pop-hd"><span>Settings</span><button class="pop-x" id="popX">✕</button></div>
+    <div class="pop-hd"><span>Settings</span><button class="hw-q " id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="pop-x" id="popX" aria-label="Close settings">✕</button></div>
 
     <div class="lbl">Theme</div>
     <div class="tg" id="gTheme">
@@ -598,6 +648,7 @@
     const p=document.getElementById('pop');
     p.classList.remove('pop-light','pop-dark');
     p.classList.add(t.pop);
+    document.body.classList.toggle('hw-dark',t.pop==='pop-dark');
   }
 
   const wrapper=document.getElementById('wrapper');
@@ -669,7 +720,7 @@
     btn.innerHTML=isSaved
       ?'<svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>'
       :'<svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z"/></svg>';
-    btn.title=isSaved?'Saved as Preset':'Save as Preset';
+    btn.setAttribute('aria-label',isSaved?'Saved as preset':'Save as preset');
   }
 
   /* ==========================================================================
@@ -685,9 +736,11 @@
     if(S.service==='spotify'&&S.spotifyUrl){
       setActive(SCREENS,null); setActive(PLAYERS,'spotify-player');
       loadSpotifyPlayer();
+      setTimeout(()=>coach('spotify','Spotify plays whole songs only if you’re signed in to Spotify in this browser (or the Notion app) — otherwise you’ll hear 30-second previews. The button next to ← switches to a slim bar.'),900);
     }else if(S.service==='youtube'&&S.ytUrl){
       setActive(SCREENS,null); setActive(PLAYERS,'yt-player');
       loadYTPlayer();
+      setTimeout(()=>coach('youtube','If a video says it can’t be played here, its owner has turned off playing on other sites — try another video or a playlist.'),900);
     }else{
       document.getElementById('urlInput').value='';
       document.getElementById('urlError').textContent='';
@@ -755,10 +808,10 @@
     const mode=S.spotifyView;
     if(mode==='full'){
       icon.innerHTML='<path d="M3 11h18v2H3z"/>';
-      btn.title='Compact mode';
+      btn.setAttribute('aria-label','Compact mode');
     }else{
       icon.innerHTML='<path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/>';
-      btn.title='Full mode';
+      btn.setAttribute('aria-label','Full mode');
     }
   }
   document.getElementById('toggleBtn').addEventListener('click',()=>{
@@ -1021,7 +1074,7 @@
   function flashSaveSuccess(){
     const btn=document.getElementById('savePresetBtn');
     btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
-    btn.title='Saved!';
+    btn.setAttribute('aria-label','Saved');
     clearTimeout(savePresetTimer);
     savePresetTimer=setTimeout(()=>updateSavePresetBtn(),1500);
   }
@@ -1042,6 +1095,7 @@
     buildPresets();
     closeSavePreset();
     flashSaveSuccess();
+    coach('saved','Saved! It’s under ♪ Focus presets → My Presets, one tap away.',8000);
   });
 
   document.getElementById('spNameInput').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('spSave').click(); });
@@ -1058,6 +1112,97 @@
   });
 
   /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+
+    if(k==='back') return 'Change the link — back to the link box\nYour recent links and presets are kept';
+    if(k==='view') return S.spotifyView==='full'?'Switch to the slim Now Playing bar':'Switch to the full player with the track list';
+    if(k==='bookmark'){ const url=currentUrl(), saved=(S.customPresets||[]).some(p=>p.url===url)||PRESETS.some(p=>p.url===url&&!(S.deletedPresets||[]).includes(p.url));
+      return saved?'Saved in your presets — tap to save it under a new name':'Save this link as a preset, so it’s one tap away later'; }
+    if(k==='presets') return 'Focus presets: ready-made study playlists, plus the links you’ve saved';
+    if(k==='gear') return 'Settings: theme, glow, zoom and the link';
+    if(k==='urlin') return 'Paste a link from Spotify (playlist, album, song, episode or podcast)\nor YouTube / YouTube Music (video, playlist, Short or live stream)';
+    if(k==='recent') return 'Links you played lately — tap one to play it again, × to remove it';
+
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('cont').getBoundingClientRect(), z=(1)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const W=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,W-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.pop.open, .presets-panel.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('cont').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('cont').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('cont').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('cont').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('cont').addEventListener('pointerup',hwEndPress); hwEl('cont').addEventListener('pointercancel',hwEndPress);
+  hwEl('cont').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['wrapper'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='spw1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} (m=>{ hwEl('hwHelpReset').textContent='✓ '+m; })('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+  hwEl('hwHelpBtn').onclick=()=>openHelp();
+
+  /* ==========================================================================
      17. INIT
      ========================================================================== */
   detectDevice();
@@ -1067,6 +1212,7 @@
   applyAll();
   buildPresets();
   route();
+  if(!currentUrl()) setTimeout(()=>coach('first','Paste a Spotify or YouTube link, or tap ♪ for ready-made focus playlists. Point at any button (or long-press it) to see what it does.',12000),1500);
   </script>
 </body>
 </html>

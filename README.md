@@ -122,6 +122,7 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Presets** — built-in focus presets plus your own saved ones (saving the same link again just renames it); removed built-ins can be restored; recent links history shows preset names
   - **Adapts to the device** — works in the Notion mobile app: bigger tap targets on touchscreens, link fields that don't trigger iPhone zoom, settings popup that fits narrow embeds
   - Switches automatically between Spotify and YouTube embed based on the pasted URL; `?instance=name` keeps several copies on one page separate
+  - **Explains itself** — point at any header button, the link box or a recent link (or long-press on a phone) for what it does; one-time notes the first time you open it, play Spotify (full songs need you signed in to Spotify, otherwise 30-second previews), play YouTube (some videos can't play on other sites) or save a preset; **? How it works** in Settings covers links, the buttons and every setting
 
 - `widget-matrix.html` — Fullscreen Matrix-style digital rain. Settings include:
   - **Theme** — Auto (follows your system), Dark or Light canvas background
