@@ -3,6 +3,8 @@
 Custom widgets built for the **Dark XP Student Planner** Notion template.
 Hosted on GitHub Pages — embed using Notion's `/embed` block.
 
+The [`business/`](business/) folder holds widgets for **any business Notion template** — invoices, billable hours, QR codes, GST / VAT, pricing, sales goals, loans and currency. See [Business widgets](#-business-widgets) below.
+
 ---
 
 ## 🔗 Widget Links
@@ -21,6 +23,9 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
 | 🫧 Breathe | https://adrisol-studio.github.io/notion-widgets/widget-breathe.html |
 | ❝ Daily Quote | https://adrisol-studio.github.io/notion-widgets/widget-quote.html |
 | 🕒 Clock | https://adrisol-studio.github.io/notion-widgets/widget-clock.html |
+| 🧮 Calculator | https://adrisol-studio.github.io/notion-widgets/widget-calc.html |
+| ⚛️ Periodic Table | https://adrisol-studio.github.io/notion-widgets/widget-periodic.html |
+| ❞ Citations | https://adrisol-studio.github.io/notion-widgets/widget-cite.html |
 
 ---
 
@@ -49,6 +54,13 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
 | Daily Quote | Small | 320px | 220px |
 | Clock | Banner | 600px | 240px |
 | Clock | Square (analog) | 320px | 340px |
+| Calculator | Scientific (phone-style) | 380px | 620px |
+| Calculator | Scientific (wide) | 620px | 420px |
+| Calculator | Basic | 300px | 400px |
+| Periodic Table | Table | 900px | 620px |
+| Periodic Table | List / Molar mass | 380px | 600px |
+| Citations | Wide (form + preview side by side) | 860px | 640px |
+| Citations | Narrow | 380px | 640px |
 
 ---
 
@@ -210,3 +222,123 @@ Hosted on GitHub Pages — embed using Notion's `/embed` block.
   - **Ambient colour** — the accent drifts through the day: dawn pink, morning gold, noon blue, sunset orange, night violet; or pick your own accent
   - **Looks** — Auto / Dark / Light; solid, soft glow or **transparent** background (your Notion page shows through — set the theme to match Notion); size 70 – 140 %
   - **Adapts to the embed** — the clock takes the largest size that fits; in very small embeds the extras step aside (time zones first, then the greeting, then the date) so the time always fits; touch-friendly; keyboard friendly; screen readers hear the time once a minute, not every second; respects "reduce motion"; two open copies stay in sync; `?instance=name` keeps copies separate
+
+- `widget-calc.html` — Scientific calculator in Notion's own look (orange accent). Features:
+  - **A real maths engine** (no `eval`): order of operations (−2² = −4), implicit multiplication (2π, 3(4+1), 2√9), missing closing brackets added for you, and clear messages instead of NaN — “Can’t divide by 0”, “Math error” (√ of a negative, tan 90°, …), “Syntax error”
+  - **Scientific keys** — sin / cos / tan and their inverses in **degrees or radians** (exact: sin 30° = 0.5, cos 90° = 0), x², x³, xʸ, the y-th root, √, ∛, ln, log, eˣ, 10ˣ, x! (non-whole numbers too), nCr / nPr, |x|, 1/x, π, e, EXP (×10ⁿ) and Ans; **2nd** swaps keys for one press
+  - **%** like a phone calculator: 200 + 10% = 220
+  - **Answer as you type**; after =, an operator carries on from the answer and a number starts afresh; tap the line to edit it
+  - **History** of the last 100 answers (tap to reuse, *Use* to insert) and **memory** (MC · MR · M+ · M−); copy the answer in one tap
+  - **Answer format** — Auto, Fixed decimals or Scientific (×10ⁿ), with optional digit grouping
+  - **Keyboard** — type sums directly; Enter =, Backspace, Esc clears; on phones the on-screen keypad replaces the system keyboard
+  - **Basic / Scientific** switch; the keypad grows and shrinks with the block, sits beside the number pad when wide and becomes a swipeable two-row strip in very short blocks
+  - Theme (Auto / Dark / Light), accent, zoom; saved per `?instance=`; two open copies stay in sync
+  - **Explains itself** — point at any function key (or long-press on a phone) for what it does, with an example; one-time notes the first time you use trig (degrees or radians?), %, = or memory; **? How it works** in Settings covers the order of operations, every scientific key, history, memory and the keyboard
+
+- `widget-periodic.html` — Interactive periodic table (blue accent). Works fully offline — all data is in the file. Features:
+  - **Table** — the full 18-column layout with the lanthanides and actinides underneath; tiles show number, symbol, mass and name as space allows; point at an element to preview it in the gap at the top, click for everything about it
+  - **Colour by** category, **state at any temperature** (slider from 0 to 6000 K — watch elements melt and boil; sublimation and helium handled correctly), block, electronegativity, melting point, density or discovery era; point at a key item to pick that group out
+  - **Element details** — atomic mass, group / period / block, state at room temperature, electron configuration (textbook order, [Ar] 3d⁶ 4s²) and electrons per shell, electronegativity, first ionisation energy (eV and kJ/mol), oxidation states, melting and boiling points (°C, K or °F), density (g/L for gases), discovery, everyday uses and a Wikipedia link; step through with ‹ ›
+  - **List** — search by name, symbol, number, category (“halogen”) or state (“gas”) and sort by number, name, mass, electronegativity, melting point, density or discovery
+  - **Molar mass calculator** — H₂O, Ca(OH)₂, K₄[Fe(CN)₆], CuSO₄·5H₂O, 2H₂O…: total g/mol and each element’s share of the mass, with friendly errors (capital letters, unclosed brackets, unknown symbols)
+  - **Data** — PubChem’s periodic table (U.S. National Library of Medicine, public domain), checked by hand: a few discovery years and truncated masses corrected to textbook values; IUPAC spellings (aluminium, caesium) with US spellings searchable
+  - **Keyboard** — / to search, arrow keys to move around the table, Enter to open
+  - Auto view: the table when there’s room, the list in a narrow block; theme, accent, zoom; saved per `?instance=`
+  - **Explains itself** — point at any element for its key facts (and the value being coloured), and at any detail (electronegativity, ionisation energy, electrons per shell…) for what it means; one-time notes for details, the temperature slider and molar mass; **? How it works** in Settings
+
+- `widget-cite.html` — Citation generator (brown accent). Features:
+  - **Find a source** — paste a **DOI** (looked up at doi.org, so Crossref, DataCite and arXiv DOIs all work), an **ISBN** (Open Library, then Google Books; the check digit is verified), a **link** or a **title** (Crossref articles and Open Library books to pick from) — or type it in: journal article, book, book chapter, website
+  - **Five styles** — APA 7, MLA 9, Harvard (Cite Them Right), Chicago 17 author-date and IEEE — each with its own author lists (& / and / et al. rules, APA’s 21+ authors, Chicago’s 10+), dates, italics, quotes, page ranges (MLA/Chicago 737–38), editions and access dates; the **in-text citation** too
+  - **Live preview** as you edit, with “Still needed” for missing details; **Sentence case** / **Title Case** helpers (MLA and Chicago title-case automatically; APA and Harvard get a reminder)
+  - **My list** — sorted A–Z (numbered in order for IEEE), same author + year become 2020a / 2020b; switch style and the whole list re-formats; **Copy all** keeps italics for Notion, Docs or Word (with a select-and-copy fallback when the page blocks the clipboard); edit, copy or delete each entry (with Undo); duplicate warning
+  - Names and titles that arrive in ALL CAPS are tidied; DOIs keep the case you typed
+  - **Backup / Restore** as text; theme, accent, zoom; saved per `?instance=`; two open copies stay in sync
+  - **Explains itself** — point at the style picker, search box, author fields or in-text citation (or long-press on a phone) for a tip; one-time notes to check looked-up details, for websites (filled in by hand) and on first save; **? How it works** in Settings covers finding sources, the styles, sentence case, the list and the lookup services
+
+---
+
+## 💼 Business widgets
+
+Widgets for any business Notion template (freelancers, shops, agencies, small teams). Same Notion-native look, Auto / Dark / Light theme, accent colour, zoom, **? How it works** guide, tips on hover / long-press, backup / restore and `?instance=name` for separate copies. Everything is saved on the device; nothing is sent anywhere except the lookups named below.
+
+### 🔗 Links
+
+| Widget | Link |
+|--------|------|
+| 🧾 Invoice Maker | https://adrisol-studio.github.io/notion-widgets/business/widget-invoice.html |
+| ⏱ Billable Hours | https://adrisol-studio.github.io/notion-widgets/business/widget-hours.html |
+| ▦ QR Code Maker | https://adrisol-studio.github.io/notion-widgets/business/widget-qr.html |
+| ％ GST / VAT Calculator | https://adrisol-studio.github.io/notion-widgets/business/widget-gst.html |
+| 🏷 Pricing & Profit | https://adrisol-studio.github.io/notion-widgets/business/widget-pricing.html |
+| 🎯 Sales Goal Tracker | https://adrisol-studio.github.io/notion-widgets/business/widget-sales.html |
+| 🏠 Loan & Investment Calculator | https://adrisol-studio.github.io/notion-widgets/business/widget-loan.html |
+| 💱 Currency Converter | https://adrisol-studio.github.io/notion-widgets/business/widget-fx.html |
+
+### 📐 Recommended embed sizes
+
+| Widget | Mode | Width | Height |
+|--------|------|-------|--------|
+| Invoice Maker | Editor + preview | 900px | 720px |
+| Invoice Maker | Narrow | 380px | 700px |
+| Billable Hours | Full | 560px | 640px |
+| Billable Hours | Narrow | 360px | 600px |
+| QR Code Maker | Wide (form + code side by side) | 820px | 620px |
+| QR Code Maker | Narrow | 380px | 700px |
+| GST / VAT Calculator | Wide (with the bill) | 860px | 620px |
+| GST / VAT Calculator | Narrow | 380px | 680px |
+| Pricing & Profit | Wide | 900px | 720px |
+| Pricing & Profit | Narrow | 380px | 720px |
+| Sales Goal Tracker | Wide | 880px | 640px |
+| Sales Goal Tracker | Narrow | 380px | 720px |
+| Loan & Investment | Wide | 900px | 700px |
+| Loan & Investment | Narrow | 380px | 720px |
+| Currency Converter | Wide | 760px | 520px |
+| Currency Converter | Narrow | 360px | 640px |
+
+### 📁 Files
+
+- `business/widget-invoice.html` — Invoice maker (indigo accent). Features:
+  - **Your business** once (name, address, tax ID, logo, payment details, notes, signature) and **saved clients** to pick from
+  - **Line items** with HSN / SAC, quantity, rate and tax; a discount (% or amount, shared across lines before tax), shipping and an optional **round-off**
+  - **Tax modes** — India GST within a state (CGST + SGST, each rounded like a real GST invoice) or between states (IGST), VAT / sales tax with your own name, or no tax; tax summed **per rate**
+  - **Any currency** (Indian 1,00,000 grouping for INR) with the **amount in words** (lakh / crore for INR)
+  - **Numbering** with your own prefix (e.g. ADR/26/041), issue date, payment terms or a custom due date
+  - **A4 preview** and **Print / PDF** (only the invoice prints); **Open full page** for a clean printable tab
+  - **Invoices list** — draft / sent / paid, overdue shown automatically, filters, totals outstanding / overdue / paid this month; duplicate, delete with undo
+  - **From Billable Hours** — hours sent from the hours widget arrive as ready-made lines
+- `business/widget-hours.html` — Billable hours timer (teal accent). Features:
+  - **One-tap timer** with what you're working on and the client; keeps running across reloads; switch tasks without losing time
+  - **Clients** with an hourly rate, currency and colour
+  - **Add time by hand** — “1:30”, “1.5”, “90m”, “1h 15m”
+  - **Report** — this / last week or month or custom dates, by client, billable vs not, optional **rounding** of each entry (6 / 15 / 30 min) — the report, CSV and invoice always agree to the cent
+  - **Send to invoice** — turns unbilled time into invoice lines in the Invoice Maker and marks it invoiced; **CSV export**
+- `business/widget-qr.html` — QR code maker (graphite accent). Works fully offline — the QR encoder is built in (ISO/IEC 18004: versions 1–40, error correction L / M / Q / H, UTF-8, best of the 8 masks; checked against the standard's tables and an independent decoder). Features:
+  - **Nine kinds of code** — link, text, **Wi-Fi** (guests join without typing the password), **contact card** (vCard), **UPI payment** (any UPI app; optional amount and note), **WhatsApp chat**, email, phone call, SMS — each with checks (UPI ID format, country code, WPA password length…)
+  - **Style** — code and background colours (warns when they won't scan), square / rounded / dots, quiet margin, error correction, **your logo in the middle** (switches to Max correction and keeps the logo clear of the code's key parts)
+  - **Download PNG** (512–2048 px) or **SVG**, **copy the image**, and a print-size hint for dense codes
+  - **Saved codes** library with thumbnails — tap one to edit or download it again
+- `business/widget-gst.html` — GST / VAT calculator (green accent). Features:
+  - **Add tax** to a price or **remove tax** from a tax-inclusive price
+  - **India GST** with the CGST + SGST / IGST split and the current slabs (0, 0.25, 3, 5, 18, 40 %); VAT / GST presets for 20+ countries and any custom rate
+  - Type **sums** (1200 + 350, 3 × 499, 2000 − 10%) and decimal commas; the **amount in words**; the total at every other rate
+  - **Bill** — lines at different rates with a **tax-by-rate summary**; copy it as a table; optional **round-off**
+  - **Recent** calculations
+- `business/widget-pricing.html` — Pricing & profit calculator (amber accent). Features:
+  - **Cost of one item** (any number of lines), **fees on each sale** (a % and / or a fixed amount — card, gateway, marketplace) and **tax in the price**
+  - Price from a target **margin**, **markup** or **profit per item** — or check **your own price**; round up to whole / ending in 9 / .99
+  - **Where the money goes** bar (cost · fees · tax · profit), margin and markup, a **discount table** (profit at 5–30 % off and how many more sales make up for it), **break-even** sales a month and a monthly **profit goal**
+  - **Products** list to compare side by side; duplicate to try variations; sticky price bar on phones
+- `business/widget-sales.html` — Sales goal tracker (green accent). Features:
+  - **Goals** in money or a count (sales, clients, units) for a week, month, quarter, year (calendar or **financial year**, e.g. April) or set dates; goals repeat, so past periods stay in the history
+  - **Log a sale** in a second (sums work; minus for refunds; back-date it)
+  - **Progress** with the even-pace marker, **ahead / behind pace**, where you'll finish **at this rate**, what's **needed a day**, and a cumulative chart against the target line
+  - **Recent periods** (hit / missed), edit or delete entries with undo, **CSV export**
+- `business/widget-loan.html` — Loan / EMI & investment calculator (blue accent). Features:
+  - **Loan** — EMI, total interest, a year-by-year and month-by-month **repayment schedule** with dates, **prepayments** (extra every month and / or a lump sum; shorter loan or lower EMI) with the interest and time saved, and the **real yearly cost with a processing fee**; CSV export
+  - **SIP** — monthly investing with a yearly **step-up**, or the monthly amount needed to **reach a target**; **Lump sum** with yearly / quarterly / monthly compounding; both with **today's-money** value after inflation and a growth chart
+  - **Saved scenarios** to compare loan offers; any currency
+  - Checked against standard results (e.g. ₹25 lakh at 8.5 % for 20 years → EMI ₹21,696); estimates only, not financial advice
+- `business/widget-fx.html` — Currency converter (teal accent). Features:
+  - **160+ currencies** with daily rates from [ExchangeRate-API](https://www.exchangerate-api.com) (open access, credited in the widget); falls back to European Central Bank rates via [Frankfurter](https://frankfurter.dev); rates are cached, so it **works offline** and says how old they are
+  - Convert, **swap**, type sums; **pinned currencies** show the amount in all of them; a **bank / card fee** % shows what you'd really get
+  - **Trend** chart (1 month / 6 months / 1 year) for about 30 major currencies; **recent** conversions; copy the result
