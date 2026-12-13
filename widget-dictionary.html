@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dictionary</title>
+
+  <!--
+    ============================================================================
+    DICTIONARY  —  self-contained English dictionary widget for Notion (/embed)
+    ============================================================================
+    • Notion-native look (#191919 dark / white light, Inter), blue accent;
+      Auto / Dark / Light.
+    • Look up: meanings by part of speech, examples, synonyms and antonyms
+      (tap one to look it up), pronunciation recordings (American / British)
+      with the device voice as a fallback. Forms like "studies" or "running"
+      find their base word; misspellings get suggestions.
+    • Read: paste what you're reading, then click a word — or highlight a
+      phrase — and its meaning shows beside (wide) or below (narrow) the text.
+      Highlighting inside the edit box works too. A widget can't see what is
+      highlighted on the Notion page itself, so the text is pasted in here.
+    • My words: saved words with their meaning (kept, so they work offline),
+      underlined while reading; Review turns them into flashcards.
+    • Saved per ?instance= ('dict1_<instance>'); open copies stay in sync.
+
+    DATA SOURCES (free, no key)
+      Definitions: dictionaryapi.dev (Wiktionary, CC BY-SA).
+      Spelling suggestions: api.datamuse.com.
+
+    SECTIONS
+      <style>   tokens · header · views · entry · read · words · panels · help
+      <body>    header, look-up view, read view, words view, review, settings
+      <script>  state · helpers · lookup · sound · look-up view · read view ·
+                my words · review · views & settings · help · init
+    ============================================================================
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --acc: #529cca; --rd: 16px; }
+    [data-theme="dark"] {
+      --bg: #191919; --card: #202020; --card2: #252525; --card3: #2f2f2f;
+      --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.11);
+      --text: rgba(255,255,255,.92); --sub: rgba(255,255,255,.6); --faint: rgba(255,255,255,.36);
+      --red: #ff7369; --green: #4dab9a; --on-acc: #fff; --acc-text: color-mix(in srgb, var(--acc) 70%, #fff);
+      --shadow: 0 12px 40px rgba(0,0,0,.5);
+    }
+    [data-theme="light"] {
+      --bg: #ffffff; --card: #ffffff; --card2: #f7f7f5; --card3: #ededeb;
+      --line: rgba(55,53,47,.09); --line2: rgba(55,53,47,.16);
+      --text: #37352f; --sub: rgba(55,53,47,.65); --faint: rgba(55,53,47,.42);
+      --red: #d44c47; --green: #448361; --on-acc: #fff; --acc-text: color-mix(in srgb, var(--acc) 72%, #000);
+      --shadow: 0 12px 40px rgba(15,15,15,.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+    .app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; container-name: app; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+    .serif { font-family: Georgia, 'Times New Roman', serif; }
+
+    /* ===== Header ===== */
+    .hd { display: flex; align-items: center; gap: 6px; padding: 10px 12px 8px; flex-shrink: 0; }
+    .logo { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: color-mix(in srgb, var(--acc) 22%, transparent); color: var(--acc-text); flex-shrink: 0; font-size: 11.5px; font-weight: 700; line-height: 1; font-family: Georgia, serif; letter-spacing: -.02em; }
+    .hd-title { font-weight: 700; font-size: 14px; white-space: nowrap; letter-spacing: -.01em; margin: 0 4px 0 2px; }
+    .seg { display: flex; gap: 2px; flex-shrink: 0; }
+    .seg button { border: none; background: none; font-size: 12.5px; font-weight: 500; padding: 5px 9px; cursor: pointer; color: var(--sub); white-space: nowrap; border-radius: 6px; }
+    .seg button:hover { background: var(--card2); color: var(--text); }
+    .seg button.on { background: var(--card3); color: var(--text); font-weight: 600; }
+    .seg .n { font-size: 11px; color: var(--faint); margin-left: 3px; font-weight: 600; }
+    .seg .sh { display: none; }
+    .ib { width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--sub); flex-shrink: 0; padding: 0; }
+    .ib:hover { background: var(--card2); color: var(--text); }
+    .ib:disabled { opacity: .35; cursor: default; background: none; }
+    .ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .ib.big { width: 34px; height: 34px; }
+    .ib.big svg { width: 18px; height: 18px; }
+    .ib.star.on { color: var(--acc-text); }
+    .ib.star.on svg { fill: currentColor; }
+    .sp { flex: 1; }
+    .in, .ta { width: 100%; min-width: 0; background: var(--card2); border: 1px solid var(--line2); border-radius: 6px; padding: 7px 10px; font-size: 13px; color: var(--text); outline: none; }
+    .in:focus, .ta:focus { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+    .in::placeholder, .ta::placeholder { color: var(--faint); }
+    [data-theme="dark"] .in, [data-theme="dark"] .ta, [data-theme="dark"] .rd-in { color-scheme: dark; }
+
+    /* ===== Views ===== */
+    .views { flex: 1; min-height: 0; position: relative; }
+    .view { position: absolute; inset: 0; overflow-y: auto; padding: 2px 12px 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+    .lbl { font-size: 11.5px; font-weight: 500; color: var(--sub); margin-bottom: 4px; display: block; }
+    .hint { font-size: 12px; color: var(--faint); line-height: 1.5; }
+    .hint b { color: var(--sub); font-weight: 600; }
+    .err { font-size: 12.5px; color: var(--red); line-height: 1.5; }
+    .btn { border: none; border-radius: 6px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: var(--card3); color: var(--text); white-space: nowrap; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.pri { background: var(--acc); color: var(--on-acc); }
+    .btn:disabled { opacity: .5; cursor: default; filter: none; }
+    .btn.sm { padding: 5px 9px; font-size: 11.5px; }
+    .link { background: none; border: none; color: var(--sub); font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; padding: 0; }
+    .link:hover { color: var(--text); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { border: 1px solid var(--line2); background: var(--card2); border-radius: 20px; padding: 3px 10px; font-size: 12.5px; color: var(--text); cursor: pointer; font-weight: 500; }
+    .chip:hover { border-color: var(--acc); color: var(--acc-text); }
+    .status { font-size: 13px; color: var(--sub); display: flex; gap: 8px; align-items: center; padding: 6px 2px; }
+    .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line2); border-top-color: var(--acc); animation: spin .7s linear infinite; flex-shrink: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Search */
+    .look { display: flex; gap: 6px; align-items: center; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 2px 0 2px; }
+    .look .in { font-size: 14px; padding: 8px 10px; }
+
+    /* ===== An entry ===== */
+    .ent { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 12px; }
+    .ent-hd { display: flex; align-items: flex-start; gap: 10px; }
+    .ent-t { flex: 1; min-width: 0; }
+    .ent-w { font-family: Georgia, 'Times New Roman', serif; font-size: 28px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; letter-spacing: -.01em; }
+    .phon { color: var(--sub); font-size: 14px; display: block; margin-top: 3px; }
+    .ent-acts { display: flex; gap: 2px; flex-shrink: 0; }
+    .form-note { font-size: 12.5px; color: var(--sub); background: var(--card2); border-radius: 8px; padding: 7px 10px; line-height: 1.5; }
+    .form-note b { color: var(--text); }
+    .mn { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .pos { align-self: flex-start; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--acc-text); background: color-mix(in srgb, var(--acc) 16%, transparent); padding: 2px 8px; border-radius: 4px; }
+    ol.defs { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; }
+    ol.defs li::marker { color: var(--faint); font-size: 12.5px; }
+    .ex { color: var(--sub); font-style: italic; margin-top: 2px; font-family: Georgia, serif; font-size: 13.5px; }
+    .rel { display: flex; gap: 8px; align-items: baseline; }
+    .rel-l { font-size: 11.5px; color: var(--sub); font-weight: 600; flex-shrink: 0; width: 64px; }
+    .src { font-size: 11px; color: var(--faint); border-top: 1px solid var(--line); padding-top: 8px; }
+    .src a { color: var(--sub); }
+    .empty { text-align: center; color: var(--faint); font-size: 13px; padding: 28px 12px; line-height: 1.6; }
+    .empty b { color: var(--sub); }
+    .sec-t { font-size: 12px; font-weight: 600; color: var(--sub); display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+
+    /* ===== Read ===== */
+    .view.rd { overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+    .rd-bar { display: flex; align-items: center; gap: 6px; flex-shrink: 0; min-height: 30px; }
+    .rd-bar .hint { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rd-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    .rd-box { flex: 1; min-height: 80px; display: flex; padding: 0; overflow: hidden; }
+    .rd-in { flex: 1; width: 100%; border: none; outline: none; resize: none; background: transparent; padding: 12px 14px; font-family: Georgia, 'Times New Roman', serif; font-size: var(--rd); line-height: 1.7; color: var(--text); }
+    .rd-in::placeholder { color: var(--faint); font-family: 'Inter', sans-serif; font-size: 13px; line-height: 1.6; }
+    .rd-view { flex: 1; overflow-y: auto; padding: 12px 14px; font-family: Georgia, 'Times New Roman', serif; font-size: var(--rd); line-height: 1.75; overflow-wrap: anywhere; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .rd-view p { min-height: 1em; margin: 0 0 .55em; }
+    .w { cursor: pointer; border-radius: 3px; transition: background .12s; }
+    .w:hover { background: color-mix(in srgb, var(--acc) 16%, transparent); }
+    .w.sv { text-decoration: underline dotted var(--acc); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .w.on { background: color-mix(in srgb, var(--acc) 32%, transparent); }
+    .rd-sheet { display: none; flex-direction: column; max-height: 52%; flex-shrink: 0; padding: 0; overflow: hidden; }
+    .rd-main.has .rd-sheet { display: flex; }
+    @container app (min-width: 720px) {
+      .rd-main { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); grid-template-rows: minmax(0,1fr); }
+      .rd-box { min-height: 0; }
+      .rd-sheet { display: flex; max-height: none; }
+    }
+    .sh-hd { display: flex; align-items: center; gap: 4px; padding: 10px 8px 4px 14px; }
+    .sh-t { flex: 1; min-width: 0; }
+    .sh-w { font-family: Georgia, serif; font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+    .sh-t .phon { font-size: 12.5px; margin-top: 1px; }
+    .sh-body { overflow-y: auto; padding: 4px 14px 10px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; line-height: 1.5; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .sh-d .pos { margin-right: 6px; vertical-align: 1px; }
+    .sh-d .ex { font-size: 13px; }
+    .sh-ft { padding: 8px 14px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+    .sh-empty { flex: 1; display: grid; place-items: center; text-align: center; color: var(--faint); font-size: 13px; line-height: 1.6; padding: 20px; }
+
+    /* ===== My words ===== */
+    .l-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .l-hd .t { font-size: 13px; font-weight: 600; flex: 1; min-width: 110px; }
+    .l-hd .t small { display: block; font-size: 11.5px; color: var(--faint); font-weight: 500; }
+    .tg { display: flex; background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+    .tg button { flex: 1; border: none; background: none; padding: 6px 4px; font-size: 11.5px; font-weight: 600; border-radius: 4px; cursor: pointer; color: var(--sub); white-space: nowrap; }
+    .tg button.on { background: var(--card3); color: var(--text); }
+    .tg.sm button { padding: 4px 8px; }
+    .wi { display: flex; gap: 8px; align-items: flex-start; padding: 9px 6px 9px 8px; border-bottom: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+    .wi:hover { background: var(--card2); }
+    .wi-main { flex: 1; min-width: 0; }
+    .wi-w { font-family: Georgia, serif; font-weight: 700; font-size: 16px; }
+    .wi-pos { font-size: 12px; color: var(--sub); font-style: italic; margin-left: 6px; }
+    .wi-d { font-size: 13px; color: var(--sub); line-height: 1.45; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .l-acts { display: flex; gap: 2px; flex-shrink: 0; opacity: .55; }
+    .wi:hover .l-acts, .wi:focus-within .l-acts { opacity: 1; }
+    .l-acts .ib { width: 26px; height: 26px; }
+    .l-acts .ib svg { width: 14px; height: 14px; }
+
+    /* ===== Panels ===== */
+    .panel { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: opacity .22s, transform .22s, visibility 0s linear .22s; }
+    .panel.open { opacity: 1; pointer-events: auto; transform: none; visibility: visible; transition-delay: 0s; }
+    .p-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .p-hd span { font-weight: 700; font-size: 14px; flex: 1; }
+    .p-hd small { font-size: 12px; color: var(--sub); font-weight: 600; }
+    .p-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .sw-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .sw { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--c); }
+    .sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+    .sw-cu { position: relative; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #34d399, #22d3ee, #818cf8, #e879f9, #f87171); cursor: pointer; border: 2px solid transparent; }
+    .sw-cu.on { border-color: var(--text); }
+    .sw-cu input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; width: 40px; height: 40px; }
+    .zr { display: flex; align-items: center; gap: 10px; }
+    .zr input { flex: 1; accent-color: var(--acc); }
+    .zr span { font-size: 11.5px; font-weight: 600; color: var(--sub); min-width: 38px; text-align: right; }
+    .ta { min-height: 120px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+
+    /* Review */
+    .rv { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px 18px; }
+    .rv-w { font-family: Georgia, serif; font-size: 32px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+    .rv-d { font-size: 15px; line-height: 1.55; max-width: 460px; }
+    .rv-d .pos { display: inline-block; margin-bottom: 6px; }
+    .rv-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .rv-btns .btn { min-width: 110px; padding: 9px 14px; font-size: 13px; }
+    .rv-bar { width: min(260px, 80%); height: 4px; border-radius: 2px; background: var(--card3); overflow: hidden; }
+    .rv-bar i { display: block; height: 100%; background: var(--acc); transition: width .25s; }
+
+    .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .toast button { border: none; background: none; color: var(--acc-text); font-weight: 700; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+
+    @container app (max-width: 480px) {
+      .hd-title { display: none; }
+      .seg .lg { display: none; }
+      .seg .sh { display: inline; }
+    }
+    @container app (max-width: 360px) {
+      .hd { padding: 8px 8px 6px; gap: 4px; }
+      .view { padding: 2px 8px 12px; }
+      .card { padding: 10px 11px; }
+      .ent { padding: 12px 12px 10px; }
+      .ent-w { font-size: 24px; }
+      .rel { flex-direction: column; gap: 4px; }
+    }
+
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left; }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left; }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--acc); color: var(--on-acc); font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left; }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line2); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--line2); color: var(--text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .hw-body b { color: var(--text); font-weight: 600; }
+    .hw-hint { font-size: 12px; color: var(--faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line2); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+
+    @media (pointer: coarse) {
+      .ib { width: 36px; height: 36px; }
+      .ib.big { width: 40px; height: 40px; }
+      .seg button { padding: 8px 10px; font-size: 12px; }
+      .tg button { padding: 9px 6px; font-size: 12px; }
+      .sw, .sw-cu { width: 30px; height: 30px; }
+      .in, .look .in { font-size: 16px; }
+      .chip { padding: 6px 12px; font-size: 13px; }
+      .btn { padding: 9px 13px; font-size: 13px; }
+      .btn.sm { padding: 7px 11px; font-size: 12px; }
+      .l-acts { opacity: 1; }
+      .l-acts .ib { width: 34px; height: 34px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <header class="hd">
+      <div class="logo">Aa</div>
+      <span class="hd-title">Dictionary</span>
+      <div class="seg" id="viewSeg"><button data-v="look"><span class="lg">Look up</span><span class="sh">Find</span></button><button data-v="read">Read</button><button data-v="words"><span class="lg">My words</span><span class="sh">Words</span><span class="n" id="wN"></span></button></div>
+      <span class="sp"></span>
+      <button class="ib" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </header>
+
+    <div class="views">
+      <!-- ===== Look up ===== -->
+      <div class="view" id="vLook">
+        <div class="wrap">
+          <div class="look">
+            <button class="ib" id="lkBack" aria-label="Back" data-tip="back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <input class="in" id="q" placeholder="Look up a word" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="search" maxlength="60" data-tip="q">
+            <button class="btn pri" id="findBtn">Look up</button>
+          </div>
+          <div id="lkBody"></div>
+        </div>
+      </div>
+
+      <!-- ===== Read ===== -->
+      <div class="view rd" id="vRead" hidden>
+        <div class="rd-bar" id="rdBar"></div>
+        <div class="rd-main" id="rdMain">
+          <div class="card rd-box">
+            <textarea class="rd-in" id="rdIn" maxlength="20000" spellcheck="false" placeholder="Paste or type what you’re reading — a paragraph from your notes, an article, a textbook. Press Done, then click any word to see what it means." aria-label="Text to read"></textarea>
+            <div class="rd-view" id="rdView" hidden></div>
+          </div>
+          <div class="card rd-sheet" id="rdSheet" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- ===== My words ===== -->
+      <div class="view" id="vWords" hidden>
+        <div class="wrap">
+          <div class="l-hd">
+            <div class="t" id="wTitle"></div>
+            <div class="tg sm" id="wSort" data-tip="w-sort"><button data-v="new">Newest</button><button data-v="az">A–Z</button></div>
+            <button class="btn sm" id="wCopy" data-tip="w-copy">Copy all</button>
+            <button class="btn sm pri" id="wReview" data-tip="w-review">Review</button>
+          </div>
+          <input class="in" id="wFind" placeholder="Search my words" spellcheck="false" autocomplete="off" hidden>
+          <div id="wBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Review (flashcards) ===== -->
+    <div class="panel" id="pRev" role="dialog" aria-label="Review">
+      <div class="p-hd"><span>Review</span><small id="rvCount"></small><button class="ib" data-close aria-label="Close review"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="rv" id="rvBody"></div>
+    </div>
+
+    <!-- ===== Manual copy (when the embed blocks the clipboard) ===== -->
+    <div class="panel" id="pCopy" role="dialog" aria-label="Copy" style="z-index:60">
+      <div class="p-hd"><span>Copy this</span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body"><div class="hint">This page doesn’t allow automatic copying. The text below is selected — press <b>Ctrl + C</b> (or <b>⌘ + C</b>), or long-press it and choose <b>Copy</b>.</div><textarea class="ta" id="cpBox" readonly style="min-height:200px"></textarea></div>
+    </div>
+
+    <!-- ===== Settings ===== -->
+    <div class="panel" id="pSet" role="dialog" aria-label="Settings">
+      <div class="p-hd"><span>Settings</span><button class="hw-q" id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+        <div><label class="lbl">Pronunciation</label><div class="tg" id="sPron"><button data-v="us">American</button><button data-v="uk">British</button></div><div class="hint" style="margin-top:6px">Plays a real recording when there is one, otherwise your device’s voice.</div></div>
+        <div><label class="lbl">Reading text size</label><div class="tg" id="sSize"><button data-v="s">Small</button><button data-v="m">Medium</button><button data-v="l">Large</button></div></div>
+        <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+        <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
+        <div><label class="lbl">Zoom</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5" aria-label="Zoom"><span id="sZoomL"></span></div></div>
+        <div><label class="lbl">My words</label><div class="hint" style="margin-bottom:8px">Saved on this device. A backup is plain text you can keep anywhere and restore later (or on another device).</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="sBackup">Copy backup</button><button class="btn sm" id="sRestoreBtn">Restore…</button></div>
+          <div id="sRestoreWrap" hidden style="margin-top:8px"><textarea class="ta" id="sRestore" placeholder="Paste a backup here" spellcheck="false"></textarea><div class="err" id="sRestoreErr"></div><button class="btn pri sm" id="sRestoreGo" style="margin-top:8px">Restore</button></div></div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link" id="sClear">Clear my words</button><button class="link" id="sHist">Clear recent searches</button><button class="link" id="sReset">Reset settings</button></div>
+        <div class="hint">Definitions come from Wiktionary through the free Dictionary API (dictionaryapi.dev); spelling suggestions from Datamuse. They only see the words you look up. English only.</div>
+      </div>
+    </div>
+
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Looking up a word</h3><ul><li>Type a word in <b>Look up</b> and press <b>Enter</b>. Meanings are grouped by part of speech (noun, verb…), with examples.</li><li>Tap a <b>synonym</b> or <b>antonym</b> to look that word up; <b>←</b> goes back.</li><li>Forms like <b>studies</b>, <b>running</b> or <b>happier</b> find their base word. Spelt it wrong? You’ll get suggestions.</li><li><b>▶</b> plays the word — a real recording when there is one (American or British, in Settings), otherwise your device’s voice.</li></ul></section>
+        <section><h3>Reading</h3><ul><li>Open <b>Read</b>, paste what you’re reading and press <b>Done</b>. Now <b>click any word</b> — or <b>highlight a phrase</b> like “give up” — and its meaning shows beside the text (or below it on a narrow page).</li><li>While editing, double-clicking or highlighting a word in the box looks it up too.</li><li>Words you’ve saved are <b>underlined</b> as you read.</li><li>Why paste? Notion doesn’t let embedded widgets see what you highlight on the page itself, so the text comes here. It’s saved, so it’s still here next time.</li></ul></section>
+        <section><h3>My words &amp; Review</h3><ul><li><b>★</b> keeps a word, with its meaning, in <b>My words</b> — handy for vocabulary lists. Tap it again to remove it.</li><li><b>Review</b> turns your words into flashcards: see the word, think of the meaning, then check. <b>Got it</b> puts it aside; <b>Again</b> sends it to the back.</li><li><b>Copy all</b> copies every word with its meaning, ready to paste into Notion.</li><li>Saved meanings are kept on this device, so My words and Review work offline. <b>Copy backup</b> in Settings saves them as text.</li></ul></section>
+        <section><h3>About the definitions</h3><ul><li>Definitions come from <b>Wiktionary</b> through the free Dictionary API; spelling suggestions from <b>Datamuse</b>. They only see the words you look up.</li><li>English only. Looking up needs the internet; everything else works offline.</li></ul></section>
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Enter</td><td>Look up</td></tr><tr><td>/</td><td>Jump to the search box</td></tr><tr><td>Alt + ←</td><td>Back to the previous word</td></tr><tr><td>Space</td><td>Review: show the meaning</td></tr><tr><td>← / →</td><td>Review: Again / Got it</td></tr><tr><td>Esc</td><td>Close a panel or this guide</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+  </div>
+
+  <script>
+  /* ==========================================================================
+     1. STATE & PERSISTENCE
+     ========================================================================== */
+  const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
+  const KEY='dict1_'+INSTANCE;
+  const ACCENTS=['#529cca','#4dab9a','#9a6dd7','#d9730d','#e255a1','#9f6b53'];
+  const DEF={theme:'auto',accent:'#529cca',zoom:100,view:'look',pron:'us',size:'m',sort:'new',last:''};
+  const SIZES={s:'14px',m:'16px',l:'19px'};
+  let S={...DEF};
+  let W=[];     // saved words {w, p (phonetic), pos, d (definition), ex, a (audio url), t (added)}
+  let R=[];     // recent searches, newest first
+  let T='';     // the text in Read
+  const $=id=>document.getElementById(id);
+  const _mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function effectiveTheme(){ return S.theme==='auto'?(_mq.matches?'dark':'light'):S.theme; }
+  const str=(v,n)=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,n||400);
+  function cleanS(s){
+    s={...DEF,...(s&&typeof s==='object'?s:{})};
+    if(!['auto','dark','light'].includes(s.theme)) s.theme=DEF.theme;
+    if(!/^#[0-9a-f]{6}$/i.test(s.accent||'')) s.accent=DEF.accent;
+    if(!['look','read','words'].includes(s.view)) s.view='look';
+    if(!['us','uk'].includes(s.pron)) s.pron='us';
+    if(!SIZES[s.size]) s.size='m';
+    if(!['new','az'].includes(s.sort)) s.sort='new';
+    s.last=str(s.last,60);
+    s.zoom=Math.max(70,Math.min(140,Math.round(+s.zoom/5)*5||100));
+    return s;
+  }
+  function cleanW(x){
+    if(!x||typeof x!=='object') return null;
+    const o={w:str(x.w,60),p:str(x.p,80),pos:str(x.pos,30),d:str(x.d,600),ex:str(x.ex,400),a:/^https:\/\//.test(x.a||'')?str(x.a,300):'',t:+x.t||Date.now()};
+    return o.w?o:null;
+  }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({s:S,w:W,r:R,t:T})); return true; }catch(e){ return false; } }
+  let saveT=null;
+  function saveSoon(){ clearTimeout(saveT); saveT=setTimeout(save,400); }
+  function loadFrom(raw){
+    try{
+      const p=JSON.parse(raw); if(!p) return;
+      S=cleanS(p.s);
+      W=(Array.isArray(p.w)?p.w:[]).map(cleanW).filter(Boolean).slice(0,3000);
+      R=(Array.isArray(p.r)?p.r:[]).map(x=>str(x,60)).filter(Boolean).slice(0,15);
+      T=typeof p.t==='string'?p.t.slice(0,20000):'';
+    }catch(e){}
+  }
+
+  /* ==========================================================================
+     2. HELPERS
+     ========================================================================== */
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  let toastT, toastFn=null;
+  function toast(msg,btn,fn){
+    $('toastMsg').textContent=msg; toastFn=fn||null; $('toastBtn').hidden=!fn; $('toastBtn').textContent=btn||'';
+    $('toast').classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>{ $('toast').classList.remove('show'); toastFn=null; },fn?5000:2200);
+  }
+  $('toastBtn').onclick=()=>{ const f=toastFn; toastFn=null; $('toast').classList.remove('show'); if(f) f(); };
+  // Copy, or — if the page blocks it — show the text selected so it can be copied by hand.
+  async function copyText(text,okMsg){
+    try{ await navigator.clipboard.writeText(text); toast(okMsg); return; }catch(e){}
+    try{
+      const t=document.createElement('textarea'); t.value=text; t.style.cssText='position:fixed;left:-9999px;top:0'; document.body.appendChild(t); t.select();
+      const ok=document.execCommand('copy'); t.remove(); if(ok){ toast(okMsg); return; }
+    }catch(e){}
+    $('cpBox').value=text; openPanel('pCopy'); setTimeout(()=>{ $('cpBox').focus(); $('cpBox').select(); },60);
+  }
+  const touch=()=>document.documentElement.dataset.touch==='1';
+  const typing=()=>{ const a=document.activeElement; return !!a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable); };
+  // Cleans what was clicked or highlighted into something to look up: “Students’,” → students
+  function normWord(s){
+    let w=String(s||'').replace(/[‘’ʼ`]/g,"'").replace(/[‐‑–]/g,'-').replace(/\s+/g,' ').trim();
+    w=w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'').replace(/'s$/i,'');
+    if(!w||w.length>60||!/\p{L}/u.test(w)) return '';
+    return w;
+  }
+  const lc=s=>String(s).toLowerCase();
+  const isSaved=w=>W.some(x=>lc(x.w)===lc(w));
+  const ICON={
+    spk:'<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>',
+    star:'<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+    copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>',
+    del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>',
+    x:'<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>'
+  };
+
+  /* ==========================================================================
+     3. LOOKUP (dictionaryapi.dev, with Datamuse for spelling suggestions)
+     A result is {st:'ok',E} | {st:'nf',w,sug} | {st:'off'|'err',w}.
+     E = {w, ph, au:[{u,acc,t}], m:[{pos, defs:[{d,ex}], syn, ant}], src, from}
+     ========================================================================== */
+  const CACHE=new Map(), INFLIGHT=new Map();
+  async function getJSON(url){
+    const ac=new AbortController(), to=setTimeout(()=>ac.abort(),10000);
+    try{ const r=await fetch(url,{signal:ac.signal}); let j=null; try{ j=await r.json(); }catch(e){} return {status:r.status,ok:r.ok,j}; }
+    finally{ clearTimeout(to); }
+  }
+  async function apiEntry(w){
+    const r=await getJSON('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w));
+    if(r.status===404) return null;
+    if(!r.ok) throw new Error('server');
+    return Array.isArray(r.j)&&r.j.length?r.j:null;
+  }
+  // Likely base forms of an inflected word, most likely first: studies → study, stopped → stop.
+  function stems(l){
+    const c=[], dbl=b=>/([b-df-hj-np-tv-z])\1$/.test(b)?[b.slice(0,-1)]:[];
+    if(/ies$/.test(l)) c.push(l.slice(0,-3)+'y');
+    if(/(ss|sh|ch|x|z|o)es$/.test(l)) c.push(l.slice(0,-2));
+    if(/[^s']s$/.test(l)) c.push(l.slice(0,-1));
+    if(/ied$/.test(l)) c.push(l.slice(0,-3)+'y');
+    if(/ed$/.test(l)){ const b=l.slice(0,-2); c.push(...dbl(b),l.slice(0,-1),b); }
+    if(/ing$/.test(l)){ const b=l.slice(0,-3); c.push(...dbl(b),b+'e',b); }
+    if(/iest$/.test(l)) c.push(l.slice(0,-4)+'y');
+    if(/ier$/.test(l)) c.push(l.slice(0,-3)+'y');
+    if(/est$/.test(l)){ const b=l.slice(0,-3); c.push(...dbl(b),b+'e',b); }
+    if(/er$/.test(l)){ const b=l.slice(0,-2); c.push(...dbl(b),b+'e',b); }
+    if(/ily$/.test(l)) c.push(l.slice(0,-3)+'y');
+    if(/ly$/.test(l)) c.push(l.slice(0,-2));
+    return [...new Set(c)].filter(x=>x.length>=3&&x!==l).slice(0,4);
+  }
+  // Edit distance, counting a swap of two neighbours (recieve / receive) as one.
+  function lev(a,b){
+    const d=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]); for(let j=1;j<=b.length;j++) d[0][j]=j;
+    for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++){
+      d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+    }
+    return d[a.length][b.length];
+  }
+  async function suggest(w){
+    try{
+      const dm=k=>getJSON('https://api.datamuse.com/words?'+k+'='+encodeURIComponent(w)+'&max=8').then(r=>Array.isArray(r.j)?r.j.map(x=>x.word):[]).catch(()=>[]);
+      const [a,b]=await Promise.all([dm('sl'),dm('sp')]);
+      const out=[];
+      const near=Math.max(2,Math.min(3,Math.floor(w.length/3)));
+      for(let i=0;i<8;i++) [a[i],b[i]].forEach(x=>{ if(x&&lc(x)!==lc(w)&&!out.includes(x)&&/^[a-z][a-z' -]*$/i.test(x)&&lev(lc(x),w)<=near) out.push(x); });
+      return out.slice(0,6);
+    }catch(e){ return []; }
+  }
+  function normEntry(arr){
+    const E={w:arr[0].word||'',ph:'',au:[],m:[],src:'',from:null};
+    const add=(list,s)=>{ s=str(s,60); if(s&&lc(s)!==lc(E.w)&&!list.includes(s)&&list.length<24) list.push(s); };
+    arr.forEach(en=>{
+      if(!E.ph) E.ph=en.phonetic||(en.phonetics||[]).map(p=>p.text).find(Boolean)||'';
+      (en.phonetics||[]).forEach(p=>{
+        if(p.audio&&/^https:\/\//.test(p.audio)&&!E.au.some(a=>a.u===p.audio)){ const m=/-(us|uk|au|ca)\.mp3/i.exec(p.audio); E.au.push({u:p.audio,acc:m?m[1].toLowerCase():'',t:p.text||''}); }
+      });
+      if(!E.src&&Array.isArray(en.sourceUrls)&&/^https:\/\//.test(en.sourceUrls[0]||'')) E.src=en.sourceUrls[0];
+      (en.meanings||[]).forEach(m=>{
+        const pos=str(m.partOfSpeech,30);
+        let g=E.m.find(x=>x.pos===pos); if(!g){ g={pos,defs:[],syn:[],ant:[]}; E.m.push(g); }
+        (m.definitions||[]).forEach(d=>{
+          const t=str(d.definition,800); if(t&&!g.defs.some(x=>x.d===t)) g.defs.push({d:t,ex:str(d.example,500)});
+          (d.synonyms||[]).forEach(s=>add(g.syn,s)); (d.antonyms||[]).forEach(s=>add(g.ant,s));
+        });
+        (m.synonyms||[]).forEach(s=>add(g.syn,s)); (m.antonyms||[]).forEach(s=>add(g.ant,s));
+      });
+    });
+    E.m=E.m.filter(g=>g.defs.length);
+    return E;
+  }
+  function lookup(raw){
+    const w=normWord(raw), key=lc(w);
+    if(!w) return Promise.resolve({st:'nf',w:String(raw||'').trim(),sug:[]});
+    if(CACHE.has(key)) return Promise.resolve(CACHE.get(key));
+    if(INFLIGHT.has(key)) return INFLIGHT.get(key);
+    const p=(async()=>{
+      try{
+        let data=await apiEntry(key), from=null;
+        if(!data&&!/\s/.test(key)){
+          const cs=stems(key);
+          if(cs.length){ const rs=await Promise.all(cs.map(c=>apiEntry(c).catch(()=>null))); const i=rs.findIndex(Boolean); if(i>=0){ data=rs[i]; from=w; } }
+        }
+        let res;
+        if(data){ const E=normEntry(data); if(E.m.length){ E.from=from&&lc(from)!==lc(E.w)?from:null; res={st:'ok',E}; } }
+        if(!res) res={st:'nf',w,sug:await suggest(key)};
+        CACHE.set(key,res); return res;
+      }catch(e){ return {st:navigator.onLine===false?'off':'err',w}; }
+      finally{ INFLIGHT.delete(key); }
+    })();
+    INFLIGHT.set(key,p); return p;
+  }
+  function addRecent(w){ R=[w,...R.filter(x=>lc(x)!==lc(w))].slice(0,15); }
+  const pickAudio=E=>E.au.find(a=>a.acc===S.pron)||E.au.find(a=>a.acc==='us'||a.acc==='uk')||E.au[0]||null;
+  const phonFor=E=>{ const a=pickAudio(E); return (a&&a.t)||E.ph; };
+  // What My words keeps of an entry.
+  function toSaved(E){
+    const g=E.m[0], d=g.defs[0], ex=(g.defs.find(x=>x.ex)||{}).ex||'', a=pickAudio(E);
+    return cleanW({w:E.w,p:phonFor(E),pos:g.pos,d:d.d,ex,a:a?a.u:'',t:Date.now()});
+  }
+
+  /* ==========================================================================
+     4. SOUND — a recording if there is one, else the device's voice
+     ========================================================================== */
+  let audioNow=null;
+  function speak(word){
+    if(!('speechSynthesis' in window)){ toast('No sound for this word on this device'); return; }
+    const u=new SpeechSynthesisUtterance(word); u.lang=S.pron==='uk'?'en-GB':'en-US'; u.rate=.9;
+    const v=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-')===u.lang); if(v) u.voice=v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+  function play(word,url){
+    if(audioNow){ audioNow.pause(); audioNow=null; }
+    if(!url){ speak(word); return; }
+    let fell=false; const fall=()=>{ if(!fell){ fell=true; speak(word); } };
+    const a=new Audio(url); audioNow=a; a.onerror=fall; a.play().catch(fall);
+  }
+
+  /* ==========================================================================
+     5. LOOK UP VIEW
+     ========================================================================== */
+  const LK={cur:'',res:null,hist:[],tok:0,open:{}};
+  async function showWord(raw,push=true){
+    const w=normWord(raw);
+    if(!w){ if(String(raw||'').trim()) toast('Type a word to look up'); return; }
+    if(S.view!=='look') setView('look');
+    $('q').value=w;
+    if(push&&LK.cur&&lc(LK.cur)!==lc(w)){ LK.hist.push(LK.cur); if(LK.hist.length>40) LK.hist.shift(); }
+    LK.cur=w; LK.res={st:'load',w}; LK.open={}; drawLook();
+    const tok=++LK.tok, res=await lookup(w); if(tok!==LK.tok) return;
+    LK.res=res;
+    if(res.st==='ok'){ addRecent(res.E.w); S.last=res.E.w; save(); }
+    drawLook(); $('vLook').scrollTop=0;
+  }
+  function lkBack(){ const p=LK.hist.pop(); if(p) showWord(p,false); }
+  function chip(s){ return `<button class="chip" data-w="${esc(s)}">${esc(s)}</button>`; }
+  function entryHTML(E){
+    const sv=isSaved(E.w), ph=phonFor(E);
+    return `<div class="card ent">
+      <div class="ent-hd"><div class="ent-t"><h2 class="ent-w">${esc(E.w)}</h2>${ph?`<span class="phon">${esc(ph)}</span>`:''}</div>
+        <div class="ent-acts"><button class="ib big" data-act="play" data-tip="play" aria-label="Hear it">${ICON.spk}</button><button class="ib big star${sv?' on':''}" data-act="save" data-tip="save" aria-label="${sv?'Remove from My words':'Save to My words'}" aria-pressed="${sv}">${ICON.star}</button><button class="ib big" data-act="copy" data-tip="copy" aria-label="Copy">${ICON.copy}</button></div></div>
+      ${E.from?`<div class="form-note">“${esc(E.from)}” is a form of <b>${esc(E.w)}</b>.</div>`:''}
+      ${E.m.map((g,gi)=>{
+        const more=g.defs.length>4&&!LK.open[gi];
+        return `<section class="mn"><span class="pos">${esc(g.pos||'meaning')}</span>
+        <ol class="defs">${g.defs.map((d,i)=>`<li${more&&i>=4?' hidden':''}>${esc(d.d)}${d.ex?`<div class="ex">“${esc(d.ex)}”</div>`:''}</li>`).join('')}</ol>
+        ${more?`<button class="link" data-more="${gi}" style="align-self:flex-start">Show ${g.defs.length-4} more</button>`:''}
+        ${g.syn.length?`<div class="rel"><span class="rel-l">Synonyms</span><div class="chips" data-tip="syn">${g.syn.slice(0,14).map(chip).join('')}</div></div>`:''}
+        ${g.ant.length?`<div class="rel"><span class="rel-l">Antonyms</span><div class="chips" data-tip="syn">${g.ant.slice(0,10).map(chip).join('')}</div></div>`:''}
+        </section>`;
+      }).join('')}
+      <div class="src">From ${E.src?`<a href="${esc(E.src)}" target="_blank" rel="noopener noreferrer">Wiktionary</a>`:'Wiktionary'} · CC BY-SA</div>
+    </div>`;
+  }
+  function stateHTML(res,inSheet){
+    const w=esc(res.w);
+    if(res.st==='load') return `<div class="status"><span class="spin"></span>Looking up “${w}”…</div>`;
+    if(res.st==='nf') return `<div class="${inSheet?'':'card '}nf"><div style="font-size:13.5px;line-height:1.5">No definition found for <b>“${w}”</b>.</div>
+      ${res.sug.length?`<div class="lbl" style="margin:10px 0 6px">Did you mean</div><div class="chips">${res.sug.map(chip).join('')}</div>`:''}
+      <div class="hint" style="margin-top:10px">Check the spelling${/\s/.test(res.w)?', or look up one word at a time':''} — or <a href="https://www.google.com/search?q=${encodeURIComponent('define '+res.w)}" target="_blank" rel="noopener noreferrer" style="color:inherit">search the web</a>.</div></div>`;
+    const msg=res.st==='off'?'You’re offline — looking up words needs the internet. My words and Review still work.':'Couldn’t reach the dictionary just now.';
+    return `<div class="${inSheet?'':'card '}"><div style="font-size:13.5px;line-height:1.5">${msg}</div><button class="btn sm" data-act="retry" style="margin-top:10px">Try again</button></div>`;
+  }
+  function drawLook(){
+    $('lkBack').disabled=!LK.hist.length;
+    const r=LK.res, b=$('lkBody');
+    if(!r){
+      const tries=['serendipity','ubiquitous','photosynthesis','ambiguous','resilient'];
+      b.innerHTML=`<div class="card"><div class="sec-t"><span>${R.length?'Recent':'Try one'}</span><span class="sp"></span>${R.length?'<button class="link" id="rcClear">Clear</button>':''}</div><div class="chips">${(R.length?R:tries).map(chip).join('')}</div></div>
+        <div class="hint" style="padding:4px 2px">Tip: open <b>Read</b> to paste a paragraph and click any word in it.</div>`;
+      const c=$('rcClear'); if(c) c.onclick=()=>{ R=[]; save(); drawLook(); };
+      return;
+    }
+    b.innerHTML=r.st==='ok'?entryHTML(r.E):stateHTML(r,false);
+  }
+  function entryText(E){
+    const ph=phonFor(E);
+    return E.w+(ph?'  '+ph:'')+'\n'+E.m.map(g=>'\n'+g.pos+'\n'+g.defs.slice(0,6).map((d,i)=>(i+1)+'. '+d.d+(d.ex?'\n   “'+d.ex+'”':'')).join('\n')
+      +(g.syn.length?'\nSynonyms: '+g.syn.slice(0,10).join(', '):'')+(g.ant.length?'\nAntonyms: '+g.ant.slice(0,8).join(', '):'')).join('\n');
+  }
+  function toggleSave(E){
+    if(isSaved(E.w)){
+      const i=W.findIndex(x=>lc(x.w)===lc(E.w)), old=W[i]; W.splice(i,1); save(); afterWords();
+      toast('Removed from My words','Undo',()=>{ if(!isSaved(old.w)){ W.splice(Math.min(i,W.length),0,old); save(); afterWords(); } });
+    }else{
+      W.unshift(toSaved(E)); save(); afterWords();
+      if(!coach('saved','Saved. Your words are underlined when you read, and Review in My words turns them into flashcards.')) toast('Saved to My words');
+    }
+  }
+  // Redraws whatever shows saved words.
+  function afterWords(){
+    drawCount();
+    if(S.view==='look'&&LK.res&&LK.res.st==='ok') drawLook();
+    if(S.view==='read'){ markSaved(); drawSheet(); }
+    if(S.view==='words') drawWords();
+  }
+  $('lkBody').addEventListener('click',e=>{
+    const c=e.target.closest('.chip'); if(c){ showWord(c.dataset.w); return; }
+    const m=e.target.closest('[data-more]'); if(m){ LK.open[+m.dataset.more]=true; drawLook(); return; }
+    const a=e.target.closest('[data-act]'); if(!a) return;
+    const r=LK.res;
+    if(a.dataset.act==='retry'){ showWord(r.w,false); return; }
+    if(!r||r.st!=='ok') return;
+    const E=r.E;
+    if(a.dataset.act==='play'){ const au=pickAudio(E); play(E.w,au&&au.u); }
+    else if(a.dataset.act==='save') toggleSave(E);
+    else if(a.dataset.act==='copy') copyText(entryText(E),'Copied “'+E.w+'”');
+  });
+  $('findBtn').onclick=()=>showWord($('q').value);
+  $('q').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); showWord($('q').value); } });
+  $('lkBack').onclick=lkBack;
+
+  /* ==========================================================================
+     6. READ VIEW — paste text, click a word (or highlight a phrase)
+     ========================================================================== */
+  const RD={edit:false,cur:'',res:null,tok:0};
+  const EXAMPLE='Photosynthesis is the remarkable process by which plants convert sunlight into chemical energy. Although it seems effortless, the mechanism is intricate: chlorophyll absorbs light, water molecules are split, and carbon dioxide is gradually transformed into glucose.\n\nWithout this ubiquitous reaction, the atmosphere would lack the oxygen that sustains nearly every organism. Scientists continue to scrutinise it, hoping to mimic its efficiency in artificial systems that could one day give us cleaner fuel.';
+  const WORD_RE=/([\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*)/u;
+  const rdIn=$('rdIn'), rdView=$('rdView');
+  const editing=()=>RD.edit||!T.trim();
+  function drawRead(){
+    const ed=editing();
+    rdIn.hidden=!ed; rdView.hidden=ed;
+    if(ed){ if(rdIn.value!==T) rdIn.value=T; }
+    else{
+      rdView.innerHTML=T.split('\n').map(line=>'<p>'+line.split(WORD_RE).map((p,i)=>i%2?`<span class="w">${esc(p)}</span>`:esc(p)).join('')+'</p>').join('');
+      markSaved();
+    }
+    drawBar(); drawSheet();
+  }
+  function drawBar(){
+    const ed=editing();
+    $('rdBar').innerHTML=ed
+      ?`<span class="hint">${T.trim()?'Editing — highlight a word to look it up':'Paste or type your text, then press Done'}</span>
+        ${T.trim()?'':'<button class="btn sm" id="rdEx" data-tip="rd-ex">Example</button>'}
+        <button class="btn sm" id="rdPaste" data-tip="rd-paste">Paste</button>
+        ${T.trim()?'<button class="btn sm" id="rdClear" data-tip="rd-clear">Clear</button>':''}
+        <button class="btn sm pri" id="rdDone" data-tip="rd-done"${T.trim()?'':' disabled'}>Done</button>`
+      :`<span class="hint">${touch()?'Tap a word — or select a phrase — to look it up':'Click a word — or highlight a phrase — to look it up'}</span>
+        <button class="btn sm" id="rdEdit" data-tip="rd-edit">Edit</button>`;
+  }
+  function markSaved(){
+    if(rdView.hidden) return;
+    const set=new Set(W.map(x=>lc(x.w)));
+    rdView.querySelectorAll('.w').forEach(s=>{ const k=lc(normWord(s.textContent)); s.classList.toggle('sv',set.has(k)); s.classList.toggle('on',!!RD.cur&&k===lc(RD.cur)); });
+  }
+  function sheetHTML(){
+    const r=RD.res;
+    if(!r) return `<div class="sh-empty">${touch()?'Tap':'Click'} any word in your text<br>to see what it means here.</div>`;
+    const close=`<button class="ib" data-act="close" aria-label="Close">${ICON.x}</button>`;
+    if(r.st!=='ok') return `<div class="sh-hd"><div class="sh-t"><div class="sh-w">${esc(r.w)}</div></div>${close}</div><div class="sh-body">${stateHTML(r,true)}</div>`;
+    const E=r.E, sv=isSaved(E.w), ph=phonFor(E);
+    // A short version: up to three meanings, from the first two parts of speech.
+    const picks=[]; E.m.forEach((g,gi)=>g.defs.slice(0,gi===0?2:1).forEach(d=>{ if(picks.length<3&&gi<3) picks.push([g.pos,d]); }));
+    return `<div class="sh-hd"><div class="sh-t"><div class="sh-w">${esc(E.w)}</div>${ph?`<span class="phon">${esc(ph)}</span>`:''}</div>
+        <button class="ib" data-act="play" data-tip="play" aria-label="Hear it">${ICON.spk}</button><button class="ib star${sv?' on':''}" data-act="save" data-tip="save" aria-label="${sv?'Remove from My words':'Save to My words'}" aria-pressed="${sv}">${ICON.star}</button>${close}</div>
+      <div class="sh-body">${E.from?`<div class="form-note">“${esc(E.from)}” is a form of <b>${esc(E.w)}</b>.</div>`:''}${picks.map(([pos,d])=>`<div class="sh-d"><span class="pos">${esc(pos)}</span>${esc(d.d)}${d.ex?`<div class="ex">“${esc(d.ex)}”</div>`:''}</div>`).join('')}</div>
+      <div class="sh-ft"><button class="link" data-act="full" data-tip="full">Full entry →</button><span class="sp"></span><span class="hint">Wiktionary</span></div>`;
+  }
+  function drawSheet(){ $('rdMain').classList.toggle('has',!!RD.res); $('rdSheet').innerHTML=sheetHTML(); }
+  async function rdLook(raw){
+    const w=normWord(raw); if(!w) return;
+    if(RD.res&&lc(w)===lc(RD.cur)&&(RD.res.st==='ok'||RD.res.st==='load'||RD.res.st==='nf')) return;
+    RD.cur=w; RD.res={st:'load',w}; markSaved(); drawSheet();
+    const tok=++RD.tok, res=await lookup(w); if(tok!==RD.tok) return;
+    RD.res=res; if(res.st==='ok'){ addRecent(res.E.w); save(); }
+    drawSheet();
+  }
+  function rdClose(){ RD.res=null; RD.cur=''; RD.tok++; markSaved(); drawSheet(); }
+  // A highlighted stretch counts if it's a word or a short phrase.
+  const phraseOK=t=>{ t=t.trim(); return !!t&&t.length<=60&&t.split(/\s+/).length<=4&&/\p{L}/u.test(t); };
+  rdView.addEventListener('click',e=>{
+    const sel=getSelection(); if(sel&&!sel.isCollapsed&&sel.toString().trim().split(/\s+/).length>1) return;
+    const s=e.target.closest('.w'); if(s) rdLook(s.textContent);
+  });
+  rdView.addEventListener('mouseup',()=>setTimeout(()=>{
+    const sel=getSelection(); if(!sel||sel.isCollapsed||!rdView.contains(sel.anchorNode)) return;
+    const t=sel.toString(); if(phraseOK(t)) rdLook(t);
+  },0));
+  // On phones a word is selected with a long-press: look it up once the selection settles.
+  let selT=null;
+  document.addEventListener('selectionchange',()=>{
+    if(!touch()||rdView.hidden) return;
+    clearTimeout(selT);
+    selT=setTimeout(()=>{ const sel=getSelection(); if(sel&&!sel.isCollapsed&&rdView.contains(sel.anchorNode)&&phraseOK(sel.toString())) rdLook(sel.toString()); },650);
+  });
+  // Highlighting (or double-clicking) inside the edit box looks it up too.
+  let inSelT=null;
+  function inSel(){
+    clearTimeout(inSelT);
+    inSelT=setTimeout(()=>{ if(document.activeElement!==rdIn) return; const t=rdIn.value.slice(rdIn.selectionStart,rdIn.selectionEnd); if(rdIn.selectionEnd>rdIn.selectionStart&&phraseOK(t)) rdLook(t); },touch()?650:250);
+  }
+  ['mouseup','keyup','select'].forEach(ev=>rdIn.addEventListener(ev,inSel));
+  rdIn.addEventListener('input',()=>{
+    const had=!!T.trim(); T=rdIn.value; saveSoon();
+    if(had!==!!T.trim()) drawBar(); else{ const d=$('rdDone'); if(d) d.disabled=!T.trim(); }
+  });
+  function rdSetText(t,msg){
+    const old=T; T=t.slice(0,20000); RD.edit=false; save(); drawRead();
+    if(msg&&old.trim()) toast(msg,'Undo',()=>{ T=old; save(); drawRead(); });
+    if(T.trim()) coach('readclick',(touch()?'Tap':'Click')+' any word to see what it means — or highlight a phrase. Words you save get underlined.');
+  }
+  $('rdBar').addEventListener('click',async e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.id==='rdEdit'){ RD.edit=true; drawRead(); rdIn.focus(); }
+    else if(b.id==='rdDone'){ T=rdIn.value; RD.edit=false; save(); drawRead(); coach('readclick',(touch()?'Tap':'Click')+' any word to see what it means — or highlight a phrase. Words you save get underlined.'); }
+    else if(b.id==='rdEx') rdSetText(EXAMPLE);
+    else if(b.id==='rdClear'){ const old=T; T=''; rdIn.value=''; RD.edit=true; save(); rdClose(); drawRead(); toast('Text cleared','Undo',()=>{ T=old; save(); drawRead(); }); }
+    else if(b.id==='rdPaste'){
+      let t=''; try{ t=await navigator.clipboard.readText(); }catch(err){}
+      if(t&&t.trim()) rdSetText(t,'Replaced your text');
+      else{ RD.edit=true; drawRead(); rdIn.focus(); toast(touch()?'Long-press the box and choose Paste':'Press Ctrl + V (or ⌘ + V) to paste'); }
+    }
+  });
+  $('rdSheet').addEventListener('click',e=>{
+    const c=e.target.closest('.chip'); if(c){ rdLook(c.dataset.w); return; }
+    const a=e.target.closest('[data-act]'); if(!a) return;
+    const act=a.dataset.act, r=RD.res;
+    if(act==='close') return rdClose();
+    if(act==='retry'){ const w=r.w; RD.res=null; rdLook(w); return; }
+    if(!r||r.st!=='ok') return;
+    if(act==='play'){ const au=pickAudio(r.E); play(r.E.w,au&&au.u); }
+    else if(act==='save') toggleSave(r.E);
+    else if(act==='full') showWord(r.E.w);
+  });
+
+  /* ==========================================================================
+     7. MY WORDS
+     ========================================================================== */
+  function drawCount(){ $('wN').textContent=W.length||''; }
+  function sortedWords(){
+    const f=lc($('wFind').value.trim());
+    let list=W.map((x,i)=>({x,i}));
+    if(f) list=list.filter(o=>lc(o.x.w).includes(f)||lc(o.x.d).includes(f));
+    if(S.sort==='az') list.sort((a,b)=>a.x.w.localeCompare(b.x.w,undefined,{sensitivity:'base'}));
+    else list.sort((a,b)=>b.x.t-a.x.t);
+    return list;
+  }
+  function drawWords(){
+    wSort(S.sort);
+    $('wTitle').innerHTML=W.length?`${W.length} word${W.length===1?'':'s'}<small>Tap one to see its full entry</small>`:'My words';
+    $('wFind').hidden=W.length<9;
+    $('wCopy').disabled=$('wReview').disabled=!W.length;
+    if(!W.length){ $('wBody').innerHTML='<div class="empty">No words yet.<br>Tap <b>★</b> on a word you look up to keep it here —<br>then <b>Review</b> them as flashcards.</div>'; return; }
+    const list=sortedWords();
+    $('wBody').innerHTML=list.length?list.map(({x,i})=>`<div class="wi" data-i="${i}" tabindex="0" role="button" aria-label="${esc(x.w)}">
+      <div class="wi-main"><span class="wi-w">${esc(x.w)}</span>${x.pos?`<span class="wi-pos">${esc(x.pos)}</span>`:''}<div class="wi-d">${esc(x.d)}</div></div>
+      <div class="l-acts"><button class="ib" data-act="play" aria-label="Hear ${esc(x.w)}">${ICON.spk}</button><button class="ib" data-act="del" aria-label="Remove ${esc(x.w)}">${ICON.del}</button></div></div>`).join('')
+      :'<div class="empty">No saved word matches that.</div>';
+  }
+  const wSort=tg('wSort',v=>{ S.sort=v; save(); drawWords(); });
+  $('wFind').addEventListener('input',drawWords);
+  $('wBody').addEventListener('click',e=>{
+    const it=e.target.closest('.wi'); if(!it) return;
+    const i=+it.dataset.i, x=W[i]; if(!x) return;
+    const a=e.target.closest('[data-act]');
+    if(a&&a.dataset.act==='play'){ play(x.w,x.a); return; }
+    if(a&&a.dataset.act==='del'){ W.splice(i,1); save(); afterWords(); toast('Removed “'+x.w+'”','Undo',()=>{ if(!isSaved(x.w)){ W.splice(Math.min(i,W.length),0,x); save(); afterWords(); } }); return; }
+    showWord(x.w);
+  });
+  $('wBody').addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('wi')){ e.preventDefault(); e.target.click(); } });
+  $('wCopy').onclick=()=>{ const list=sortedWords(); copyText(list.map(({x})=>x.w+(x.pos?' ('+x.pos+')':'')+' — '+x.d).join('\n'),'Copied '+list.length+' word'+(list.length===1?'':'s')); };
+
+  /* ==========================================================================
+     8. REVIEW — flashcards from My words
+     ========================================================================== */
+  const RV={deck:[],n:0,shown:false};
+  function startReview(){
+    if(!W.length) return;
+    const d=W.slice(); for(let i=d.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [d[i],d[j]]=[d[j],d[i]]; }
+    RV.deck=d; RV.n=d.length; RV.shown=false; openPanel('pRev'); drawRev();
+  }
+  function drawRev(){
+    const done=RV.n-RV.deck.length;
+    $('rvCount').textContent=RV.deck.length?done+' of '+RV.n+' learned':'';
+    const bar=`<div class="rv-bar"><i style="width:${RV.n?done/RV.n*100:0}%"></i></div>`;
+    if(!RV.deck.length){ $('rvBody').innerHTML=`<div class="rv-w" style="font-size:26px">All done</div><div class="rv-d" style="color:var(--sub)">You went through ${RV.n} word${RV.n===1?'':'s'}.</div><div class="rv-btns"><button class="btn" data-act="again-all">Review again</button><button class="btn pri" data-close-rv>Finish</button></div>`; return; }
+    const x=RV.deck[0];
+    $('rvBody').innerHTML=`${bar}<div><div class="rv-w">${esc(x.w)}</div>${x.p?`<div class="phon" style="margin-top:6px">${esc(x.p)}</div>`:''}</div>
+      <button class="ib big" data-act="play" aria-label="Hear it">${ICON.spk}</button>
+      ${RV.shown?`<div class="rv-d">${x.pos?`<span class="pos">${esc(x.pos)}</span><br>`:''}${esc(x.d)}${x.ex?`<div class="ex" style="margin-top:6px">“${esc(x.ex)}”</div>`:''}</div>
+        <div class="rv-btns"><button class="btn" data-act="again">Again</button><button class="btn pri" data-act="got">Got it</button></div>`
+      :`<div class="hint">Think of what it means, then check.</div><div class="rv-btns"><button class="btn pri" data-act="show">Show meaning</button></div>`}`;
+  }
+  function rvAct(act){
+    const x=RV.deck[0];
+    if(act==='play'&&x) play(x.w,x.a);
+    else if(act==='show'){ RV.shown=true; drawRev(); }
+    else if(act==='again'&&RV.shown){ RV.deck.push(RV.deck.shift()); RV.shown=false; drawRev(); }
+    else if(act==='got'&&RV.shown){ RV.deck.shift(); RV.shown=false; drawRev(); }
+    else if(act==='again-all') startReview();
+  }
+  $('rvBody').addEventListener('click',e=>{ if(e.target.closest('[data-close-rv]')){ closePanels(); return; } const a=e.target.closest('[data-act]'); if(a) rvAct(a.dataset.act); });
+  $('wReview').onclick=startReview;
+  document.addEventListener('keydown',e=>{
+    if(!$('pRev').classList.contains('open')||e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key===' '||e.key==='Enter'){ if(e.target.closest&&e.target.closest('button')&&e.key==='Enter') return; e.preventDefault(); rvAct(RV.shown?'got':'show'); }
+    else if(e.key==='ArrowLeft'){ e.preventDefault(); rvAct('again'); }
+    else if(e.key==='ArrowRight'){ e.preventDefault(); rvAct('got'); }
+  });
+
+  /* ==========================================================================
+     9. VIEWS, PANELS & SETTINGS
+     ========================================================================== */
+  function setView(v){ if(S.view===v) return; S.view=v; save(); render(); }
+  function render(){
+    viewSeg(S.view);
+    $('vLook').hidden=S.view!=='look'; $('vRead').hidden=S.view!=='read'; $('vWords').hidden=S.view!=='words';
+    hideTip();
+    if(S.view==='look') drawLook();
+    else if(S.view==='read'){ drawRead(); coach('read','Paste what you’re reading here (or try the Example), press Done, then click any word to see what it means.'); }
+    else drawWords();
+  }
+  let returnFocus=null;
+  function openPanel(id){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    const p=$(id); if(id==='pSet') prepSettings(); p.classList.add('open'); hideTip();
+    setTimeout(()=>{ const f=p.querySelector('.p-hd [data-close]'); if(f&&!p.contains(document.activeElement)) f.focus({preventScroll:true}); },30);
+  }
+  function closePanels(){
+    const was=!!document.querySelector('.panel.open');
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(was&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+    returnFocus=null;
+  }
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&document.querySelector('.panel.open')){ closePanels(); return; }
+    if(document.querySelector('.panel.open')||hwEl('hwHelp').classList.contains('open')) return;
+    if(e.key==='/'&&!typing()){ e.preventDefault(); setView('look'); $('q').focus(); $('q').select(); }
+    else if(e.altKey&&e.key==='ArrowLeft'&&S.view==='look'){ e.preventDefault(); lkBack(); }
+  });
+  $('gearBtn').onclick=()=>openPanel('pSet');
+  $('hwHelpBtn').onclick=()=>openHelp();
+  function tg(id,onPick){
+    const el=$(id);
+    el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!el.contains(b)) return; onPick(b.dataset.v); });
+    return v=>el.querySelectorAll('button[data-v]').forEach(b=>{ const on=b.dataset.v===String(v); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  }
+  const viewSeg=tg('viewSeg',v=>setView(v));
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme',effectiveTheme());
+    document.documentElement.style.setProperty('--acc',S.accent);
+    document.documentElement.style.setProperty('--rd',SIZES[S.size]);
+    $('app').style.zoom=S.zoom/100;
+  }
+  const setTheme=tg('sTheme',v=>{ S.theme=v; setTheme(v); save(); applyTheme(); });
+  const setPron=tg('sPron',v=>{ S.pron=v; setPron(v); save(); if(S.view==='look') drawLook(); else if(S.view==='read') drawSheet(); });
+  const setSize=tg('sSize',v=>{ S.size=v; setSize(v); save(); applyTheme(); });
+  function drawAccents(){
+    const custom=!ACCENTS.includes(S.accent);
+    $('sAccent').innerHTML=ACCENTS.map(c=>`<button type="button" class="sw${c===S.accent?' on':''}" style="--c:${c}" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')
+      +`<label class="sw-cu${custom?' on':''}" title="Custom colour"><input type="color" id="sAccIn" value="${S.accent}"></label>`;
+    $('sAccIn').addEventListener('input',e=>{ S.accent=e.target.value; save(); applyTheme(); drawAccents(); });
+  }
+  $('sAccent').addEventListener('click',e=>{ const s=e.target.closest('.sw'); if(s){ S.accent=s.dataset.c; save(); applyTheme(); drawAccents(); } });
+  $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; applyTheme(); });
+  $('sZoom').addEventListener('change',save);
+  let armed=null;
+  function disarm(){ armed=null; $('sClear').textContent='Clear my words'; $('sReset').textContent='Reset settings'; }
+  $('sClear').onclick=()=>{
+    if(!W.length){ toast('My words is already empty'); return; }
+    if(armed!=='c'){ disarm(); armed='c'; $('sClear').textContent='Tap again — this removes all '+W.length; return; }
+    const old=W; W=[]; save(); disarm(); afterWords(); toast('My words cleared','Undo',()=>{ W=old; save(); afterWords(); });
+  };
+  $('sHist').onclick=()=>{ R=[]; LK.hist=[]; save(); if(S.view==='look'&&!LK.res) drawLook(); $('lkBack').disabled=true; toast('Recent searches cleared'); };
+  $('sReset').onclick=()=>{ if(armed!=='r'){ disarm(); armed='r'; $('sReset').textContent='Tap again to reset'; return; } S={...DEF,view:S.view,last:S.last}; save(); applyTheme(); prepSettings(); render(); toast('Settings reset'); };
+  $('sBackup').onclick=()=>{ if(!W.length){ toast('No words to back up yet'); return; } copyText(JSON.stringify({app:'dict',v:1,w:W}),'Backup copied — keep it somewhere safe'); };
+  $('sRestoreBtn').onclick=()=>{ $('sRestoreWrap').hidden=!$('sRestoreWrap').hidden; };
+  $('sRestoreGo').onclick=()=>{
+    let j; try{ const t=$('sRestore').value; j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)); }catch(e){ $('sRestoreErr').textContent='That isn’t a backup from this widget.'; return; }
+    const l=(Array.isArray(j&&j.w)?j.w:[]).map(cleanW).filter(Boolean);
+    if(!l.length){ $('sRestoreErr').textContent='No words found in that backup.'; return; }
+    let n=0; l.forEach(x=>{ if(!isSaved(x.w)){ W.push(x); n++; } });
+    save(); afterWords(); $('sRestoreErr').textContent=''; $('sRestore').value=''; $('sRestoreWrap').hidden=true; toast(n?'Restored '+n+' word'+(n===1?'':'s'):'Those are already in My words');
+  };
+  function prepSettings(){ setTheme(S.theme); setPron(S.pron); setSize(S.size); drawAccents(); $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%'; disarm(); $('sRestoreWrap').hidden=true; $('sRestoreErr').textContent=''; }
+  _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
+  const _coarse=window.matchMedia('(pointer: coarse)');
+  function detectDevice(){ document.documentElement.dataset.touch=(_coarse.matches||navigator.maxTouchPoints>0&&!window.matchMedia('(pointer: fine)').matches)?'1':'0'; }
+  _coarse.addEventListener('change',()=>{ detectDevice(); if(S.view==='read'){ drawBar(); drawSheet(); } });
+
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+    if(k==='q') return 'Type a word or a short phrase, then press Enter\nPress / anywhere to jump here';
+    if(k==='back') return 'Back to the word before (Alt + ←)';
+    if(k==='play') return 'Hear it said — '+(S.pron==='uk'?'British':'American')+' where there’s a recording, otherwise your device’s voice\nChange it in Settings';
+    if(k==='save'){ const on=el.classList.contains('on'); return on?'In My words — tap to remove it':'Keep this word, with its meaning, in My words'; }
+    if(k==='copy') return 'Copy the word with its meanings and examples, as text';
+    if(k==='syn') return 'Tap a word to look it up';
+    if(k==='full') return 'Every meaning, with examples, synonyms and antonyms';
+    if(k==='rd-edit') return 'Change the text you’re reading';
+    if(k==='rd-paste') return 'Paste what you copied — it replaces the text here';
+    if(k==='rd-done') return 'Finish editing — then click any word to look it up';
+    if(k==='rd-ex') return 'Load a short paragraph to try it on';
+    if(k==='rd-clear') return 'Empty the box (you can undo)';
+    if(k==='w-review') return 'Flashcards: see the word, think of the meaning, then check';
+    if(k==='w-copy') return 'Copy every word with its meaning — paste it into Notion as a list';
+    if(k==='w-sort') return 'Newest first, or A to Z';
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('app').getBoundingClientRect(), z=(S.zoom/100)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const Wd=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,Wd-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.panel.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('app').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea,.chip')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('app').addEventListener('pointerup',hwEndPress); hwEl('app').addEventListener('pointercancel',hwEndPress);
+  hwEl('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['viewSeg','rdBar','rdSheet','lkBody','wSort','vWords'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+  $('lkBack').addEventListener('click',e=>{ if(tipByPress){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true);
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='dict1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+  /* ==========================================================================
+     10. INIT
+     ========================================================================== */
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||e.newValue==null) return;
+    const was=S.view;
+    loadFrom(e.newValue); applyTheme(); drawCount();
+    if(typing()&&S.view===was){
+      // Don't redraw under someone who is typing; just refresh the marks.
+      if(S.view==='read'&&document.activeElement!==rdIn) drawRead(); else if(S.view==='read') markSaved();
+      return;
+    }
+    render();
+  });
+  try{ const raw=localStorage.getItem(KEY); if(raw) loadFrom(raw); }catch(e){}
+  detectDevice();
+  applyTheme();
+  drawCount();
+  render();
+  if(S.view==='look'&&S.last) showWord(S.last,false);
+  if('speechSynthesis' in window) speechSynthesis.getVoices();
+  setTimeout(()=>coach('first','Type a word and press Enter. ▶ plays it, ★ keeps it in My words — and Read lets you click words in your own text. Point at anything (or long-press it) to see what it means.',14000),1500);
+  </script>
+</body>
+</html>

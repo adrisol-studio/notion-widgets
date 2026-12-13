@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python</title>
+
+  <!--
+    ============================================================================
+    PYTHON RUNNER  —  self-contained Python editor for Notion (/embed)
+    ============================================================================
+    • Notion-native look (#191919 dark / white light, Inter), yellow accent;
+      Auto / Dark / Light.
+    • Real Python 3 in the browser (Pyodide, loaded from jsDelivr on first run
+      and cached after). Code runs in a Web Worker (a module worker — Pyodide
+      no longer supports classic ones), so the page never freezes and Stop
+      always works — even on an endless loop.
+    • Editor: colours, line numbers, auto-indent, Tab / Shift+Tab, Ctrl+/ to
+      comment, Ctrl+Enter to run.
+    • input() reads from the Input box, one line per call (a widget can't
+      pause the page to ask). Errors get a plain-English hint and a link to
+      the line. Imports like numpy or matplotlib are downloaded when used, and
+      matplotlib charts show up in the output.
+    • Several programs, saved per ?instance= ('py1_<instance>').
+
+    SECTIONS
+      <style>   tokens · header · editor · output · panels · help
+      <body>    header, editor, input, output, programs, settings, guide
+      <script>  state · helpers · the worker (Pyodide) · editor · colours ·
+                running & output · programs · settings · help · init
+    ============================================================================
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --acc: #dfab01; --fs: 13px; --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+    [data-theme="dark"] {
+      --bg: #191919; --card: #202020; --card2: #252525; --card3: #2f2f2f;
+      --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.11);
+      --text: rgba(255,255,255,.92); --sub: rgba(255,255,255,.6); --faint: rgba(255,255,255,.36);
+      --red: #ff7369; --ok: #6fcf97; --on-acc: #191919; --acc-text: color-mix(in srgb, var(--acc) 80%, #fff);
+      --shadow: 0 12px 40px rgba(0,0,0,.5);
+      --c-kw: #c792ea; --c-str: #c3e88d; --c-num: #f78c6c; --c-com: rgba(255,255,255,.38); --c-fn: #82aaff; --c-bi: #89ddff; --c-con: #f78c6c; --c-dec: #ffcb6b;
+    }
+    [data-theme="light"] {
+      --bg: #ffffff; --card: #ffffff; --card2: #f7f7f5; --card3: #ededeb;
+      --line: rgba(55,53,47,.09); --line2: rgba(55,53,47,.16);
+      --text: #37352f; --sub: rgba(55,53,47,.65); --faint: rgba(55,53,47,.42);
+      --red: #d44c47; --ok: #2f8a5b; --on-acc: #191919; --acc-text: color-mix(in srgb, var(--acc) 55%, #000);
+      --shadow: 0 12px 40px rgba(15,15,15,.12);
+      --c-kw: #8e3fc4; --c-str: #2f7d32; --c-num: #b8520a; --c-com: rgba(55,53,47,.45); --c-fn: #2a5db0; --c-bi: #0b7a8a; --c-con: #b8520a; --c-dec: #9a6b00;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+    .app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; container-name: app; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+    /* ===== Header ===== */
+    .hd { display: flex; align-items: center; gap: 6px; padding: 10px 12px 8px; flex-shrink: 0; }
+    .logo { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: color-mix(in srgb, var(--acc) 22%, transparent); color: var(--acc-text); flex-shrink: 0; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+    .hd-title { font-weight: 700; font-size: 14px; white-space: nowrap; letter-spacing: -.01em; margin: 0 2px 0 2px; }
+    .sp { flex: 1; }
+    .file { display: flex; align-items: center; gap: 5px; border: none; background: none; cursor: pointer; padding: 5px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 500; color: var(--sub); min-width: 0; max-width: 220px; }
+    .file:hover { background: var(--card2); color: var(--text); }
+    .file span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; flex-shrink: 0; }
+    .ib { width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--sub); flex-shrink: 0; padding: 0; }
+    .ib:hover { background: var(--card2); color: var(--text); }
+    .ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .run { display: flex; align-items: center; gap: 6px; border: none; border-radius: 7px; padding: 6px 12px 6px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; background: var(--acc); color: var(--on-acc); flex-shrink: 0; }
+    .run:hover { filter: brightness(1.07); }
+    .run svg { width: 13px; height: 13px; fill: currentColor; }
+    .run.stop { background: var(--red); color: #fff; }
+    .run .spin { border-color: rgba(0,0,0,.2); border-top-color: currentColor; }
+    .in, .ta { width: 100%; min-width: 0; background: var(--card2); border: 1px solid var(--line2); border-radius: 6px; padding: 7px 10px; font-size: 13px; color: var(--text); outline: none; }
+    .in:focus, .ta:focus { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+    [data-theme="dark"] .in, [data-theme="dark"] .ta, [data-theme="dark"] .code { color-scheme: dark; }
+    .spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--line2); border-top-color: var(--acc); animation: spin .7s linear infinite; flex-shrink: 0; display: inline-block; vertical-align: -2px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== Layout ===== */
+    .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1.25fr) auto minmax(0,1fr); gap: 8px; padding: 0 12px 12px; }
+    .main.no-in { grid-template-rows: minmax(0,1.25fr) minmax(0,1fr); }
+    @container app (min-width: 760px) {
+      .main { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); grid-template-rows: minmax(0,1fr) auto; }
+      .main.no-in { grid-template-rows: minmax(0,1fr); }
+      .edc { grid-column: 1; grid-row: 1; } .inc { grid-column: 1; grid-row: 2; } .outc { grid-column: 2; grid-row: 1 / span 2; }
+    }
+    .card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .c-hd { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--line); flex-shrink: 0; min-height: 36px; }
+    .c-hd > span { font-size: 12px; font-weight: 600; color: var(--sub); }
+    .c-hd .meta { font-size: 11.5px; color: var(--faint); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .c-hd .ib { width: 26px; height: 26px; }
+    .c-hd .ib svg { width: 14px; height: 14px; }
+    .hint { font-size: 12px; color: var(--faint); line-height: 1.5; }
+    .hint b { color: var(--sub); font-weight: 600; }
+    .lbl { font-size: 11.5px; font-weight: 500; color: var(--sub); margin-bottom: 4px; display: block; }
+    .btn { border: none; border-radius: 6px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: var(--card3); color: var(--text); white-space: nowrap; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.pri { background: var(--acc); color: var(--on-acc); }
+    .btn.sm { padding: 5px 9px; font-size: 11.5px; }
+    .link { background: none; border: none; color: var(--sub); font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; padding: 0; }
+    .link:hover { color: var(--text); }
+
+    /* ===== Editor ===== */
+    .ed { flex: 1; min-height: 0; display: flex; position: relative; font-family: var(--mono); font-size: var(--fs); line-height: 1.6; }
+    .gut { flex-shrink: 0; overflow: hidden; padding: 10px 8px 10px 10px; text-align: right; color: var(--faint); user-select: none; background: var(--card2); border-right: 1px solid var(--line); min-width: 38px; }
+    .gut div { white-space: pre; }
+    .gut .er { color: var(--red); font-weight: 700; }
+    .ed-w { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+    .hl, .code { position: absolute; inset: 0; margin: 0; padding: 10px 12px; font: inherit; line-height: inherit; white-space: pre; tab-size: 4; -moz-tab-size: 4; overflow: auto; border: none; letter-spacing: 0; word-spacing: 0; }
+    .hl { pointer-events: none; overflow: hidden; color: var(--text); }
+    .code { background: transparent; color: transparent; caret-color: var(--text); resize: none; outline: none; z-index: 1; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .code::selection { background: color-mix(in srgb, var(--acc) 30%, transparent); color: transparent; }
+    .code::placeholder { color: var(--faint); }
+    .t-kw { color: var(--c-kw); } .t-str { color: var(--c-str); } .t-num { color: var(--c-num); } .t-com { color: var(--c-com); font-style: italic; }
+    .t-fn { color: var(--c-fn); } .t-bi { color: var(--c-bi); } .t-con { color: var(--c-con); } .t-dec { color: var(--c-dec); }
+    .t-err { background: color-mix(in srgb, var(--red) 18%, transparent); box-shadow: inset 0 -2px 0 var(--red); }
+
+    /* ===== Input ===== */
+    .inc .ta { border: none; border-radius: 0; background: transparent; font-family: var(--mono); font-size: var(--fs); line-height: 1.5; min-height: 52px; max-height: 120px; resize: vertical; padding: 8px 12px; }
+    .inc .ta:focus { box-shadow: none; }
+
+    /* ===== Output ===== */
+    .out { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px; font-family: var(--mono); font-size: var(--fs); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; user-select: text; }
+    .out .e { color: var(--red); }
+    .out .i { color: var(--acc-text); font-weight: 600; }
+    .out .s { color: var(--faint); font-family: 'Inter', sans-serif; font-size: 12px; display: block; }
+    .out .s.ok { color: var(--ok); }
+    .out img { display: block; max-width: 100%; border-radius: 6px; margin: 6px 0; background: #fff; }
+    .out .help { display: block; white-space: normal; font-family: 'Inter', sans-serif; font-size: 12.5px; line-height: 1.5; color: var(--text); background: color-mix(in srgb, var(--red) 9%, var(--card2)); border-left: 3px solid var(--red); border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
+    .out .help b { font-weight: 600; }
+    .out .help .link { font-size: 12px; margin-left: 4px; }
+    .out .empty { color: var(--faint); font-family: 'Inter', sans-serif; font-size: 12.5px; white-space: normal; line-height: 1.6; }
+
+    /* ===== Panels ===== */
+    .panel { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: opacity .22s, transform .22s, visibility 0s linear .22s; }
+    .panel.open { opacity: 1; pointer-events: auto; transform: none; visibility: visible; transition-delay: 0s; }
+    .p-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .p-hd span { font-weight: 700; font-size: 14px; flex: 1; }
+    .p-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .tg { display: flex; background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+    .tg button { flex: 1; border: none; background: none; padding: 6px 4px; font-size: 11.5px; font-weight: 600; border-radius: 4px; cursor: pointer; color: var(--sub); white-space: nowrap; }
+    .tg button.on { background: var(--card3); color: var(--text); }
+    .sw-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .sw { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--c); }
+    .sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+    .sw-cu { position: relative; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #34d399, #22d3ee, #818cf8, #e879f9, #f87171); cursor: pointer; border: 2px solid transparent; }
+    .sw-cu.on { border-color: var(--text); }
+    .sw-cu input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; width: 40px; height: 40px; }
+    .zr { display: flex; align-items: center; gap: 10px; }
+    .zr input { flex: 1; accent-color: var(--acc); }
+    .zr span { font-size: 11.5px; font-weight: 600; color: var(--sub); min-width: 38px; text-align: right; }
+    .sec-t { font-size: 12px; font-weight: 600; color: var(--sub); }
+    .f-row { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 8px; }
+    .f-row.on { background: color-mix(in srgb, var(--acc) 12%, transparent); }
+    .f-row .in { flex: 1; padding: 6px 8px; font-size: 13px; background: transparent; border-color: transparent; }
+    .f-row .in:hover { border-color: var(--line2); }
+    .f-row .in:focus { background: var(--card2); }
+    .f-row small { font-size: 11px; color: var(--faint); white-space: nowrap; }
+    .ex-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; cursor: pointer; background: var(--card); text-align: left; width: 100%; }
+    .ex-row:hover { border-color: var(--acc); }
+    .ex-row b { font-size: 13px; font-weight: 600; display: block; }
+    .ex-row span { font-size: 12px; color: var(--sub); }
+    .ex-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+
+    .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .toast button { border: none; background: none; color: var(--acc-text); font-weight: 700; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+
+    @container app (max-width: 420px) {
+      .hd-title { display: none; }
+      .run .lg { display: none; }
+      .run { padding: 6px 10px; }
+      .gut { min-width: 30px; padding: 10px 6px; }
+    }
+    @container app (max-width: 360px) {
+      .hd { padding: 8px 8px 6px; gap: 4px; }
+      .main { padding: 0 8px 10px; }
+    }
+
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left; }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left; }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--acc); color: var(--on-acc); font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left; }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line2); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--line2); color: var(--text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .hw-body b { color: var(--text); font-weight: 600; }
+    .hw-body code { font-family: var(--mono); font-size: 12px; color: var(--text); background: var(--card2); padding: 1px 4px; border-radius: 4px; }
+    .hw-hint { font-size: 12px; color: var(--faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line2); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+
+    @media (pointer: coarse) {
+      .ib { width: 36px; height: 36px; }
+      .c-hd .ib { width: 34px; height: 34px; }
+      .run { padding: 9px 14px 9px 12px; font-size: 13px; }
+      .file { padding: 8px 10px; }
+      .tg button { padding: 9px 4px; font-size: 12px; }
+      .sw, .sw-cu { width: 30px; height: 30px; }
+      .in, .ta { font-size: 16px; }
+      .btn { padding: 9px 13px; font-size: 13px; }
+      .btn.sm { padding: 7px 11px; font-size: 12px; }
+      .code, .hl, .ed, .inc .ta, .out { font-size: max(var(--fs), 14px); }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <header class="hd">
+      <div class="logo">py</div>
+      <span class="hd-title">Python</span>
+      <button class="file" id="fileBtn" data-tip="file"><span id="fileName">main.py</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <span class="sp"></span>
+      <button class="run" id="runBtn" data-tip="run"></button>
+      <button class="ib" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </header>
+
+    <main class="main" id="main">
+      <div class="card edc">
+        <div class="ed" id="ed">
+          <div class="gut" id="gut" aria-hidden="true"></div>
+          <div class="ed-w">
+            <pre class="hl" id="hl" aria-hidden="true"></pre>
+            <textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code" placeholder="# Type Python here, then press Run"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="card inc" id="inCard">
+        <div class="c-hd"><span data-tip="input">Input</span><span class="meta" id="inMeta"></span><span class="sp"></span><button class="ib" id="inHide" aria-label="Hide input" data-tip="in-hide"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+        <textarea class="ta" id="inBox" spellcheck="false" placeholder="One line for each input() — e.g. a name on the first line, a number on the next" aria-label="Input for input()"></textarea>
+      </div>
+      <div class="card outc">
+        <div class="c-hd"><span>Output</span><span class="meta" id="outMeta"></span><span class="sp"></span>
+          <button class="ib" id="inShow" aria-label="Show input" data-tip="in-show" hidden><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
+          <button class="ib" id="outCopy" aria-label="Copy output" data-tip="out-copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg></button>
+          <button class="ib" id="outClear" aria-label="Clear output" data-tip="out-clear"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg></button>
+        </div>
+        <div class="out" id="out" aria-live="polite"></div>
+      </div>
+    </main>
+
+    <!-- ===== Programs ===== -->
+    <div class="panel" id="pFiles" role="dialog" aria-label="Programs">
+      <div class="p-hd"><span>Programs</span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+        <div><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="sec-t" style="flex:1">Your programs</span><button class="btn sm pri" id="fNew">+ New</button></div><div id="fList"></div><div class="hint" style="margin-top:6px">Click a name to rename it. Programs are saved on this device.</div></div>
+        <div><div class="sec-t" style="margin-bottom:8px">Examples — each opens as a new program</div><div class="ex-list" id="exList"></div></div>
+      </div>
+    </div>
+
+    <!-- ===== Manual copy (when the embed blocks the clipboard) ===== -->
+    <div class="panel" id="pCopy" role="dialog" aria-label="Copy" style="z-index:60">
+      <div class="p-hd"><span>Copy this</span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body"><div class="hint">This page doesn’t allow automatic copying. The text below is selected — press <b>Ctrl + C</b> (or <b>⌘ + C</b>), or long-press it and choose <b>Copy</b>.</div><textarea class="ta" id="cpBox" readonly style="min-height:220px;font-family:var(--mono);font-size:12px"></textarea></div>
+    </div>
+
+    <!-- ===== Settings ===== -->
+    <div class="panel" id="pSet" role="dialog" aria-label="Settings">
+      <div class="p-hd"><span>Settings</span><button class="hw-q" id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+        <div><label class="lbl">Code size</label><div class="tg" id="sFs"><button data-v="12">Small</button><button data-v="13">Medium</button><button data-v="15">Large</button></div></div>
+        <div><label class="lbl">Get Python ready</label><div class="tg" id="sWarm"><button data-v="auto">When the widget opens</button><button data-v="run">On the first Run</button></div><div class="hint" style="margin-top:6px">Loading takes a few seconds. Getting it ready early means Run is instant.</div></div>
+        <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+        <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
+        <div><label class="lbl">Zoom</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5" aria-label="Zoom"><span id="sZoomL"></span></div></div>
+        <div><label class="lbl">Your programs</label><div class="hint" style="margin-bottom:8px">A backup is plain text you can keep anywhere and restore later (or on another device).</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="sBackup">Copy backup</button><button class="btn sm" id="sRestoreBtn">Restore…</button></div>
+          <div id="sRestoreWrap" hidden style="margin-top:8px"><textarea class="ta" id="sRestore" placeholder="Paste a backup here" spellcheck="false" style="min-height:100px;font-family:var(--mono);font-size:12px"></textarea><div class="hint" id="sRestoreErr" style="color:var(--red)"></div><button class="btn pri sm" id="sRestoreGo" style="margin-top:8px">Restore</button></div></div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link" id="sReset">Reset settings</button></div>
+        <div class="hint">Python runs inside your browser with <b>Pyodide</b> — your code never leaves this page. The first run downloads Python (about 10 MB) from jsDelivr; after that your browser keeps it. Extra packages (numpy, matplotlib…) download the first time you import them.</div>
+      </div>
+    </div>
+
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Running code</h3><ul><li>Type Python and press <b>Run</b> (or <b>Ctrl + Enter</b>). What you <code>print()</code> shows in Output.</li><li>The first run loads Python, which takes a few seconds; after that, runs are quick.</li><li>Stuck in an endless loop? Press <b>Stop</b>.</li><li>Each run starts fresh — variables from the last run are gone.</li></ul></section>
+        <section><h3>input()</h3><ul><li>A widget can’t pause the page to ask you something, so <code>input()</code> reads from the <b>Input</b> box instead — <b>one line for each input()</b>, in order.</li><li>What was read is shown in the output, in colour, after the question.</li><li>Ran out of lines? You’ll get an EOFError: add another line to the Input box.</li></ul></section>
+        <section><h3>Errors</h3><ul><li>When something goes wrong you get Python’s message, a <b>plain-English hint</b>, and a link that jumps to the line. The line is marked in red too.</li><li>Most mistakes are small: a missing <code>:</code>, a bracket, a quote, or spaces at the start of a line.</li></ul></section>
+        <section><h3>Packages and charts</h3><ul><li>The standard library is all there (math, random, datetime, statistics…).</li><li><code>import numpy</code>, <code>pandas</code>, <code>matplotlib</code>, <code>sympy</code> and many more work too — they download the first time you use them.</li><li>Charts made with matplotlib appear in the output as pictures.</li></ul></section>
+        <section><h3>Programs</h3><ul><li>Keep several programs: open the name at the top to switch, add, rename or delete them, or start from an example.</li><li>Everything is saved on this device. <b>Copy backup</b> in Settings saves them as text.</li></ul></section>
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Ctrl + Enter</td><td>Run</td></tr><tr><td>Tab / Shift + Tab</td><td>Indent / unindent (the selected lines)</td></tr><tr><td>Ctrl + /</td><td>Comment or uncomment lines</td></tr><tr><td>Enter</td><td>New line, keeping the indent (one more after a <code>:</code>)</td></tr><tr><td>Esc</td><td>Leave the editor (so Tab moves on) · close panels</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+  </div>
+
+  <script>
+  /* ==========================================================================
+     1. STATE & PERSISTENCE
+     ========================================================================== */
+  const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
+  const KEY='py1_'+INSTANCE;
+  const PYODIDE='https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
+  const ACCENTS=['#dfab01','#529cca','#4dab9a','#9a6dd7','#d9730d','#e255a1'];
+  const DEF={theme:'auto',accent:'#dfab01',zoom:100,fs:'13',warm:'auto',showIn:'auto',ran:false};
+  const START={n:'main.py',c:'# Press Run (or Ctrl + Enter) to try it\nname = "world"\nprint(f"Hello, {name}!")\n\nfor i in range(1, 6):\n    print(i, "squared is", i ** 2)\n',in:''};
+  let S={...DEF};
+  let FILES=[];       // [{id, n (name), c (code), in (input lines)}]
+  let CUR='';         // id of the open program
+  const $=id=>document.getElementById(id);
+  const _mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function effectiveTheme(){ return S.theme==='auto'?(_mq.matches?'dark':'light'):S.theme; }
+  const uid=()=>Math.random().toString(36).slice(2,10);
+  function cleanS(s){
+    s={...DEF,...(s&&typeof s==='object'?s:{})};
+    if(!['auto','dark','light'].includes(s.theme)) s.theme=DEF.theme;
+    if(!/^#[0-9a-f]{6}$/i.test(s.accent||'')) s.accent=DEF.accent;
+    if(!['12','13','15'].includes(String(s.fs))) s.fs='13'; s.fs=String(s.fs);
+    if(!['auto','run'].includes(s.warm)) s.warm='auto';
+    if(!['auto','show','hide'].includes(s.showIn)) s.showIn='auto';
+    s.ran=!!s.ran;
+    s.zoom=Math.max(70,Math.min(140,Math.round(+s.zoom/5)*5||100));
+    return s;
+  }
+  function cleanF(f){ if(!f||typeof f!=='object') return null; return {id:String(f.id||uid()).slice(0,20),n:String(f.n||'program.py').replace(/[\r\n]/g,' ').slice(0,60)||'program.py',c:String(f.c||'').slice(0,100000),in:String(f.in||'').slice(0,20000)}; }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({s:S,f:FILES,c:CUR})); return true; }catch(e){ return false; } }
+  let saveT=null;
+  function saveSoon(){ clearTimeout(saveT); saveT=setTimeout(save,500); }
+  function loadFrom(raw){
+    try{
+      const p=JSON.parse(raw); if(!p) return;
+      S=cleanS(p.s); FILES=(Array.isArray(p.f)?p.f:[]).map(cleanF).filter(Boolean).slice(0,40);
+      CUR=String(p.c||'');
+    }catch(e){}
+  }
+  const cur=()=>FILES.find(f=>f.id===CUR)||FILES[0];
+
+  /* ==========================================================================
+     2. HELPERS
+     ========================================================================== */
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  let toastT, toastFn=null;
+  function toast(msg,btn,fn){
+    $('toastMsg').textContent=msg; toastFn=fn||null; $('toastBtn').hidden=!fn; $('toastBtn').textContent=btn||'';
+    $('toast').classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>{ $('toast').classList.remove('show'); toastFn=null; },fn?5000:2200);
+  }
+  $('toastBtn').onclick=()=>{ const f=toastFn; toastFn=null; $('toast').classList.remove('show'); if(f) f(); };
+  async function copyText(text,okMsg){
+    try{ await navigator.clipboard.writeText(text); toast(okMsg); return; }catch(e){}
+    try{
+      const t=document.createElement('textarea'); t.value=text; t.style.cssText='position:fixed;left:-9999px;top:0'; document.body.appendChild(t); t.select();
+      const ok=document.execCommand('copy'); t.remove(); if(ok){ toast(okMsg); return; }
+    }catch(e){}
+    $('cpBox').value=text; openPanel('pCopy'); setTimeout(()=>{ $('cpBox').focus(); $('cpBox').select(); },60);
+  }
+  const touch=()=>document.documentElement.dataset.touch==='1';
+
+  /* ==========================================================================
+     3. THE WORKER — Pyodide runs here, away from the page
+     Messages out: ready · status · out · err · in · img · done · error
+     ========================================================================== */
+  const WORKER_SRC=`
+  let py=null, inputs=[], buf={out:'',err:''}, last=0;
+  const dec={out:new TextDecoder(),err:new TextDecoder()};
+  function flush(){ for(const k of ['out','err']) if(buf[k]){ postMessage({t:k,s:buf[k]}); buf[k]=''; } last=performance.now(); }
+  function write(k,bytes){ buf[k]+=dec[k].decode(bytes,{stream:true}); if(buf.out.length+buf.err.length>4096||performance.now()-last>60) flush(); return bytes.length; }
+  async function boot(url){
+    const mod=await import(url+'pyodide.mjs');
+    py=await mod.loadPyodide({indexURL:url});
+    py.setStdout({write:b=>write('out',b)});
+    py.setStderr({write:b=>write('err',b)});
+    py.setStdin({stdin:()=>{ flush(); if(!inputs.length) return null; const v=inputs.shift(); postMessage({t:'in',s:v}); return v+'\\n'; }, autoEOF:true});
+    postMessage({t:'ready',v:py.version});
+  }
+  const PLOTS=\`
+import sys
+def __plots():
+    if 'matplotlib.pyplot' not in sys.modules: return []
+    import matplotlib.pyplot as plt, io, base64
+    out=[]
+    for n in plt.get_fignums():
+        b=io.BytesIO(); plt.figure(n).savefig(b,format='png',dpi=110,bbox_inches='tight'); out.append(base64.b64encode(b.getvalue()).decode())
+    plt.close('all')
+    return out
+__plots()
+\`;
+  onmessage=async e=>{
+    const m=e.data;
+    if(m.t==='boot'){ try{ await boot(m.url); }catch(err){ postMessage({t:'fail',s:String(err&&err.message||err)}); } return; }
+    if(m.t!=='run') return;
+    inputs=m.inputs.slice(); buf.out=''; buf.err=''; last=performance.now();
+    let t0=performance.now();
+    try{
+      await py.loadPackagesFromImports(m.code,{messageCallback:s=>postMessage({t:'status',s}),errorCallback:s=>postMessage({t:'status',s})});
+      if(/matplotlib/.test(m.code)) py.runPython("import os, warnings; os.environ['MPLBACKEND']='Agg'; warnings.filterwarnings('ignore', message='.*non-interactive.*')");
+      const ns=py.globals.get('dict')();
+      t0=performance.now();
+      await py.runPythonAsync(m.code,{globals:ns,filename:'main.py'});
+      const ms=performance.now()-t0;
+      flush();
+      try{ const imgs=py.runPython(PLOTS,{globals:py.toPy({})}); const list=imgs.toJs?imgs.toJs():imgs; (list||[]).forEach(s=>postMessage({t:'img',s})); if(imgs.destroy) imgs.destroy(); }catch(err){}
+      ns.destroy();
+      postMessage({t:'done',ms});
+    }catch(err){
+      flush();
+      postMessage({t:'error',s:String(err&&err.message||err),ms:performance.now()-t0});
+    }
+  };`;
+  let W=null, WS='off';      // worker state: off · loading · ready · running
+  let bootWaiters=[];
+  function startWorker(){
+    if(W) return;
+    WS='loading'; drawRun();
+    try{ W=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})),{type:'module'}); }
+    catch(e){ WS='off'; drawRun(); sys('This browser can’t start Python here.','e'); return; }
+    W.onmessage=onWorker;
+    W.onerror=e=>{ sys('Python stopped unexpectedly'+(e.message?': '+e.message:'')+'.','e'); killWorker(); };
+    W.postMessage({t:'boot',url:PYODIDE});
+  }
+  function killWorker(){ if(W){ W.terminate(); W=null; } WS='off'; bootWaiters=[]; drawRun(); }
+  const ready=()=>new Promise((res,rej)=>{ if(WS==='ready') return res(); bootWaiters.push([res,rej]); startWorker(); drawRun(); });
+
+  /* ==========================================================================
+     4. THE EDITOR — a textarea over a coloured copy of the code
+     ========================================================================== */
+  const code=$('code'), hl=$('hl'), gut=$('gut');
+  const KW=new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case'.split(' '));
+  const BI=new Set('print input len range int float str bool list dict set tuple abs min max sum round sorted reversed enumerate zip map filter open type isinstance any all chr ord divmod pow format repr id hex bin oct iter next super object property staticmethod classmethod hasattr getattr setattr help dir vars globals locals exec eval Exception ValueError TypeError KeyError IndexError ZeroDivisionError NameError'.split(' '));
+  const TOK=/(#[^\n]*)|([rRbBuUfF]{0,2}(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?))|(\b(?:0[xX][\da-fA-F_]+|0[bB][01_]+|\d[\d_]*\.?\d*(?:[eE][+-]?\d+)?j?|\.\d+)\b)|(@[A-Za-z_][\w.]*)|([A-Za-z_]\w*)/g;
+  let errLine=0;
+  function colour(src){
+    let h='', p=0, m, prevKw='';
+    TOK.lastIndex=0;
+    while((m=TOK.exec(src))){
+      h+=esc(src.slice(p,m.index)); p=TOK.lastIndex;
+      const t=m[0];
+      let c='';
+      if(m[1]) c='com'; else if(m[2]) c='str'; else if(m[3]) c='num'; else if(m[4]) c='dec';
+      else if(m[5]){ if(prevKw==='def'||prevKw==='class') c='fn'; else if(t==='True'||t==='False'||t==='None') c='con'; else if(KW.has(t)) c='kw'; else if(BI.has(t)) c='bi'; else if(src[p]==='(') c='fn'; prevKw=KW.has(t)?t:''; }
+      if(!m[5]) prevKw='';
+      h+=c?`<span class="t-${c}">${esc(t)}</span>`:esc(t);
+      if(m[0]==='') TOK.lastIndex++;
+    }
+    h+=esc(src.slice(p));
+    if(errLine){ const lines=h.split('\n'); if(lines[errLine-1]!==undefined) lines[errLine-1]=`<span class="t-err">${lines[errLine-1]||' '}</span>`; h=lines.join('\n'); }
+    return h+'\n ';
+  }
+  function drawEditor(){
+    hl.innerHTML=colour(code.value);
+    const n=code.value.split('\n').length;
+    if(gut.childElementCount!==n||errLine!==drawEditor.err){ let g=''; for(let i=1;i<=n;i++) g+=`<div${i===errLine?' class="er"':''}>${i}</div>`; gut.innerHTML=g; drawEditor.err=errLine; }
+    syncScroll();
+  }
+  function syncScroll(){ hl.scrollTop=code.scrollTop; hl.scrollLeft=code.scrollLeft; gut.scrollTop=code.scrollTop; }
+  code.addEventListener('scroll',syncScroll);
+  code.addEventListener('input',()=>{ const f=cur(); if(f){ f.c=code.value; saveSoon(); } if(errLine){ errLine=0; } drawEditor(); autoInput(); });
+  // Inserts text through the browser so Ctrl+Z still works.
+  function insert(txt,selStart,selEnd){
+    code.focus();
+    if(selStart!=null) code.setSelectionRange(selStart,selEnd);
+    if(!document.execCommand||!document.execCommand('insertText',false,txt)) code.setRangeText(txt,code.selectionStart,code.selectionEnd,'end');
+    code.dispatchEvent(new Event('input'));
+  }
+  function lineBounds(a,b){ const v=code.value; const s=v.lastIndexOf('\n',a-1)+1; let e=v.indexOf('\n',b>a&&v[b-1]==='\n'?b-1:b); if(e<0) e=v.length; return [s,e]; }
+  function editLines(fn){
+    const a=code.selectionStart, b=code.selectionEnd, [s,e]=lineBounds(a,b);
+    const lines=code.value.slice(s,e).split('\n'), out=fn(lines);
+    const txt=out.join('\n'); insert(txt,s,e);
+    code.setSelectionRange(a===b?Math.max(s,a+(out[0].length-lines[0].length)):s,a===b?Math.max(s,a+(out[0].length-lines[0].length)):s+txt.length);
+  }
+  code.addEventListener('keydown',e=>{
+    const a=code.selectionStart, b=code.selectionEnd, v=code.value;
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'||e.shiftKey&&e.key==='Enter'&&!e.ctrlKey){ e.preventDefault(); run(); return; }
+    if(e.key==='Escape'){ code.blur(); return; }
+    if(e.key==='Tab'){
+      e.preventDefault();
+      if(e.shiftKey) editLines(ls=>ls.map(l=>l.replace(/^( {1,4}|\t)/,'')));
+      else if(a!==b&&v.slice(a,b).includes('\n')) editLines(ls=>ls.map(l=>l.length?'    '+l:l));
+      else{ const col=a-(v.lastIndexOf('\n',a-1)+1); insert(' '.repeat(4-col%4)); }
+      return;
+    }
+    if((e.ctrlKey||e.metaKey)&&(e.key==='/'||e.code==='Slash')){
+      e.preventDefault();
+      editLines(ls=>{ const on=ls.filter(l=>l.trim()).every(l=>/^\s*#/.test(l)); return ls.map(l=>!l.trim()?l:on?l.replace(/^(\s*)# ?/,'$1'):l.replace(/^(\s*)/,'$1# ')); });
+      return;
+    }
+    if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      e.preventDefault();
+      const ls=v.lastIndexOf('\n',a-1)+1, line=v.slice(ls,a), ind=(/^\s*/.exec(line)||[''])[0];
+      let extra=/:\s*(#.*)?$/.test(line)?'    ':'';
+      const dedent=/^\s*(return|pass|break|continue|raise)\b/.test(line)&&!extra?ind.slice(0,Math.max(0,ind.length-4)):null;
+      insert('\n'+(dedent!=null?dedent:ind+extra));
+      return;
+    }
+    if(e.key==='Backspace'&&a===b&&a>0){
+      const ls=v.lastIndexOf('\n',a-1)+1, before=v.slice(ls,a);
+      if(before.length&&/^ +$/.test(before)){ e.preventDefault(); const k=before.length%4||4; insert('',a-k,a); return; }
+    }
+    const pairs={'(':')','[':']','{':'}'};
+    if(pairs[e.key]&&a===b&&(!v[a]||/[\s)\]},:]/.test(v[a]))){ e.preventDefault(); insert(e.key+pairs[e.key]); code.setSelectionRange(a+1,a+1); return; }
+    if(Object.values(pairs).includes(e.key)&&a===b&&v[a]===e.key){ e.preventDefault(); code.setSelectionRange(a+1,a+1); return; }
+  });
+  function gotoLine(n){
+    const v=code.value; let s=0; for(let i=1;i<n;i++){ const k=v.indexOf('\n',s); if(k<0) break; s=k+1; }
+    let e=v.indexOf('\n',s); if(e<0) e=v.length;
+    code.focus(); code.setSelectionRange(s,e);
+    const lh=parseFloat(getComputedStyle(code).lineHeight)||20; code.scrollTop=Math.max(0,(n-3)*lh); syncScroll();
+  }
+
+  /* ==========================================================================
+     5. RUNNING & OUTPUT
+     ========================================================================== */
+  const out=$('out');
+  let outLen=0, outCut=false, runT0=0, lastPkg='';
+  const OUT_MAX=200000;
+  function sys(msg,cls){ const s=document.createElement('span'); s.className='s'+(cls?' '+cls:''); s.textContent=msg; out.appendChild(s); out.scrollTop=out.scrollHeight; return s; }
+  function put(text,cls){
+    if(outCut) return;
+    if(outLen+text.length>OUT_MAX){ text=text.slice(0,Math.max(0,OUT_MAX-outLen)); outCut=true; }
+    outLen+=text.length;
+    const near=out.scrollHeight-out.scrollTop-out.clientHeight<40;
+    const last=out.lastChild;
+    if(last&&last.nodeType===1&&last.dataset.k===(cls||'o')&&!cls) last.textContent+=text;
+    else{ const s=document.createElement('span'); s.dataset.k=cls||'o'; if(cls) s.className=cls; s.textContent=text; out.appendChild(s); }
+    if(outCut) sys('… the output was cut off here (it was very long).');
+    if(near) out.scrollTop=out.scrollHeight;
+  }
+  function clearOut(){ out.innerHTML=''; outLen=0; outCut=false; }
+  function emptyOut(){ out.innerHTML=`<div class="empty">Press <b>Run</b> to see what your program prints.${S.ran?'':'<br>The first run loads Python — it takes a few seconds.'}</div>`; outLen=0; outCut=false; $('outMeta').textContent=''; }
+  async function run(){
+    if(WS==='running'){ stop(); return; }
+    if(bootWaiters.length) return;               // already waiting for Python to load
+    const f=cur(); if(!f) return;
+    f.c=code.value; f.in=$('inBox').value; save();
+    if(!f.c.trim()){ toast('Type some Python first'); code.focus(); return; }
+    errLine=0; drawEditor();
+    clearOut(); $('outMeta').textContent='';
+    let loading=null;
+    if(WS!=='ready'){ loading=sys((WS==='off'?'Loading Python':'Still loading Python')+(S.ran?'…':' — the first time takes a few seconds…')); }
+    WS==='off'&&startWorker();
+    try{ await ready(); }catch(e){ return; }
+    if(loading) loading.remove();
+    if(!S.ran){ S.ran=true; save(); }
+    WS='running'; drawRun(); runT0=performance.now(); lastPkg='';
+    const inputs=f.in.replace(/\r/g,'').split('\n'); if(inputs.length&&inputs[inputs.length-1]==='') inputs.pop();
+    W.postMessage({t:'run',code:f.c,inputs});
+  }
+  function stop(){
+    if(WS!=='running'&&WS!=='loading') return;
+    killWorker();
+    sys('■ Stopped.','e'); $('outMeta').textContent='stopped';
+    // Get a fresh Python ready for next time.
+    if(S.warm==='auto') setTimeout(startWorker,300);
+  }
+  function onWorker(e){
+    const m=e.data;
+    if(m.t==='ready'){ WS='ready'; drawRun(); const w=bootWaiters; bootWaiters=[]; w.forEach(([r])=>r()); return; }
+    if(m.t==='fail'){ const w=bootWaiters; bootWaiters=[]; killWorker(); sys('Couldn’t load Python — check your internet connection and try again.','e'); w.forEach(([,j])=>j()); return; }
+    if(m.t==='out') put(m.s);
+    else if(m.t==='err') put(m.s,'e');
+    else if(m.t==='in'){ put(m.s,'i'); put('\n'); }
+    else if(m.t==='status'){ const s=String(m.s||''); if(/^Loading /.test(s)&&s!==lastPkg){ lastPkg=s; sys(s.replace(/, /g,', ')+'…'); } }
+    else if(m.t==='img'){ const im=document.createElement('img'); im.src='data:image/png;base64,'+m.s; im.alt='Chart'; out.appendChild(im); out.scrollTop=out.scrollHeight; }
+    else if(m.t==='done'){ WS='ready'; drawRun(); $('outMeta').textContent='ran in '+fmtMs(m.ms); if(!outLen&&!out.querySelector('img')) sys('(nothing was printed — use print() to show something)'); }
+    else if(m.t==='error'){ WS='ready'; drawRun(); showError(m.s); $('outMeta').textContent='error'; }
+  }
+  const fmtMs=ms=>ms<1000?Math.max(1,Math.round(ms))+' ms':(ms/1000).toFixed(ms<10000?2:1)+' s';
+  // Python's traceback, without the lines from inside Pyodide, plus a hint in plain words.
+  function showError(raw){
+    const lines=String(raw).split('\n');
+    let k=lines.findIndex(l=>/File "(main\.py|<exec>)"/.test(l));
+    let tb=k>=0?['Traceback (most recent call last):',...lines.slice(k)]:lines;
+    tb=tb.filter((l,i,a)=>!(l.trim()===''&&i===a.length-1));
+    put((outLen&&!/\n$/.test(out.textContent)?'\n':'')+tb.join('\n')+'\n','e');
+    // The error line is usually last, but Pyodide sometimes adds a note after it.
+    const ERR_RE=/^(\w+(?:Error|Exception|Exit|Interrupt)|StopIteration)\b:?\s*(.*)$/;
+    const last=tb.slice().reverse().find(l=>ERR_RE.test(l.trim()))||'';
+    const mt=ERR_RE.exec(last.trim());
+    const type=mt?mt[1]:'', msg=mt?mt[2]:'';
+    let line=0; tb.forEach(l=>{ const m=/File "(?:main\.py|<exec>)", line (\d+)/.exec(l); if(m) line=+m[1]; });
+    if(!line){ const m=/line (\d+)/.exec(raw); if(m) line=+m[1]; }
+    const tip=hintFor(type,msg);
+    const box=document.createElement('span'); box.className='help';
+    box.innerHTML=(tip?tip:'<b>Something went wrong.</b> The last line above says what.')+(line?` <button class="link" data-line="${line}">Go to line ${line}</button>`:'');
+    out.appendChild(box); out.scrollTop=out.scrollHeight;
+    if(line){ errLine=line; drawEditor(); }
+  }
+  function hintFor(type,msg){
+    const q=/'([^']+)'/.exec(msg), name=q?esc(q[1]):'';
+    switch(type){
+      case 'SyntaxError': return /never closed|was never closed/.test(msg)?'<b>A bracket or quote was opened but never closed.</b> Find where it starts and add the closing one.':/expected ':'/.test(msg)?'<b>A colon is missing.</b> Lines starting with if, elif, else, for, while, def and class end with <b>:</b>':/invalid syntax\. Perhaps you forgot a comma/.test(msg)?'<b>A comma is probably missing</b> between two items.':/unterminated string/.test(msg)?'<b>A string isn’t closed</b> — it needs a matching quote at the end.':'<b>Python couldn’t read this line.</b> Look for a missing bracket, quote, comma or colon (:) — often on the line before.';
+      case 'IndentationError': case 'TabError': return '<b>The spaces at the start of a line don’t line up.</b> Lines inside an if, for, while or def need 4 more spaces than the line above; lines after the block go back.';
+      case 'NameError': return `<b>Python doesn’t know the name ${name?'“'+name+'”':'used here'}.</b> Check the spelling and capital letters, that it’s set before it’s used — and that text has quotes around it.`;
+      case 'TypeError': return /can only concatenate str|unsupported operand/.test(msg)?'<b>Text and numbers were mixed.</b> Turn a number into text with <b>str(n)</b>, or text into a number with <b>int(x)</b> or <b>float(x)</b> — remember input() always gives text.':/not callable/.test(msg)?'<b>Something that isn’t a function was called with ().</b> Did a variable take a function’s name, like print = 5?':/missing \d+ required positional argument|takes \d+ positional argument/.test(msg)?'<b>The function got the wrong number of values.</b> Compare the call with its def line.':'<b>These two things don’t go together.</b> Check the types of the values on this line.';
+      case 'ZeroDivisionError': return '<b>You divided by zero.</b> Check the value you’re dividing by before dividing.';
+      case 'IndexError': return '<b>That position is past the end of the list.</b> Positions start at 0, so the last item of a 5-item list is [4] (or [-1]).';
+      case 'KeyError': return `<b>The key ${name?'“'+name+'”':''} isn’t in the dictionary.</b> Check the spelling, or use .get() to allow for missing keys.`;
+      case 'ValueError': return /invalid literal for int|could not convert string to float/.test(msg)?'<b>That text isn’t a number.</b> Check what’s in the Input box — int() needs whole numbers like 42.':'<b>The value doesn’t fit what was asked.</b> Check the value on this line.';
+      case 'EOFError': return '<b>Your program asked for input() but the Input box had no more lines.</b> Add one line for each input().';
+      case 'ModuleNotFoundError': case 'ImportError': return `<b>${name?'“'+name+'”':'That module'} isn’t available here.</b> The standard library works, plus packages like numpy, pandas, matplotlib and sympy. Some (like tkinter or pygame) need a real computer.`;
+      case 'AttributeError': return '<b>That doesn’t have this method or property.</b> Check the spelling — and what type the value is.';
+      case 'RecursionError': return '<b>A function called itself too many times.</b> Check that it has a case that stops.';
+      case 'UnboundLocalError': return '<b>A variable was used inside a function before it was given a value there.</b> Pass it in as an argument, or set it first.';
+      case 'FileNotFoundError': return '<b>That file doesn’t exist here.</b> Programs run in the browser can’t see the files on your computer.';
+      default: return '';
+    }
+  }
+  out.addEventListener('click',e=>{ const b=e.target.closest('[data-line]'); if(b) gotoLine(+b.dataset.line); });
+  const ICON={play:'<svg viewBox="0 0 24 24"><path d="M7 4.8v14.4a1 1 0 001.5.86l12-7.2a1 1 0 000-1.72l-12-7.2A1 1 0 007 4.8z"/></svg>',stop:'<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>'};
+  function drawRun(){
+    const b=$('runBtn');
+    const running=WS==='running', loadingRun=WS==='loading'&&bootWaiters.length>0;
+    b.classList.toggle('stop',running||loadingRun);
+    b.innerHTML=running?ICON.stop+'<span class="lg">Stop</span>':loadingRun?'<span class="spin"></span><span class="lg">Loading…</span>':ICON.play+'<span class="lg">Run</span>';
+    b.setAttribute('aria-label',running?'Stop':loadingRun?'Loading Python — press to cancel':'Run');
+  }
+  $('runBtn').onclick=()=>{ if(WS==='loading'&&bootWaiters.length){ const w=bootWaiters; killWorker(); sys('Loading cancelled.','e'); w.forEach(([,j])=>j()); return; } run(); };
+  $('outClear').onclick=()=>{ emptyOut(); errLine=0; drawEditor(); };
+  $('outCopy').onclick=()=>{ const t=out.innerText.trim(); if(!t||out.querySelector('.empty')){ toast('Nothing to copy yet'); return; } copyText(t,'Output copied'); };
+
+  /* Input box */
+  function autoInput(){
+    const want=S.showIn==='show'||S.showIn==='auto'&&(/\binput\s*\(/.test(code.value)||!!$('inBox').value.trim());
+    $('inCard').hidden=!want; $('main').classList.toggle('no-in',!want); $('inShow').hidden=want;
+    drawInMeta();
+    if(want&&S.showIn==='auto'&&/\binput\s*\(/.test(code.value)) coach('input','This program uses input(): type the answers in the Input box, one line for each input(), then press Run.');
+  }
+  function drawInMeta(){ const n=$('inBox').value.replace(/\r/g,'').split('\n').filter((l,i,a)=>!(i===a.length-1&&l==='')).length; $('inMeta').textContent=$('inBox').value?n+' line'+(n===1?'':'s'):'one line per input()'; }
+  $('inBox').addEventListener('input',()=>{ const f=cur(); if(f){ f.in=$('inBox').value; saveSoon(); } drawInMeta(); });
+  $('inBox').addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){ e.preventDefault(); run(); } });
+  $('inHide').onclick=()=>{ S.showIn='hide'; save(); autoInput(); };
+  $('inShow').onclick=()=>{ S.showIn='show'; save(); autoInput(); $('inBox').focus(); };
+
+  /* ==========================================================================
+     6. PROGRAMS
+     ========================================================================== */
+  const EXAMPLES=[
+    ['Hello, loops','Printing and a for loop',START.c,''],
+    ['Questions (input)','Asks your name and age','name = input("What is your name? ")\nage = int(input("How old are you? "))\n\nprint(f"Nice to meet you, {name}!")\nprint(f"In 10 years you will be {age + 10}.")\n','Sam\n15\n'],
+    ['Grade average','Lists, functions and rounding','def average(scores):\n    return sum(scores) / len(scores)\n\ngrades = {"Maths": [78, 85, 92], "English": [88, 74, 81], "Science": [95, 89, 90]}\n\nfor subject, scores in grades.items():\n    avg = average(scores)\n    best = max(scores)\n    print(f"{subject:<8} average {avg:5.1f}   best {best}")\n\nall_scores = [s for scores in grades.values() for s in scores]\nprint("\\nOverall:", round(average(all_scores), 1))\n',''],
+    ['FizzBuzz','if / elif / else and %','for n in range(1, 21):\n    if n % 15 == 0:\n        print("FizzBuzz")\n    elif n % 3 == 0:\n        print("Fizz")\n    elif n % 5 == 0:\n        print("Buzz")\n    else:\n        print(n)\n',''],
+    ['Quadratic solver','The math module','import math\n\ndef solve(a, b, c):\n    d = b * b - 4 * a * c\n    if d < 0:\n        return "no real roots"\n    if d == 0:\n        return f"x = {-b / (2 * a)}"\n    r = math.sqrt(d)\n    return f"x = {(-b + r) / (2 * a)} or x = {(-b - r) / (2 * a)}"\n\nprint(solve(1, -3, 2))   # x^2 - 3x + 2 = 0\nprint(solve(1, 2, 1))\nprint(solve(1, 0, 1))\n',''],
+    ['Guessing game','random and while (with input)','import random\n\nsecret = random.randint(1, 20)\ntries = 0\n\nwhile True:\n    guess = int(input("Guess a number from 1 to 20: "))\n    tries += 1\n    if guess < secret:\n        print("Too low!")\n    elif guess > secret:\n        print("Too high!")\n    else:\n        print(f"Got it in {tries} tries!")\n        break\n','10\n15\n5\n18\n3\n12\n7\n20\n1\n14\n6\n17\n2\n9\n11\n13\n16\n19\n4\n8\n'],
+    ['Draw a chart','matplotlib (downloads once)','import matplotlib.pyplot as plt\n\nx = list(range(-5, 6))\ny = [n ** 2 for n in x]\n\nplt.plot(x, y, marker="o")\nplt.title("y = x²")\nplt.xlabel("x")\nplt.ylabel("y")\nplt.grid(True)\nplt.show()\n','']
+  ];
+  function uniqueName(n){ const base=n.replace(/\.py$/,''); let k=1, name=base+'.py'; while(FILES.some(f=>f.n===name)){ k++; name=base+' '+k+'.py'; } return name; }
+  function openFile(id){ const f=FILES.find(x=>x.id===id); if(!f) return; CUR=id; save(); loadEditor(); }
+  function loadEditor(){
+    const f=cur(); if(!f) return;
+    code.value=f.c; $('inBox').value=f.in; $('fileName').textContent=f.n;
+    errLine=0; code.scrollTop=0; code.scrollLeft=0; drawEditor(); autoInput(); emptyOut();
+  }
+  function drawFiles(){
+    $('fList').innerHTML=FILES.map(f=>`<div class="f-row${f.id===CUR?' on':''}" data-id="${f.id}">
+      <input class="in" value="${esc(f.n)}" aria-label="Name" maxlength="60" spellcheck="false">
+      <small>${f.c.split('\n').length} lines</small>
+      <button class="btn sm" data-act="open"${f.id===CUR?' disabled style="opacity:.5"':''}>${f.id===CUR?'Open':'Open'}</button>
+      <button class="ib" data-act="del" aria-label="Delete ${esc(f.n)}"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg></button></div>`).join('');
+    $('exList').innerHTML=EXAMPLES.map((x,i)=>`<button class="ex-row" data-ex="${i}"><div><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div></button>`).join('');
+  }
+  $('fileBtn').onclick=()=>{ const f=cur(); if(f){ f.c=code.value; f.in=$('inBox').value; } openPanel('pFiles'); };
+  $('fNew').onclick=()=>{ const f={id:uid(),n:uniqueName('program.py'),c:'',in:''}; FILES.push(f); CUR=f.id; save(); loadEditor(); closePanels(); code.focus(); };
+  $('fList').addEventListener('click',e=>{
+    const row=e.target.closest('.f-row'); if(!row) return; const id=row.dataset.id, a=e.target.closest('[data-act]'); if(!a) return;
+    if(a.dataset.act==='open'){ openFile(id); closePanels(); }
+    else if(a.dataset.act==='del'){
+      const i=FILES.findIndex(f=>f.id===id), f=FILES[i];
+      FILES.splice(i,1); if(!FILES.length) FILES.push({id:uid(),...START});
+      if(CUR===id) CUR=FILES[Math.min(i,FILES.length-1)].id;
+      save(); loadEditor(); drawFiles();
+      toast('Deleted “'+f.n+'”','Undo',()=>{ FILES.splice(Math.min(i,FILES.length),0,f); CUR=f.id; save(); loadEditor(); drawFiles(); });
+    }
+  });
+  $('fList').addEventListener('change',e=>{
+    const row=e.target.closest('.f-row'); if(!row||!e.target.matches('.in')) return;
+    const f=FILES.find(x=>x.id===row.dataset.id); if(!f) return;
+    let n=e.target.value.trim()||'program'; if(!/\.py$/i.test(n)) n+='.py';
+    f.n=n; e.target.value=n; save(); if(f.id===CUR) $('fileName').textContent=n;
+  });
+  $('fList').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('.in')) e.target.blur(); });
+  $('exList').addEventListener('click',e=>{
+    const b=e.target.closest('[data-ex]'); if(!b) return; const x=EXAMPLES[+b.dataset.ex];
+    const f={id:uid(),n:uniqueName(x[0].toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')+'.py'),c:x[2],in:x[3]};
+    FILES.push(f); CUR=f.id; if(x[3]&&S.showIn==='hide') S.showIn='auto'; save(); loadEditor(); closePanels(); toast('Opened “'+f.n+'” — press Run');
+  });
+
+  /* ==========================================================================
+     7. PANELS & SETTINGS
+     ========================================================================== */
+  let returnFocus=null;
+  function openPanel(id){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    const p=$(id); if(id==='pSet') prepSettings(); if(id==='pFiles') drawFiles(); p.classList.add('open'); hideTip();
+    setTimeout(()=>{ const f=p.querySelector('.p-hd [data-close]'); if(f&&!p.contains(document.activeElement)) f.focus({preventScroll:true}); },30);
+  }
+  function closePanels(){
+    const was=!!document.querySelector('.panel.open');
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(was&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+    returnFocus=null;
+  }
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&document.querySelector('.panel.open')){ closePanels(); return; }
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!document.querySelector('.panel.open')&&document.activeElement!==code&&document.activeElement!==$('inBox')){ e.preventDefault(); run(); }
+  });
+  $('gearBtn').onclick=()=>openPanel('pSet');
+  $('hwHelpBtn').onclick=()=>openHelp();
+  function tg(id,onPick){
+    const el=$(id);
+    el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; onPick(b.dataset.v); });
+    return v=>el.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===String(v); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  }
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme',effectiveTheme());
+    document.documentElement.style.setProperty('--acc',S.accent);
+    document.documentElement.style.setProperty('--fs',S.fs+'px');
+    $('app').style.zoom=S.zoom/100;
+    // A light accent needs dark text on it, a dark one white.
+    const h=S.accent.slice(1), lum=(0.299*parseInt(h.slice(0,2),16)+0.587*parseInt(h.slice(2,4),16)+0.114*parseInt(h.slice(4,6),16))/255;
+    document.documentElement.style.setProperty('--on-acc',lum>0.6?'#191919':'#fff');
+  }
+  const setTheme=tg('sTheme',v=>{ S.theme=v; setTheme(v); save(); applyTheme(); });
+  const setFs=tg('sFs',v=>{ S.fs=v; setFs(v); save(); applyTheme(); drawEditor(); });
+  const setWarm=tg('sWarm',v=>{ S.warm=v; setWarm(v); save(); if(v==='auto') startWorker(); });
+  function drawAccents(){
+    const custom=!ACCENTS.includes(S.accent);
+    $('sAccent').innerHTML=ACCENTS.map(c=>`<button type="button" class="sw${c===S.accent?' on':''}" style="--c:${c}" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')
+      +`<label class="sw-cu${custom?' on':''}" title="Custom colour"><input type="color" id="sAccIn" value="${S.accent}"></label>`;
+    $('sAccIn').addEventListener('input',e=>{ S.accent=e.target.value; save(); applyTheme(); drawAccents(); });
+  }
+  $('sAccent').addEventListener('click',e=>{ const s=e.target.closest('.sw'); if(s){ S.accent=s.dataset.c; save(); applyTheme(); drawAccents(); } });
+  $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; applyTheme(); });
+  $('sZoom').addEventListener('change',save);
+  let armed=false;
+  $('sReset').onclick=()=>{ if(!armed){ armed=true; $('sReset').textContent='Tap again to reset'; return; } armed=false; $('sReset').textContent='Reset settings'; S={...DEF,ran:S.ran}; save(); applyTheme(); prepSettings(); autoInput(); drawEditor(); toast('Settings reset'); };
+  $('sBackup').onclick=()=>{ const f=cur(); if(f){ f.c=code.value; f.in=$('inBox').value; } copyText(JSON.stringify({app:'python',v:1,f:FILES}),'Backup copied — keep it somewhere safe'); };
+  $('sRestoreBtn').onclick=()=>{ $('sRestoreWrap').hidden=!$('sRestoreWrap').hidden; };
+  $('sRestoreGo').onclick=()=>{
+    let j; try{ const t=$('sRestore').value; j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)); }catch(e){ $('sRestoreErr').textContent='That isn’t a backup from this widget.'; return; }
+    const l=(Array.isArray(j&&j.f)?j.f:[]).map(cleanF).filter(Boolean);
+    if(!l.length){ $('sRestoreErr').textContent='No programs found in that backup.'; return; }
+    let n=0; l.forEach(x=>{ if(!FILES.some(f=>f.id===x.id)){ if(FILES.some(f=>f.n===x.n)) x.n=uniqueName(x.n); FILES.push(x); n++; } });
+    save(); $('sRestoreErr').textContent=''; $('sRestore').value=''; $('sRestoreWrap').hidden=true; toast(n?'Restored '+n+' program'+(n===1?'':'s'):'Those are already here');
+  };
+  function prepSettings(){ setTheme(S.theme); setFs(S.fs); setWarm(S.warm); drawAccents(); $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%'; armed=false; $('sReset').textContent='Reset settings'; $('sRestoreWrap').hidden=true; $('sRestoreErr').textContent=''; }
+  _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
+  const _coarse=window.matchMedia('(pointer: coarse)');
+  function detectDevice(){ document.documentElement.dataset.touch=(_coarse.matches||navigator.maxTouchPoints>0&&!window.matchMedia('(pointer: fine)').matches)?'1':'0'; }
+  _coarse.addEventListener('change',detectDevice);
+
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+    if(k==='run') return WS==='running'?'Stop the program now':'Run the program (Ctrl + Enter)'+(WS==='ready'?'':'\nThe first run loads Python — a few seconds');
+    if(k==='file') return 'Switch program, add a new one, rename, delete — or start from an example';
+    if(k==='input') return 'What input() reads: one line for each input(), in order';
+    if(k==='in-hide') return 'Hide the Input box';
+    if(k==='in-show') return 'Show the Input box (for input())';
+    if(k==='out-copy') return 'Copy all the output';
+    if(k==='out-clear') return 'Clear the output';
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('app').getBoundingClientRect(), z=(S.zoom/100)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const Wd=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,Wd-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.panel.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('app').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('app').addEventListener('pointerup',hwEndPress); hwEl('app').addEventListener('pointercancel',hwEndPress);
+  hwEl('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['runBtn','fileBtn','inHide','inShow','outCopy','outClear'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='py1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+  /* ==========================================================================
+     8. INIT
+     ========================================================================== */
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||e.newValue==null) return;
+    const mine=cur(), typingHere=document.activeElement===code||document.activeElement===$('inBox');
+    const keep=typingHere&&mine?{id:mine.id,c:code.value,in:$('inBox').value}:null;
+    const curWas=CUR;
+    loadFrom(e.newValue); applyTheme();
+    if(!FILES.length) FILES.push({id:uid(),...START});
+    if(keep){ CUR=curWas; const f=FILES.find(x=>x.id===keep.id); if(f){ f.c=keep.c; f.in=keep.in; } return; }   // don't change the code under the cursor
+    if(!FILES.some(f=>f.id===CUR)) CUR=FILES[0].id;
+    const f=cur(); if(f&&(code.value!==f.c||$('fileName').textContent!==f.n)){ code.value=f.c; $('inBox').value=f.in; $('fileName').textContent=f.n; drawEditor(); autoInput(); }
+  });
+  window.addEventListener('pagehide',()=>{ const f=cur(); if(f){ f.c=code.value; f.in=$('inBox').value; save(); } });
+  try{ const raw=localStorage.getItem(KEY); if(raw) loadFrom(raw); }catch(e){}
+  if(!FILES.length){ FILES=[{id:uid(),...START}]; }
+  if(!FILES.some(f=>f.id===CUR)) CUR=FILES[0].id;
+  detectDevice();
+  applyTheme();
+  loadEditor();
+  drawRun();
+  // Get Python ready in the background once it has been used here before.
+  if(S.warm==='auto'&&S.ran) setTimeout(()=>{ if(WS==='off') startWorker(); },1200);
+  setTimeout(()=>coach('first','Press Run to try the example — the first run loads Python, which takes a few seconds. Programs, examples and input() are explained when you point at things.',14000),1500);
+  </script>
+</body>
+</html>

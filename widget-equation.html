@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Equation Balancer</title>
+
+  <!--
+    ============================================================================
+    EQUATION BALANCER  —  self-contained chemistry widget for Notion (/embed)
+    ============================================================================
+    • Notion-native look (#191919 dark / white light, Inter), green accent;
+      Auto / Dark / Light.
+    • Type an equation (Fe + O2 -> Fe2O3): it balances as you type, with the
+      smallest whole-number coefficients. Brackets, hydrates (CuSO4·5H2O),
+      states ((aq), (s)…) and ionic charges (Fe^3+, SO4^2-, e^-) all work.
+    • Atom check: every element (and the charge) counted on both sides.
+    • Molar masses of every substance, and Amounts: give a mass or moles of
+      one substance to see how much of everything reacts or forms — give two
+      reactants to find the limiting one and what is left over.
+    • Saved per ?instance= ('chem1_<instance>'); open copies stay in sync.
+
+    HOW IT BALANCES
+      Each element gives one equation in the unknown coefficients (atoms in =
+      atoms out; charge too, for ions). The coefficients are the null space of
+      that matrix, found exactly with whole-number fractions (BigInt), then
+      scaled to the smallest whole numbers.
+
+    SECTIONS
+      <style>   tokens · header · cards · equation · tables · panels · help
+      <body>    header, input, result, check, masses, amounts, settings
+      <script>  state · helpers · elements · reading formulas · balancing ·
+                drawing · amounts · settings · help · init
+    ============================================================================
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --acc: #4dab9a; }
+    [data-theme="dark"] {
+      --bg: #191919; --card: #202020; --card2: #252525; --card3: #2f2f2f;
+      --line: rgba(255,255,255,.065); --line2: rgba(255,255,255,.11);
+      --text: rgba(255,255,255,.92); --sub: rgba(255,255,255,.6); --faint: rgba(255,255,255,.36);
+      --red: #ff7369; --ok: #6fcf97; --on-acc: #fff; --acc-text: color-mix(in srgb, var(--acc) 70%, #fff);
+      --shadow: 0 12px 40px rgba(0,0,0,.5);
+    }
+    [data-theme="light"] {
+      --bg: #ffffff; --card: #ffffff; --card2: #f7f7f5; --card3: #ededeb;
+      --line: rgba(55,53,47,.09); --line2: rgba(55,53,47,.16);
+      --text: #37352f; --sub: rgba(55,53,47,.65); --faint: rgba(55,53,47,.42);
+      --red: #d44c47; --ok: #2f8a5b; --on-acc: #fff; --acc-text: color-mix(in srgb, var(--acc) 70%, #000);
+      --shadow: 0 12px 40px rgba(15,15,15,.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+    .app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; container-name: app; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+    /* ===== Header ===== */
+    .hd { display: flex; align-items: center; gap: 6px; padding: 10px 12px 8px; flex-shrink: 0; }
+    .logo { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: color-mix(in srgb, var(--acc) 22%, transparent); color: var(--acc-text); flex-shrink: 0; }
+    .logo svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .hd-title { font-weight: 700; font-size: 14px; white-space: nowrap; letter-spacing: -.01em; margin: 0 4px 0 2px; }
+    .sp { flex: 1; }
+    .ib { width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; display: grid; place-items: center; color: var(--sub); flex-shrink: 0; padding: 0; }
+    .ib:hover { background: var(--card2); color: var(--text); }
+    .ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .in { width: 100%; min-width: 0; background: var(--card2); border: 1px solid var(--line2); border-radius: 6px; padding: 7px 10px; font-size: 13px; color: var(--text); outline: none; }
+    .in:focus { border-color: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 22%, transparent); }
+    .in::placeholder { color: var(--faint); }
+    [data-theme="dark"] .in { color-scheme: dark; }
+
+    .main { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 12px 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .cols { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; align-items: start; max-width: 1100px; margin: 0 auto; }
+    @container app (min-width: 760px) { .cols { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); } }
+    .stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card { background: var(--card); border: 1px solid var(--line2); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+    .card-t { font-size: 12px; font-weight: 600; color: var(--sub); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .lbl { font-size: 11.5px; font-weight: 500; color: var(--sub); margin-bottom: 4px; display: block; }
+    .hint { font-size: 12px; color: var(--faint); line-height: 1.5; }
+    .hint b, .hint code { color: var(--sub); font-weight: 600; }
+    .hint code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+    .err { font-size: 13px; color: var(--red); line-height: 1.5; }
+    .btn { border: none; border-radius: 6px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; background: var(--card3); color: var(--text); white-space: nowrap; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.pri { background: var(--acc); color: var(--on-acc); }
+    .btn.sm { padding: 5px 9px; font-size: 11.5px; }
+    .link { background: none; border: none; color: var(--sub); font-size: 11.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; padding: 0; }
+    .link:hover { color: var(--text); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { border: 1px solid var(--line2); background: var(--card2); border-radius: 20px; padding: 4px 11px; font-size: 12px; color: var(--sub); cursor: pointer; font-weight: 500; }
+    .chip:hover { color: var(--text); border-color: var(--acc); }
+
+    /* ===== Input ===== */
+    .eq-in { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 15px; padding: 10px 12px; letter-spacing: .01em; }
+    .eq-row { display: flex; gap: 6px; }
+    .keys { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .key { border: 1px solid var(--line2); background: var(--card2); border-radius: 6px; padding: 3px 8px; font-size: 12.5px; cursor: pointer; color: var(--sub); font-family: ui-monospace, Consolas, monospace; min-width: 30px; }
+    .key:hover { color: var(--text); border-color: var(--acc); }
+
+    /* ===== The balanced equation ===== */
+    .res { font-size: 22px; line-height: 1.6; font-family: Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
+    .res .co { color: var(--acc-text); font-weight: 700; font-family: 'Inter', sans-serif; font-size: .9em; margin-right: 1px; }
+    .res .op { color: var(--faint); margin: 0 .3em; font-family: 'Inter', sans-serif; font-size: .85em; }
+    .res sub, .res sup, .fm sub, .fm sup { font-size: .68em; line-height: 0; }
+    .res .stt, .fm .stt { font-size: .62em; color: var(--sub); margin-left: 1px; font-family: 'Inter', sans-serif; }
+    .res-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    .note { margin-top: 10px; font-size: 12.5px; color: var(--sub); line-height: 1.5; background: var(--card2); border-radius: 8px; padding: 8px 10px; }
+    .note b { color: var(--text); }
+    .ok-badge { font-size: 11.5px; font-weight: 600; color: var(--ok); display: inline-flex; align-items: center; gap: 4px; }
+    .ok-badge svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ===== Tables ===== */
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { text-align: left; font-size: 11px; font-weight: 600; color: var(--faint); padding: 0 6px 6px; text-transform: uppercase; letter-spacing: .04em; }
+    .tbl td { padding: 6px; border-top: 1px solid var(--line); vertical-align: middle; }
+    .tbl .r { text-align: right; font-variant-numeric: tabular-nums; }
+    .tbl .c { text-align: center; }
+    .fm { font-family: Georgia, 'Times New Roman', serif; font-size: 14.5px; white-space: nowrap; }
+    .tick { color: var(--ok); font-weight: 700; }
+    .bad { color: var(--red); font-weight: 700; }
+    .side-tag { font-size: 10px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; }
+    .am-in { width: 92px; text-align: right; padding: 5px 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .am-out { font-size: 12.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    .am-out b { font-weight: 600; }
+    .am-out small { display: block; color: var(--sub); font-size: 11.5px; }
+    .lim { font-size: 10.5px; font-weight: 700; color: var(--acc-text); background: color-mix(in srgb, var(--acc) 16%, transparent); padding: 1px 6px; border-radius: 4px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+    .tg { display: inline-flex; background: var(--card2); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+    .tg button { border: none; background: none; padding: 4px 9px; font-size: 11.5px; font-weight: 600; border-radius: 4px; cursor: pointer; color: var(--sub); white-space: nowrap; }
+    .tg button.on { background: var(--card3); color: var(--text); }
+    .empty { text-align: center; color: var(--faint); font-size: 13px; padding: 18px 8px; line-height: 1.6; }
+    @container app (max-width: 420px) {
+      .res { font-size: 19px; }
+      .am-in { width: 74px; }
+      .tbl td { padding: 6px 4px; }
+    }
+
+    /* ===== Panels ===== */
+    .panel { position: absolute; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; opacity: 0; pointer-events: none; transform: translateY(10px); visibility: hidden; transition: opacity .22s, transform .22s, visibility 0s linear .22s; }
+    .panel.open { opacity: 1; pointer-events: auto; transform: none; visibility: visible; transition-delay: 0s; }
+    .p-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .p-hd span { font-weight: 700; font-size: 14px; flex: 1; }
+    .p-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--card3) transparent; }
+    .p-body .tg { display: flex; }
+    .p-body .tg button { flex: 1; padding: 6px 4px; }
+    .sw-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .sw { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; background: var(--c); }
+    .sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg) inset; }
+    .sw-cu { position: relative; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; background: conic-gradient(#f87171, #fbbf24, #34d399, #22d3ee, #818cf8, #e879f9, #f87171); cursor: pointer; border: 2px solid transparent; }
+    .sw-cu.on { border-color: var(--text); }
+    .sw-cu input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; width: 40px; height: 40px; }
+    .zr { display: flex; align-items: center; gap: 10px; }
+    .zr input { flex: 1; accent-color: var(--acc); }
+    .zr span { font-size: 11.5px; font-weight: 600; color: var(--sub); min-width: 38px; text-align: right; }
+
+    .toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 20px); background: var(--card3); color: var(--text); font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 100; width: max-content; max-width: calc(100% - 24px); display: flex; gap: 10px; align-items: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .toast button { border: none; background: none; color: var(--acc-text); font-weight: 700; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+
+    @container app (max-width: 480px) { .hd-title .lg { display: none; } }
+    @container app (max-width: 360px) {
+      .hd { padding: 8px 8px 6px; gap: 4px; }
+      .main { padding: 2px 8px 12px; }
+      .card { padding: 10px 11px; }
+    }
+
+    /* ===== Help: tips, one-time notes, guide ===== */
+    .hw-tip { position: absolute; z-index: 90; max-width: min(270px, calc(100% - 12px)); background: var(--card3); color: var(--text); font-size: 12px; line-height: 1.45; padding: 7px 10px; border-radius: 8px; box-shadow: var(--shadow); white-space: pre-line; pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s, transform .15s; text-align: left; }
+    .hw-tip.show { opacity: 1; transform: none; }
+    .hw-coach { position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 16px); z-index: 120; width: max-content; max-width: min(380px, calc(100% - 20px)); display: flex; gap: 12px; align-items: center; background: var(--card3); color: var(--text); font-size: 12.5px; line-height: 1.45; padding: 10px 12px; border-radius: 12px; box-shadow: var(--shadow); border-left: 3px solid var(--acc); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: left; }
+    .hw-coach.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    .hw-coach button { border: none; background: var(--acc); color: var(--on-acc); font-weight: 700; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+    .hw-help { position: absolute; inset: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; opacity: 0; pointer-events: none; visibility: hidden; transform: translateY(10px); transition: opacity .22s, transform .22s, visibility 0s linear .22s; text-align: left; }
+    .hw-help.open { opacity: 1; pointer-events: auto; visibility: visible; transform: none; transition-delay: 0s; }
+    .hw-hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line2); flex-shrink: 0; }
+    .hw-hd span { flex: 1; font-weight: 700; font-size: 14px; }
+    .hw-hd button, .hw-q { width: 30px; height: 30px; border: none; border-radius: 6px; background: none; color: var(--sub); cursor: pointer; display: grid; place-items: center; padding: 0; flex-shrink: 0; }
+    .hw-hd button:hover, .hw-q:hover { background: var(--line2); color: var(--text); }
+    .hw-hd svg, .hw-q svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hw-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+    .hw-body section { display: flex; flex-direction: column; gap: 6px; }
+    .hw-body h3 { font-size: 13px; font-weight: 700; margin: 0; }
+    .hw-body ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.5; color: var(--sub); }
+    .hw-body b { color: var(--text); font-weight: 600; }
+    .hw-body code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--text); background: var(--card2); padding: 1px 4px; border-radius: 4px; }
+    .hw-hint { font-size: 12px; color: var(--faint); line-height: 1.5; margin: 0; }
+    .hw-keys { border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+    .hw-keys td { padding: 4px 8px 4px 0; color: var(--sub); border-bottom: 1px solid var(--line2); vertical-align: top; }
+    .hw-keys td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .hw-link { background: none; border: none; padding: 0; color: var(--sub); font-size: 12px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-family: inherit; }
+    @media (pointer: coarse) { .hw-hd button, .hw-q { width: 36px; height: 36px; } }
+
+    @media (pointer: coarse) {
+      .ib { width: 36px; height: 36px; }
+      .in, .eq-in { font-size: 16px; }
+      .chip { padding: 7px 12px; }
+      .key { padding: 7px 10px; font-size: 14px; min-width: 38px; }
+      .btn { padding: 9px 13px; font-size: 13px; }
+      .btn.sm { padding: 7px 11px; font-size: 12px; }
+      .tg button { padding: 8px 10px; font-size: 12px; }
+      .sw, .sw-cu { width: 30px; height: 30px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+    <header class="hd">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.6 18.2A2 2 0 006.3 21h11.4a2 2 0 001.7-2.8L14 9V3"/><path d="M7.5 15h9"/></svg></div>
+      <span class="hd-title"><span class="lg">Equation </span>Balancer</span>
+      <span class="sp"></span>
+      <button class="ib" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </header>
+
+    <main class="main" id="main">
+      <div class="cols">
+        <div class="stack">
+          <div class="card">
+            <div class="eq-row"><input class="in eq-in" id="eq" placeholder="e.g. C3H8 + O2 -> CO2 + H2O" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="300" data-tip="eq" aria-label="Chemical equation"></div>
+            <div class="keys" id="keys">
+              <button class="key" data-k=" + " data-tip="k-plus">+</button><button class="key" data-k=" -> " data-tip="k-arrow">→</button><button class="key" data-k="(">(</button><button class="key" data-k=")">)</button><button class="key" data-k="^+" data-tip="k-chg">⁺</button><button class="key" data-k="^-" data-tip="k-chg">⁻</button><button class="key" data-k="·" data-tip="k-dot">·</button><button class="key" data-k="(aq)" data-tip="k-state">(aq)</button>
+            </div>
+            <div class="card-t" style="margin:12px 0 6px"><span id="exT">Examples</span><span class="sp"></span></div>
+            <div class="chips" id="exs"></div>
+          </div>
+          <div class="card" id="resCard">
+            <div class="card-t"><span>Balanced</span><span class="sp"></span><span id="okBadge"></span></div>
+            <div id="res"></div>
+          </div>
+          <div class="card" id="chkCard" hidden>
+            <div class="card-t" data-tip="check"><span>Atom check</span></div>
+            <div id="chk"></div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card" id="mmCard" hidden>
+            <div class="card-t" data-tip="mm"><span>Molar masses</span></div>
+            <div id="mm"></div>
+          </div>
+          <div class="card" id="amCard" hidden>
+            <div class="card-t"><span data-tip="am">Amounts</span><span class="sp"></span><div class="tg" id="amUnit" data-tip="unit"><button data-v="g">grams</button><button data-v="mol">moles</button></div></div>
+            <div id="am"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===== Manual copy (when the embed blocks the clipboard) ===== -->
+    <div class="panel" id="pCopy" role="dialog" aria-label="Copy" style="z-index:60">
+      <div class="p-hd"><span>Copy this</span><button class="ib" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body"><div class="hint">This page doesn’t allow automatic copying. The text below is selected — press <b>Ctrl + C</b> (or <b>⌘ + C</b>), or long-press it and choose <b>Copy</b>.</div><input class="in" id="cpBox" readonly style="font-size:16px"></div>
+    </div>
+
+    <!-- ===== Settings ===== -->
+    <div class="panel" id="pSet" role="dialog" aria-label="Settings">
+      <div class="p-hd"><span>Settings</span><button class="hw-q" id="hwHelpBtn" title="How it works" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button><button class="ib" data-close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="p-body">
+        <div><label class="lbl">Decimal places in amounts</label><div class="tg" id="sDp"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
+        <div><label class="lbl">Theme</label><div class="tg" id="sTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+        <div><label class="lbl">Accent</label><div class="sw-row" id="sAccent"></div></div>
+        <div><label class="lbl">Zoom</label><div class="zr"><input type="range" id="sZoom" min="70" max="140" step="5" aria-label="Zoom"><span id="sZoomL"></span></div></div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="link" id="sRecent">Clear recent equations</button><button class="link" id="sReset">Reset settings</button></div>
+        <div class="hint">Atomic masses are IUPAC standard atomic weights (abridged). Everything is worked out on this page — nothing is sent anywhere.</div>
+      </div>
+    </div>
+
+    <div class="hw-tip" id="hwTip" role="tooltip"></div>
+    <div class="hw-coach" id="hwCoach" role="status"><span id="hwCoachMsg"></span><button id="hwCoachOk">Got it</button></div>
+    <!-- ===== How it works ===== -->
+    <div class="hw-help" id="hwHelp" role="dialog" aria-label="How it works" style="z-index:70">
+      <div class="hw-hd"><span>How it works</span><button id="hwHelpClose" title="Close" aria-label="Close how it works"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div class="hw-body" id="hwHelpBody">
+        <p class="hw-hint">Point at anything (or long-press it on a phone) to see what it means.</p>
+        <section><h3>Typing an equation</h3><ul><li>Reactants, an arrow, then products: <code>Fe + O2 -> Fe2O3</code>. The arrow can be <code>-></code>, <code>=</code> or <code>→</code>. It balances as you type.</li><li>Capital letters matter: <code>Co</code> is cobalt, <code>CO</code> is carbon monoxide.</li><li>Brackets: <code>Ca(OH)2</code>, <code>[Cu(NH3)4]SO4</code>. Hydrates: <code>CuSO4·5H2O</code> (or <code>CuSO4*5H2O</code>). States like <code>(aq)</code> or <code>(s)</code> are kept but ignored for balancing.</li><li><b>Ions</b>: put the charge after <code>^</code> — <code>Fe^3+</code>, <code>SO4^2-</code>, <code>H^+</code>. A single sign works too: <code>OH-</code>, <code>NH4+</code>. Electrons are <code>e^-</code>. Charge is balanced as well as atoms.</li></ul></section>
+        <section><h3>The answer</h3><ul><li>Coefficients are the <b>smallest whole numbers</b> that make every element (and the charge) equal on both sides. 1s aren’t written.</li><li>The <b>atom check</b> counts each element on both sides so you can see why it works.</li><li>If it can’t be balanced, a formula is probably wrong or something is missing — the message says which element doesn’t add up. Some equations can be balanced in more than one way; you get the simplest.</li></ul></section>
+        <section><h3>Amounts</h3><ul><li><b>Molar mass</b> = the masses of all the atoms added up (g/mol). <b>Moles</b> = mass ÷ molar mass.</li><li>Type a mass (or moles) for <b>one</b> substance to see how much of everything else reacts or forms.</li><li>Type amounts for <b>two or more reactants</b> to find the <b>limiting reactant</b> — the one that runs out first — and how much of the others is left over.</li><li>These are theoretical amounts: real reactions usually give less.</li></ul></section>
+        <section><h3>Keys</h3><table class="hw-keys"><tr><td>Enter</td><td>Save the equation to Recent</td></tr><tr><td>Esc</td><td>Close Settings or this guide</td></tr></table></section>
+        <div><button class="hw-link" id="hwHelpReset">Show the one-time tips again</button></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+  </div>
+
+  <script>
+  /* ==========================================================================
+     1. STATE & PERSISTENCE
+     ========================================================================== */
+  const INSTANCE=new URLSearchParams(location.search).get('instance')||'default';
+  const KEY='chem1_'+INSTANCE;
+  const ACCENTS=['#4dab9a','#529cca','#9a6dd7','#d9730d','#e255a1','#9f6b53'];
+  const DEF={theme:'auto',accent:'#4dab9a',zoom:100,unit:'g',dp:'3'};
+  let S={...DEF};
+  let EQ='';          // the equation as typed
+  let AM={};          // amounts typed: {"L:C3H8": "44"}
+  let REC=[];         // recent equations
+  const $=id=>document.getElementById(id);
+  const _mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function effectiveTheme(){ return S.theme==='auto'?(_mq.matches?'dark':'light'):S.theme; }
+  function cleanS(s){
+    s={...DEF,...(s&&typeof s==='object'?s:{})};
+    if(!['auto','dark','light'].includes(s.theme)) s.theme=DEF.theme;
+    if(!/^#[0-9a-f]{6}$/i.test(s.accent||'')) s.accent=DEF.accent;
+    if(!['g','mol'].includes(s.unit)) s.unit='g';
+    if(!['2','3','4'].includes(String(s.dp))) s.dp='3'; s.dp=String(s.dp);
+    s.zoom=Math.max(70,Math.min(140,Math.round(+s.zoom/5)*5||100));
+    return s;
+  }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({s:S,e:EQ,a:AM,r:REC})); return true; }catch(e){ return false; } }
+  let saveT=null;
+  function saveSoon(){ clearTimeout(saveT); saveT=setTimeout(save,400); }
+  function loadFrom(raw){
+    try{
+      const p=JSON.parse(raw); if(!p) return;
+      S=cleanS(p.s); EQ=typeof p.e==='string'?p.e.slice(0,300):'';
+      AM={}; if(p.a&&typeof p.a==='object') Object.keys(p.a).slice(0,40).forEach(k=>{ const v=String(p.a[k]).slice(0,20); if(/^[\d.,\s]*$/.test(v)) AM[String(k).slice(0,80)]=v; });
+      REC=(Array.isArray(p.r)?p.r:[]).map(x=>String(x).slice(0,300)).filter(Boolean).slice(0,8);
+    }catch(e){}
+  }
+
+  /* ==========================================================================
+     2. HELPERS
+     ========================================================================== */
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  let toastT, toastFn=null;
+  function toast(msg,btn,fn){
+    $('toastMsg').textContent=msg; toastFn=fn||null; $('toastBtn').hidden=!fn; $('toastBtn').textContent=btn||'';
+    $('toast').classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>{ $('toast').classList.remove('show'); toastFn=null; },fn?5000:2200);
+  }
+  $('toastBtn').onclick=()=>{ const f=toastFn; toastFn=null; $('toast').classList.remove('show'); if(f) f(); };
+  async function copyText(text,okMsg){
+    try{ await navigator.clipboard.writeText(text); toast(okMsg); return; }catch(e){}
+    try{
+      const t=document.createElement('textarea'); t.value=text; t.style.cssText='position:fixed;left:-9999px;top:0'; document.body.appendChild(t); t.select();
+      const ok=document.execCommand('copy'); t.remove(); if(ok){ toast(okMsg); return; }
+    }catch(e){}
+    $('cpBox').value=text; openPanel('pCopy'); setTimeout(()=>{ $('cpBox').focus(); $('cpBox').select(); },60);
+  }
+  const touch=()=>document.documentElement.dataset.touch==='1';
+  const SUBS='₀₁₂₃₄₅₆₇₈₉', SUPS='⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const toSub=s=>String(s).replace(/\d/g,d=>SUBS[d]);
+  const toSup=s=>String(s).replace(/\d/g,d=>SUPS[d]).replace(/\+/g,'⁺').replace(/-/g,'⁻');
+  // Numbers for amounts: fixed decimals for everyday sizes, scientific for tiny or huge ones.
+  function num(x){
+    if(!isFinite(x)) return '—';
+    const dp=+S.dp, a=Math.abs(x);
+    if(a!==0&&(a<Math.pow(10,-dp)||a>=1e7)) return x.toExponential(dp-1).replace('e','×10^').replace(/\^\+?(-?\d+)/,(m,e)=>toSup(e));
+    return x.toLocaleString(undefined,{minimumFractionDigits:dp,maximumFractionDigits:dp});
+  }
+
+  /* ==========================================================================
+     3. ELEMENTS — standard atomic weights (g/mol)
+     ========================================================================== */
+  const MASS={};
+  'H:1.008,He:4.0026,Li:6.94,Be:9.0122,B:10.81,C:12.011,N:14.007,O:15.999,F:18.998,Ne:20.180,Na:22.990,Mg:24.305,Al:26.982,Si:28.085,P:30.974,S:32.06,Cl:35.45,Ar:39.95,K:39.098,Ca:40.078,Sc:44.956,Ti:47.867,V:50.942,Cr:51.996,Mn:54.938,Fe:55.845,Co:58.933,Ni:58.693,Cu:63.546,Zn:65.38,Ga:69.723,Ge:72.630,As:74.922,Se:78.971,Br:79.904,Kr:83.798,Rb:85.468,Sr:87.62,Y:88.906,Zr:91.224,Nb:92.906,Mo:95.95,Tc:96.906,Ru:101.07,Rh:102.91,Pd:106.42,Ag:107.87,Cd:112.41,In:114.82,Sn:118.71,Sb:121.76,Te:127.60,I:126.90,Xe:131.29,Cs:132.91,Ba:137.33,La:138.91,Ce:140.12,Pr:140.91,Nd:144.24,Pm:144.91,Sm:150.36,Eu:151.96,Gd:157.25,Tb:158.93,Dy:162.50,Ho:164.93,Er:167.26,Tm:168.93,Yb:173.05,Lu:174.97,Hf:178.49,Ta:180.95,W:183.84,Re:186.21,Os:190.23,Ir:192.22,Pt:195.08,Au:196.97,Hg:200.59,Tl:204.38,Pb:207.2,Bi:208.98,Po:208.98,At:209.99,Rn:222.02,Fr:223.02,Ra:226.03,Ac:227.03,Th:232.04,Pa:231.04,U:238.03,Np:237.05,Pu:244.06,Am:243.06,Cm:247.07,Bk:247.07,Cf:251.08,Es:252.08,Fm:257.10,Md:258.10,No:259.10,Lr:266.12,Rf:267.12,Db:268.13,Sg:269.13,Bh:270.13,Hs:269.13,Mt:277.15,Ds:282.17,Rg:282.17,Cn:286.18,Nh:286.18,Fl:290.19,Mc:290.20,Lv:293.21,Ts:294.21,Og:295.22'
+    .split(',').forEach(p=>{ const [k,v]=p.split(':'); MASS[k]=+v; });
+  const ORDER=Object.keys(MASS);
+
+  /* ==========================================================================
+     4. READING FORMULAS
+     A species is {raw, f (formula), counts {El:n}, charge, state, html, plain, M, e (electron)}
+     ========================================================================== */
+  class ChemErr extends Error{}
+  function parseFormula(s){
+    let i=0;
+    const number=()=>{ let j=i; while(j<s.length&&/\d/.test(s[j])) j++; const n=j>i?parseInt(s.slice(i,j),10):1; i=j; if(n===0) throw new ChemErr('a count of 0'); return n; };
+    function group(close){
+      const c={};
+      const addAll=(o,k)=>{ for(const e in o) c[e]=(c[e]||0)+o[e]*k; };
+      while(i<s.length){
+        const ch=s[i];
+        if(ch==='('||ch==='['||ch==='{'){ i++; const g=group(ch==='('?')':ch==='['?']':'}'); addAll(g,number()); }
+        else if(ch===')'||ch===']'||ch==='}'){ if(ch!==close) throw new ChemErr('a “'+ch+'” with no opening bracket'); i++; return c; }
+        else if(/[A-Z]/.test(ch)){
+          let sym=ch; if(i+1<s.length&&/[a-z]/.test(s[i+1])) sym+=s[i+1];
+          if(!MASS[sym]) throw new ChemErr('“'+sym+'”, which isn’t an element');
+          i+=sym.length; c[sym]=(c[sym]||0)+number();
+        }
+        else if(/[a-z]/.test(ch)) throw new ChemErr('“'+ch+'” — element symbols start with a capital letter');
+        else if(/\d/.test(ch)) throw new ChemErr('a number in an odd place');
+        else throw new ChemErr('“'+ch+'”');
+      }
+      if(close) throw new ChemErr('a bracket that isn’t closed');
+      return c;
+    }
+    return group(null);
+  }
+  const SUPMAP={'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁺':'+','⁻':'-'};
+  const SUBMAP={'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9'};
+  function parseSpecies(raw){
+    let s=raw.trim().replace(/[₀-₉]/g,c=>SUBMAP[c]).replace(/[−–]/g,'-');
+    // Coefficient typed in front (2H2O) — ignored: we work them out.
+    s=s.replace(/^\d+\s*(?=[A-Z(\[e])/,'').trim();
+    let state='', m=/\s*\((s|l|g|aq)\)\s*$/i.exec(s);
+    if(m){ state=m[1].toLowerCase(); s=s.slice(0,m.index).trim(); }
+    let charge=0;
+    m=/([⁰¹²³⁴⁵⁶⁷⁸⁹]*)([⁺⁻])$/.exec(s);
+    if(m){ const n=m[1]?parseInt(m[1].replace(/./g,c=>SUPMAP[c]),10):1; charge=m[2]==='⁺'?n:-n; s=s.slice(0,m.index); }
+    else if((m=/\^\{?(\d*)([+-])\}?$/.exec(s))||(m=/\^\{?([+-])(\d+)\}?$/.exec(s))||(m=/\{(\d*)([+-])\}$/.exec(s))){
+      let n,sg; if(/[+-]/.test(m[1])){ sg=m[1]; n=parseInt(m[2],10); } else { n=m[1]?parseInt(m[1],10):1; sg=m[2]; }
+      charge=sg==='+'?n:-n; s=s.slice(0,m.index);
+    }
+    else if((m=/([+-]+)$/.exec(s))){ charge=(m[1][0]==='+'?1:-1)*m[1].length; s=s.slice(0,m.index); }
+    s=s.trim();
+    if(m&&!state){ const st=/\s*\((s|l|g|aq)\)\s*$/i.exec(s); if(st){ state=st[1].toLowerCase(); s=s.slice(0,st.index).trim(); } }
+    if(!s) throw new ChemErr('nothing before the charge');
+    const sp={raw:raw.trim(),f:s,counts:{},charge,state,e:false};
+    if(/^e$/i.test(s)){ sp.e=true; if(!charge) sp.charge=-1; if(sp.charge!==-1) throw new ChemErr('an electron with the wrong charge'); }
+    else{
+      // Hydrates: CuSO4·5H2O, CuSO4*5H2O, CuSO4.5H2O
+      const parts=s.split(/\s*[·•∙*]\s*|\.(?=\d*[A-Z(\[])/);
+      parts.forEach(p=>{ const mm=/^(\d+)(.*)$/.exec(p.trim()); const k=mm?parseInt(mm[1],10):1, body=mm?mm[2]:p.trim(); if(!body) throw new ChemErr('an empty part'); const c=parseFormula(body); for(const e in c) sp.counts[e]=(sp.counts[e]||0)+c[e]*k; });
+      sp.f=parts.map(p=>p.trim()).join('·');
+    }
+    sp.M=sp.e?0.000548579909:Object.keys(sp.counts).reduce((t,e)=>t+MASS[e]*sp.counts[e],0);
+    const chg=sp.charge?(Math.abs(sp.charge)>1?Math.abs(sp.charge):'')+(sp.charge>0?'+':'-'):'';
+    sp.html=(sp.e?'e':esc(sp.f).replace(/([A-Za-z)\]}])(\d+)/g,'$1<sub>$2</sub>'))+(chg?`<sup>${chg.replace('-','−')}</sup>`:'')+(state?`<span class="stt">(${state})</span>`:'');
+    sp.plain=(sp.e?'e':sp.f.replace(/([A-Za-z)\]}])(\d+)/g,(m0,a,d)=>a+toSub(d)))+(chg?toSup(chg):'')+(state?'('+state+')':'');
+    return sp;
+  }
+  const ARROW=/\s*(?:<=>|<->|⇌|⇄|⟶|⟹|→|-+>|=+>|=)\s*/;
+  function splitSide(side){
+    side=side.trim(); if(!side) return [];
+    // Charges written with ^ become {2+} first, so their sign can't be taken for a "+" between substances.
+    side=side.replace(/\^\{?([+-])(\d+)\}?/g,'{$2$1}').replace(/\^\{?(\d*)([+-])\}?/g,'{$1$2}');
+    // Then: a + with a space before it separates (H+ + OH-); else one with a space after (A+ B);
+    // else (no spaces) a + that is followed by the next formula.
+    const parts=/\s\+/.test(side)?side.split(/\s+\+\s*/):/\+\s/.test(side)?side.split(/\+\s+/):side.split(/\+(?![^{]*\})(?!$)(?=[A-Z(\[\d e])/);
+    return parts.map(p=>p.trim()).filter(Boolean);
+  }
+
+  /* ==========================================================================
+     5. BALANCING — exact null space with BigInt fractions
+     ========================================================================== */
+  const bAbs=a=>a<0n?-a:a;
+  const bGcd=(a,b)=>{ a=bAbs(a); b=bAbs(b); while(b){ [a,b]=[b,a%b]; } return a; };
+  const F=(n,d=1n)=>{ if(d<0n){ n=-n; d=-d; } const g=bGcd(n,d)||1n; return {n:n/g,d:d/g}; };
+  const fSub=(a,b)=>F(a.n*b.d-b.n*a.d,a.d*b.d), fMul=(a,b)=>F(a.n*b.n,a.d*b.d), fDiv=(a,b)=>F(a.n*b.d,a.d*b.n);
+  function nullspace(A,rows,cols){
+    const M=A.map(r=>r.map(v=>F(BigInt(v))));
+    const piv=[]; let r=0;
+    for(let c=0;c<cols&&r<rows;c++){
+      let p=-1; for(let i=r;i<rows;i++) if(M[i][c].n!==0n){ p=i; break; }
+      if(p<0) continue;
+      [M[r],M[p]]=[M[p],M[r]];
+      const pv=M[r][c]; for(let j=0;j<cols;j++) M[r][j]=fDiv(M[r][j],pv);
+      for(let i=0;i<rows;i++) if(i!==r&&M[i][c].n!==0n){ const f=M[i][c]; for(let j=0;j<cols;j++) M[i][j]=fSub(M[i][j],fMul(f,M[r][j])); }
+      piv.push(c); r++;
+    }
+    const free=[]; for(let c=0;c<cols;c++) if(!piv.includes(c)) free.push(c);
+    return free.map(fc=>{
+      const v=Array(cols).fill(null).map(()=>F(0n)); v[fc]=F(1n);
+      piv.forEach((pc,i)=>{ v[pc]=F(-M[i][fc].n,M[i][fc].d); });
+      // to whole numbers
+      let l=1n; v.forEach(x=>{ l=l/bGcd(l,x.d)*x.d; });
+      let w=v.map(x=>x.n*(l/x.d)); let g=0n; w.forEach(x=>{ g=bGcd(g,x); }); if(g>1n) w=w.map(x=>x/g);
+      return w;
+    });
+  }
+  const allPos=v=>v.every(x=>x>0n);
+  function reduceV(v){ let g=0n; v.forEach(x=>{ g=bGcd(g,x); }); return g>1n?v.map(x=>x/g):v; }
+  /* Equation text → {L, R (species), co (BigInt coefficients), elements, multi} or {err}. */
+  function analyse(text){
+    const t=String(text||'').trim();
+    if(!t) return {empty:true};
+    const sides=t.split(ARROW);
+    if(sides.length<2) return {err:'Add an arrow (->) between the reactants and the products.',soft:!/[+]/.test(t)&&t.length<20};
+    if(sides.length>2) return {err:'There’s more than one arrow.'};
+    const L=splitSide(sides[0]), R=splitSide(sides[1]);
+    if(!L.length) return {err:'Add the reactants before the arrow.'};
+    if(!R.length) return {err:'Add the products after the arrow.',soft:true};
+    const read=(list)=>list.map(raw=>{ try{ return parseSpecies(raw); }catch(e){ if(e instanceof ChemErr) throw new ChemErr('In “'+raw.trim()+'” there’s '+e.message+'.'); throw e; } });
+    let Ls,Rs; try{ Ls=read(L); Rs=read(R); }catch(e){ if(e instanceof ChemErr) return {err:e.message}; throw e; }
+    const all=[...Ls,...Rs], n=all.length;
+    const els=ORDER.filter(e=>all.some(s=>s.counts[e]));
+    for(const e of els){
+      const inL=Ls.some(s=>s.counts[e]), inR=Rs.some(s=>s.counts[e]);
+      if(!inL||!inR) return {err:'There’s '+e+' on the '+(inL?'left':'right')+' but not on the '+(inL?'right':'left')+' — check the formulas, or something is missing.',Ls,Rs};
+    }
+    const charged=all.some(s=>s.charge);
+    const A=els.map(e=>all.map((s,j)=>(j<Ls.length?1:-1)*(s.counts[e]||0)));
+    if(charged) A.push(all.map((s,j)=>(j<Ls.length?1:-1)*s.charge));
+    const basis=nullspace(A,A.length,n);
+    if(!basis.length) return {err:'This can’t be balanced as written — a formula is probably wrong, or a substance is missing.',Ls,Rs};
+    let co=null, multi=basis.length>1;
+    if(!multi){ let v=basis[0]; if(v.every(x=>x<=0n)) v=v.map(x=>-x); if(allPos(v)) co=v; }
+    else{
+      // More than one way to balance: look for the simplest all-positive mix.
+      const k=basis.length, best={v:null,s:null};
+      const tryW=w=>{ let v=Array(n).fill(0n); w.forEach((c,i)=>{ basis[i].forEach((x,j)=>{ v[j]+=BigInt(c)*x; }); }); if(v.every(x=>x<=0n)) v=v.map(x=>-x); if(!allPos(v)) return; v=reduceV(v); const s=v.reduce((a,b)=>a+b,0n); if(best.s===null||s<best.s){ best.v=v; best.s=s; } };
+      const lim=k<=2?6:k===3?4:2, w=Array(k).fill(-lim);
+      const rec=i=>{ if(i===k){ if(w.some(x=>x)) tryW(w); return; } for(let c=-lim;c<=lim;c++){ w[i]=c; rec(i+1); } };
+      if(k<=4) rec(0);
+      co=best.v;
+    }
+    if(!co) return {err:'This can’t be balanced with these substances on these sides — check the formulas and which side each one is on.',Ls,Rs};
+    return {Ls,Rs,all,co,els,charged,multi};
+  }
+
+  /* ==========================================================================
+     6. DRAWING
+     ========================================================================== */
+  let RES=null;
+  const OK_SVG='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const EXAMPLES=[
+    ['Burning propane','C3H8 + O2 -> CO2 + H2O'],['Rusting','Fe + O2 -> Fe2O3'],['Photosynthesis','CO2 + H2O -> C6H12O6 + O2'],
+    ['Making ammonia','N2 + H2 -> NH3'],['Neutralisation','Ca(OH)2 + H3PO4 -> Ca3(PO4)2 + H2O'],['Copper + nitric acid','Cu + HNO3 -> Cu(NO3)2 + NO + H2O'],
+    ['Ions (redox)','MnO4^- + Fe^2+ + H^+ -> Mn^2+ + Fe^3+ + H2O']
+  ];
+  function drawExamples(){
+    $('exT').textContent=REC.length?'Recent':'Examples';
+    $('exs').innerHTML=REC.length
+      ?REC.map(r=>`<button class="chip" data-eq="${esc(r)}">${esc(r)}</button>`).join('')+`<button class="chip" data-ex="1" style="border-style:dashed">Examples…</button>`
+      :EXAMPLES.map(([n,e])=>`<button class="chip" data-eq="${esc(e)}" title="${esc(e)}">${esc(n)}</button>`).join('');
+  }
+  $('exs').addEventListener('click',e=>{
+    const c=e.target.closest('.chip'); if(!c) return;
+    if(c.dataset.ex){ $('exT').textContent='Examples'; $('exs').innerHTML=EXAMPLES.map(([n,q])=>`<button class="chip" data-eq="${esc(q)}" title="${esc(q)}">${esc(n)}</button>`).join(''); return; }
+    setEq(c.dataset.eq);
+  });
+  function setEq(v){ EQ=v; $('eq').value=v; save(); compute(); }
+  function eqHTML(r){
+    const side=(list,off)=>list.map((s,i)=>{ const c=r.co[off+i]; return (c!==1n?`<span class="co">${c}</span>`:'')+s.html; }).join('<span class="op">+</span>');
+    return side(r.Ls,0)+'<span class="op">→</span>'+side(r.Rs,r.Ls.length);
+  }
+  function eqPlain(r){
+    const side=(list,off)=>list.map((s,i)=>{ const c=r.co[off+i]; return (c!==1n?String(c):'')+s.plain; }).join(' + ');
+    return side(r.Ls,0)+' → '+side(r.Rs,r.Ls.length);
+  }
+  function compute(){
+    RES=analyse(EQ);
+    const r=RES;
+    $('okBadge').innerHTML=r.co?`<span class="ok-badge">${OK_SVG}Balanced</span>`:'';
+    if(r.empty){ $('res').innerHTML='<div class="hint">Type an equation above — or pick an example. It balances as you type.</div>'; }
+    else if(r.err){ $('res').innerHTML=r.soft?`<div class="hint">${esc(r.err)}</div>`:`<div class="err">${esc(r.err)}</div>`; }
+    else{
+      $('res').innerHTML=`<div class="res">${eqHTML(r)}</div>
+        ${r.multi?'<div class="note">This one can be balanced in <b>more than one way</b> — here is the simplest. It is really two reactions happening together.</div>':''}
+        <div class="res-acts"><button class="btn sm" id="cpEq" data-tip="copy">Copy</button><span class="hint">Coefficients are the smallest whole numbers.</span></div>`;
+      $('cpEq').onclick=()=>copyText(eqPlain(r),'Copied the balanced equation');
+    }
+    drawCheck(); drawMasses(); drawAmounts();
+  }
+  function drawCheck(){
+    const r=RES; $('chkCard').hidden=!(r&&r.co);
+    if(!(r&&r.co)) return;
+    const tot=(list,off,f)=>list.reduce((t,s,i)=>t+Number(r.co[off+i])*f(s),0);
+    const rows=r.els.map(e=>{ const a=tot(r.Ls,0,s=>s.counts[e]||0), b=tot(r.Rs,r.Ls.length,s=>s.counts[e]||0); return `<tr><td><b>${e}</b></td><td class="r">${a}</td><td class="r">${b}</td><td class="c">${a===b?'<span class="tick">✓</span>':'<span class="bad">✗</span>'}</td></tr>`; });
+    if(r.charged){ const a=tot(r.Ls,0,s=>s.charge), b=tot(r.Rs,r.Ls.length,s=>s.charge); const f=x=>x>0?'+'+x:x<0?'−'+(-x):'0'; rows.push(`<tr><td><b>Charge</b></td><td class="r">${f(a)}</td><td class="r">${f(b)}</td><td class="c">${a===b?'<span class="tick">✓</span>':'<span class="bad">✗</span>'}</td></tr>`); }
+    $('chk').innerHTML=`<table class="tbl"><thead><tr><th>Element</th><th class="r">Left</th><th class="r">Right</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  }
+  function drawMasses(){
+    const r=RES, list=r&&(r.all||(r.Ls&&r.Rs?[...r.Ls,...r.Rs]:null));
+    $('mmCard').hidden=!list||!list.length;
+    if(!list||!list.length) return;
+    const seenF=new Set();
+    $('mm').innerHTML=`<table class="tbl"><tbody>${list.filter(s=>{ const k=s.f+'|'+s.charge; if(seenF.has(k)) return false; seenF.add(k); return true; }).map(s=>`<tr><td class="fm">${s.html}</td><td class="r">${s.e?'<span class="hint">≈ 0</span>':s.M.toFixed(3)} <span class="hint">g/mol</span></td></tr>`).join('')}</tbody></table>`;
+  }
+
+  /* ==========================================================================
+     7. AMOUNTS — stoichiometry and the limiting reactant
+     ========================================================================== */
+  const amKey=(s,i,nL)=>(i<nL?'L:':'R:')+s.f+(s.charge?'^'+s.charge:'');
+  const unitAm=tg('amUnit',v=>{ S.unit=v; save(); unitAm(v); drawAmounts(); });
+  function readNum(v){ v=String(v||'').trim().replace(/,/g,'.').replace(/\s/g,''); if(!v) return null; const x=+v; return isFinite(x)&&x>0?x:NaN; }
+  function amountsCalc(){
+    const r=RES, nL=r.Ls.length, rows=r.all.map((s,i)=>{ const key=amKey(s,i,nL), raw=AM[key]||'', x=readNum(raw); return {s,i,key,raw,c:Number(r.co[i]),react:i<nL,given:s.e?null:x}; });
+    rows.forEach(o=>{ o.n=o.given==null||isNaN(o.given)?null:(S.unit==='g'?o.given/o.s.M:o.given); });
+    const gr=rows.filter(o=>o.react&&o.n!=null), gp=rows.filter(o=>!o.react&&o.n!=null);
+    const base=gr.length?gr:gp; let xi=null, lim=null;
+    if(base.length){ base.forEach(o=>{ const v=o.n/o.c; if(xi===null||v<xi){ xi=v; lim=o; } }); }
+    return {rows,xi,lim:gr.length>1?lim:null,fromProducts:!gr.length&&gp.length>0,bad:rows.some(o=>o.given!=null&&isNaN(o.given))};
+  }
+  function drawAmounts(){
+    const r=RES; $('amCard').hidden=!(r&&r.co);
+    if(!(r&&r.co)) return;
+    unitAm(S.unit);
+    const A=amountsCalc(), unit=S.unit==='g'?'g':'mol';
+    const rowHTML=o=>{
+      let out='';
+      if(A.xi!=null&&!o.s.e){
+        const mol=o.c*A.xi, g=mol*o.s.M;
+        if(o.react){
+          if(o.n!=null){ const left=o.n-mol; out=`<b>${num(mol)}</b> mol react · ${num(g)} g`+(left>o.n*1e-9?`<small>${S.unit==='g'?num(left*o.s.M)+' g':num(left)+' mol'} left over</small>`:''); }
+          else out=`needs <b>${num(mol)}</b> mol<small>= ${num(g)} g</small>`;
+        }else out=(o.n!=null&&A.fromProducts?'to make this: ':'')+`<b>${num(mol)}</b> mol<small>= ${num(g)} g ${o.n!=null&&!A.fromProducts?'(your figure isn’t used)':'formed'}</small>`;
+      }
+      const lim=A.lim&&A.lim.i===o.i?' <span class="lim">limiting</span>':'';
+      return `<tr><td><div class="fm">${o.c!==1?`<span style="color:var(--acc-text);font-family:Inter,sans-serif;font-weight:700;font-size:.9em">${o.c}</span>`:''}${o.s.html}</div>${lim}</td>
+        <td>${o.s.e?'<span class="hint">—</span>':`<input class="in am-in" inputmode="decimal" data-k="${esc(o.key)}" value="${esc(o.raw)}" placeholder="${unit}" aria-label="${esc(o.s.plain)} in ${unit}">`}</td>
+        <td class="am-out">${out}</td></tr>`;
+    };
+    const head=lbl=>`<tr><td colspan="3" class="side-tag" style="border-top:none;padding-top:${lbl==='Reactants'?2:10}px">${lbl}</td></tr>`;
+    $('am').innerHTML=`<table class="tbl"><tbody>${head('Reactants')}${A.rows.filter(o=>o.react).map(rowHTML).join('')}${head('Products')}${A.rows.filter(o=>!o.react).map(rowHTML).join('')}</tbody></table>
+      <div class="hint" style="margin-top:8px">${A.bad?'<span class="err">Amounts must be positive numbers.</span> ':''}${A.xi==null?'Type how much you have of one substance — or of two reactants to find the limiting one.':A.lim?'<b>'+esc(A.lim.s.plain)+'</b> runs out first, so it decides how much forms.':'Theoretical amounts — real reactions usually make less.'}</div>
+      ${Object.keys(AM).length?'<button class="link" id="amClear" style="margin-top:8px">Clear amounts</button>':''}`;
+    const c=$('amClear'); if(c) c.onclick=()=>{ AM={}; save(); drawAmounts(); };
+  }
+  // Typing an amount: update the numbers without rebuilding the box being typed in.
+  $('am').addEventListener('input',e=>{
+    const inp=e.target.closest('.am-in'); if(!inp) return;
+    const k=inp.dataset.k; if(inp.value.trim()) AM[k]=inp.value.slice(0,20); else delete AM[k];
+    saveSoon();
+    const pos=inp.selectionStart; drawAmounts();
+    const again=$('am').querySelector(`.am-in[data-k="${CSS.escape(k)}"]`); if(again){ again.focus(); try{ again.setSelectionRange(pos,pos); }catch(_){} }
+    coach('amounts','Type an amount for a second reactant to find the limiting one — the one that runs out first.');
+  });
+
+  /* ==========================================================================
+     8. INPUT, PANELS & SETTINGS
+     ========================================================================== */
+  let eqT=null;
+  $('eq').addEventListener('input',()=>{ EQ=$('eq').value; saveSoon(); clearTimeout(eqT); eqT=setTimeout(compute,180); });
+  function remember(){ const v=EQ.trim(); if(!v||!(RES&&RES.co)) return; REC=[v,...REC.filter(x=>x!==v)].slice(0,8); save(); drawExamples(); }
+  $('eq').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); clearTimeout(eqT); compute(); remember(); if(RES&&RES.co) toast('Saved to Recent'); } });
+  $('eq').addEventListener('blur',()=>{ if(RES&&RES.co) remember(); });
+  $('keys').addEventListener('mousedown',e=>{ if(e.target.closest('.key')) e.preventDefault(); });
+  $('keys').addEventListener('click',e=>{
+    const k=e.target.closest('.key'); if(!k) return;
+    const inp=$('eq'), a=inp.selectionStart??inp.value.length, b=inp.selectionEnd??a, t=k.dataset.k;
+    inp.value=inp.value.slice(0,a)+t+inp.value.slice(b); const p=a+t.length;
+    if(!touch()) inp.focus(); try{ inp.setSelectionRange(p,p); }catch(_){}
+    EQ=inp.value; save(); compute();
+  });
+  let returnFocus=null;
+  function openPanel(id){
+    if(!document.querySelector('.panel.open')) returnFocus=document.activeElement;
+    const p=$(id); if(id==='pSet') prepSettings(); p.classList.add('open'); hideTip();
+    setTimeout(()=>{ const f=p.querySelector('.p-hd [data-close]'); if(f&&!p.contains(document.activeElement)) f.focus({preventScroll:true}); },30);
+  }
+  function closePanels(){
+    const was=!!document.querySelector('.panel.open');
+    document.querySelectorAll('.panel.open').forEach(p=>p.classList.remove('open'));
+    if(was&&returnFocus&&document.contains(returnFocus)&&returnFocus.offsetParent!==null) returnFocus.focus({preventScroll:true});
+    returnFocus=null;
+  }
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closePanels));
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.querySelector('.panel.open')) closePanels(); });
+  $('gearBtn').onclick=()=>openPanel('pSet');
+  $('hwHelpBtn').onclick=()=>openHelp();
+  function tg(id,onPick){
+    const el=$(id);
+    el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; onPick(b.dataset.v); });
+    return v=>el.querySelectorAll('button').forEach(b=>{ const on=b.dataset.v===String(v); b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  }
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme',effectiveTheme());
+    document.documentElement.style.setProperty('--acc',S.accent);
+    $('app').style.zoom=S.zoom/100;
+  }
+  const setTheme=tg('sTheme',v=>{ S.theme=v; setTheme(v); save(); applyTheme(); });
+  const setDp=tg('sDp',v=>{ S.dp=v; setDp(v); save(); drawAmounts(); });
+  function drawAccents(){
+    const custom=!ACCENTS.includes(S.accent);
+    $('sAccent').innerHTML=ACCENTS.map(c=>`<button type="button" class="sw${c===S.accent?' on':''}" style="--c:${c}" data-c="${c}" aria-label="Accent ${c}"></button>`).join('')
+      +`<label class="sw-cu${custom?' on':''}" title="Custom colour"><input type="color" id="sAccIn" value="${S.accent}"></label>`;
+    $('sAccIn').addEventListener('input',e=>{ S.accent=e.target.value; save(); applyTheme(); drawAccents(); });
+  }
+  $('sAccent').addEventListener('click',e=>{ const s=e.target.closest('.sw'); if(s){ S.accent=s.dataset.c; save(); applyTheme(); drawAccents(); } });
+  $('sZoom').addEventListener('input',e=>{ S.zoom=+e.target.value; $('sZoomL').textContent=S.zoom+'%'; applyTheme(); });
+  $('sZoom').addEventListener('change',save);
+  $('sRecent').onclick=()=>{ if(!REC.length){ toast('No recent equations'); return; } const old=REC; REC=[]; save(); drawExamples(); toast('Recent equations cleared','Undo',()=>{ REC=old; save(); drawExamples(); }); };
+  let armed=false;
+  $('sReset').onclick=()=>{ if(!armed){ armed=true; $('sReset').textContent='Tap again to reset'; return; } armed=false; S={...DEF}; save(); applyTheme(); prepSettings(); compute(); toast('Settings reset'); };
+  function prepSettings(){ setTheme(S.theme); setDp(S.dp); drawAccents(); $('sZoom').value=S.zoom; $('sZoomL').textContent=S.zoom+'%'; armed=false; $('sReset').textContent='Reset settings'; }
+  _mq.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); });
+  const _coarse=window.matchMedia('(pointer: coarse)');
+  function detectDevice(){ document.documentElement.dataset.touch=(_coarse.matches||navigator.maxTouchPoints>0&&!window.matchMedia('(pointer: fine)').matches)?'1':'0'; }
+  _coarse.addEventListener('change',detectDevice);
+
+  /* ==========================================================================
+     HELP — tips on hover / long-press, one-time notes, and a guide.
+     ========================================================================== */
+  const hwEl=id=>document.getElementById(id);
+  const hwClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function tipText(el){
+    const k=el.dataset.tip;
+    if(k==='eq') return 'Reactants -> products, like Fe + O2 -> Fe2O3\nCharges after ^ (Fe^3+), hydrates with · or *';
+    if(k==='k-plus') return 'Between substances';
+    if(k==='k-arrow') return 'Between reactants and products (-> or = work too)';
+    if(k==='k-chg') return 'A charge for an ion: type ^ then the number and sign, like SO4^2-';
+    if(k==='k-dot') return 'For hydrates: CuSO4·5H2O';
+    if(k==='k-state') return 'A state — (s), (l), (g) or (aq). Shown, but not used for balancing';
+    if(k==='copy') return 'Copy with proper subscripts (H₂O), ready to paste into Notion';
+    if(k==='check') return 'Each element counted on both sides — equal means balanced';
+    if(k==='mm') return 'The mass of one mole, adding up every atom (g/mol)';
+    if(k==='am') return 'How much reacts and forms — moles = mass ÷ molar mass';
+    if(k==='unit') return 'Type amounts in grams or in moles';
+    return '';
+  }
+  let tipT=null, tipEl=null, tipByPress=false;
+  function showTip(el){
+    const txt=tipText(el); if(!txt) return;
+    const t=hwEl('hwTip'); t.textContent=txt; t.classList.add('show'); tipEl=el;
+    const A=hwEl('app').getBoundingClientRect(), z=(S.zoom/100)||1, r=el.getBoundingClientRect(), tw=t.offsetWidth, th=t.offsetHeight;
+    // The widget may be zoomed: work in its own (unzoomed) coordinates.
+    const Wd=A.width/z, H=A.height/z, rl=(r.left-A.left)/z, rt=(r.top-A.top)/z, rw=r.width/z, rb=(r.bottom-A.top)/z;
+    let x=rl+rw/2-tw/2, y=rt-th-8;
+    if(y<6) y=rb+8;
+    if(y+th>H-6) y=Math.max(6,(H-th)/2);
+    t.style.left=hwClamp(x,6,Math.max(6,Wd-tw-6))+'px'; t.style.top=y+'px';
+  }
+  function hideTip(){ clearTimeout(tipT); tipT=null; tipEl=null; hwEl('hwTip').classList.remove('show'); }
+  const hwBusy=()=>!!document.querySelector('.panel.open')||hwEl('hwHelp').classList.contains('open');
+  const tipTarget=e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); return el&&!hwBusy()?el:null; };
+  hwEl('app').addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch') return;
+    const el=tipTarget(e); if(!el||el===tipEl) return;
+    hideTip(); tipT=setTimeout(()=>showTip(el),450);
+  });
+  hwEl('app').addEventListener('pointerout',e=>{
+    if(e.pointerType==='touch') return;
+    const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return;
+    if(e.relatedTarget&&el.contains(e.relatedTarget)) return;
+    hideTip();
+  });
+  let pressAt=null;
+  hwEl('app').addEventListener('pointerdown',e=>{
+    hideTip(); tipByPress=false;   // a new press never inherits an earlier long-press
+    if(e.pointerType!=='touch') return;
+    const el=tipTarget(e); if(!el||e.target.closest('input,select,textarea')) return;
+    pressAt={x:e.clientX,y:e.clientY}; tipByPress=false;
+    tipT=setTimeout(()=>{ showTip(el); tipByPress=true; },500);
+  });
+  hwEl('app').addEventListener('pointermove',e=>{ if(pressAt&&Math.hypot(e.clientX-pressAt.x,e.clientY-pressAt.y)>10){ clearTimeout(tipT); pressAt=null; } });
+  const hwEndPress=()=>{ pressAt=null; if(tipByPress){ clearTimeout(tipT); tipT=setTimeout(hideTip,2500); setTimeout(()=>{ tipByPress=false; },450); } else clearTimeout(tipT); };
+  hwEl('app').addEventListener('pointerup',hwEndPress); hwEl('app').addEventListener('pointercancel',hwEndPress);
+  hwEl('app').addEventListener('contextmenu',e=>{ if(tipByPress) e.preventDefault(); });
+  /* A long-press that showed a tip must not also press what is under it. */
+  ['keys','res','amUnit'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('click',e=>{ if(tipByPress&&!e.target.closest('input')){ tipByPress=false; e.stopImmediatePropagation(); e.preventDefault(); } },true); });
+
+  /* One-time notes (remembered for every copy of the widget on this device). */
+  const SEEN_KEY='chem1__seen';
+  function seen(){ try{ return JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'); }catch(e){ return []; } }
+  /* A note that arrives while another is showing waits its turn (it isn't marked
+     seen until it has actually been shown). */
+  const hwQueue=[];
+  function coach(key,text,autoHide){
+    const s=seen(); if(s.includes(key)||hwQueue.some(q=>q[0]===key)) return false;
+    if(hwEl('hwCoach').classList.contains('show')){ hwQueue.push([key,text,autoHide]); return true; }
+    try{ s.push(key); localStorage.setItem(SEEN_KEY,JSON.stringify(s)); }catch(e){}
+    hwEl('hwCoachMsg').textContent=text; hwEl('hwCoach').classList.add('show');
+    clearTimeout(coach.t); if(autoHide) coach.t=setTimeout(coachDone,autoHide);
+    return true;
+  }
+  function coachDone(){ clearTimeout(coach.t); hwEl('hwCoach').classList.remove('show'); const n=hwQueue.shift(); if(n) setTimeout(()=>coach(...n),350); }
+  hwEl('hwCoachOk').onclick=coachDone;
+
+  /* The guide */
+  let helpFrom=null;
+  function openHelp(){
+    helpFrom=document.activeElement; hwEl('hwHelp').classList.add('open'); hideTip();
+    setTimeout(()=>{ hwEl('hwHelpBody').scrollTop=0; hwEl('hwHelpClose').focus({preventScroll:true}); },30);
+  }
+  function closeHelp(){ hwEl('hwHelp').classList.remove('open'); if(helpFrom&&document.contains(helpFrom)&&helpFrom.offsetParent!==null) helpFrom.focus({preventScroll:true}); helpFrom=null; }
+  const helpOpen=()=>hwEl('hwHelp').classList.contains('open');
+  hwEl('hwHelpClose').onclick=closeHelp;
+  hwEl('hwHelpReset').onclick=()=>{ try{ localStorage.removeItem(SEEN_KEY); }catch(e){} toast('Tips will show again'); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&helpOpen()){ e.stopImmediatePropagation(); e.preventDefault(); closeHelp(); } },true);
+
+  /* ==========================================================================
+     9. INIT
+     ========================================================================== */
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||e.newValue==null) return;
+    loadFrom(e.newValue); applyTheme(); drawExamples();
+    const a=document.activeElement;
+    if(a===$('eq')) return;                         // don't change the line being typed
+    $('eq').value=EQ;
+    if(a&&a.classList.contains('am-in')) return;    // nor the amount being typed
+    compute();
+  });
+  try{ const raw=localStorage.getItem(KEY); if(raw) loadFrom(raw); }catch(e){}
+  detectDevice();
+  applyTheme();
+  $('eq').value=EQ;
+  drawExamples();
+  compute();
+  setTimeout(()=>coach('first','Type an equation like Fe + O2 -> Fe2O3 — it balances as you type. Charges go after ^, like Fe^3+. Point at anything (or long-press it) to see what it means.',14000),1500);
+  </script>
+</body>
+</html>

@@ -26,6 +26,10 @@ The [`business/`](business/) folder holds widgets for **any business Notion temp
 | 🧮 Calculator | https://adrisol-studio.github.io/notion-widgets/widget-calc.html |
 | ⚛️ Periodic Table | https://adrisol-studio.github.io/notion-widgets/widget-periodic.html |
 | ❞ Citations | https://adrisol-studio.github.io/notion-widgets/widget-cite.html |
+| 📖 Dictionary | https://adrisol-studio.github.io/notion-widgets/widget-dictionary.html |
+| 🔊 Read Aloud | https://adrisol-studio.github.io/notion-widgets/widget-read-aloud.html |
+| ⚗️ Equation Balancer | https://adrisol-studio.github.io/notion-widgets/widget-equation.html |
+| 🐍 Python | https://adrisol-studio.github.io/notion-widgets/widget-python.html |
 
 ---
 
@@ -57,10 +61,21 @@ The [`business/`](business/) folder holds widgets for **any business Notion temp
 | Calculator | Scientific (phone-style) | 380px | 620px |
 | Calculator | Scientific (wide) | 620px | 420px |
 | Calculator | Basic | 300px | 400px |
+| Calculator | Graph | 640px | 520px |
+| Calculator | Matrix | 600px | 600px |
+| Calculator | Statistics | 560px | 620px |
+| Calculator | Programmer | 380px | 620px |
 | Periodic Table | Table | 900px | 620px |
 | Periodic Table | List / Molar mass | 380px | 600px |
 | Citations | Wide (form + preview side by side) | 860px | 640px |
 | Citations | Narrow | 380px | 640px |
+| Dictionary | Wide (reading + definition side by side) | 760px | 600px |
+| Dictionary | Narrow | 380px | 640px |
+| Read Aloud | — | 560px | 600px |
+| Equation Balancer | Wide | 900px | 600px |
+| Equation Balancer | Narrow | 380px | 700px |
+| Python | Wide (code + output side by side) | 960px | 560px |
+| Python | Narrow | 600px | 640px |
 
 ---
 
@@ -223,7 +238,7 @@ The [`business/`](business/) folder holds widgets for **any business Notion temp
   - **Looks** — Auto / Dark / Light; solid, soft glow or **transparent** background (your Notion page shows through — set the theme to match Notion); size 70 – 140 %
   - **Adapts to the embed** — the clock takes the largest size that fits; in very small embeds the extras step aside (time zones first, then the greeting, then the date) so the time always fits; touch-friendly; keyboard friendly; screen readers hear the time once a minute, not every second; respects "reduce motion"; two open copies stay in sync; `?instance=name` keeps copies separate
 
-- `widget-calc.html` — Scientific calculator in Notion's own look (orange accent). Features:
+- `widget-calc.html` — Scientific calculator in Notion's own look (orange accent), with six modes in the header menu: Basic, Scientific, **Graph**, **Matrix**, **Statistics** and **Programmer**. Features:
   - **A real maths engine** (no `eval`): order of operations (−2² = −4), implicit multiplication (2π, 3(4+1), 2√9), missing closing brackets added for you, and clear messages instead of NaN — “Can’t divide by 0”, “Math error” (√ of a negative, tan 90°, …), “Syntax error”
   - **Scientific keys** — sin / cos / tan and their inverses in **degrees or radians** (exact: sin 30° = 0.5, cos 90° = 0), x², x³, xʸ, the y-th root, √, ∛, ln, log, eˣ, 10ˣ, x! (non-whole numbers too), nCr / nPr, |x|, 1/x, π, e, EXP (×10ⁿ) and Ans; **2nd** swaps keys for one press
   - **%** like a phone calculator: 200 + 10% = 220
@@ -231,9 +246,13 @@ The [`business/`](business/) folder holds widgets for **any business Notion temp
   - **History** of the last 100 answers (tap to reuse, *Use* to insert) and **memory** (MC · MR · M+ · M−); copy the answer in one tap
   - **Answer format** — Auto, Fixed decimals or Scientific (×10ⁿ), with optional digit grouping
   - **Keyboard** — type sums directly; Enter =, Backspace, Esc clears; on phones the on-screen keypad replaces the system keyboard
+  - **Graph** — up to 6 functions of x in their own colours; letters other than x become **sliders** (y = a·sin(bx)); drag to pan, scroll or pinch to zoom; point at a curve to trace it; finds **roots, highs and lows and intersections** for you; copy the graph as a picture
+  - **Matrix** — A and B up to 6 × 6: A + B, A − B, A × B, **determinant, inverse, transpose**, A², trace, rank, **RREF**, eigenvalues and **solve AX = B**; answers as fractions where they're exact
+  - **Statistics** — paste or type a list for mean, median, mode, standard deviation (sample and population), quartiles and range, with a **histogram and box plot**; or x-y pairs for **r, r² and the line of best fit** on a scatter plot
+  - **Programmer** — one number shown in **hex, decimal, octal and binary** at once; 8, 16, 32 or 64-bit two's complement (overflow wraps like a real CPU); AND, OR, XOR, NOT, << , >> and MOD; tap a bit to flip it
   - **Basic / Scientific** switch; the keypad grows and shrinks with the block, sits beside the number pad when wide and becomes a swipeable two-row strip in very short blocks
   - Theme (Auto / Dark / Light), accent, zoom; saved per `?instance=`; two open copies stay in sync
-  - **Explains itself** — point at any function key (or long-press on a phone) for what it does, with an example; one-time notes the first time you use trig (degrees or radians?), %, = or memory; **? How it works** in Settings covers the order of operations, every scientific key, history, memory and the keyboard
+  - **Explains itself** — point at any function key (or long-press on a phone) for what it does, with an example; one-time notes the first time you use trig (degrees or radians?), %, = or memory; **? How it works** in Settings covers the order of operations, every scientific key, history, memory and the keyboard, and each mode gets its own one-time note
 
 - `widget-periodic.html` — Interactive periodic table (blue accent). Works fully offline — all data is in the file. Features:
   - **Table** — the full 18-column layout with the lanthanides and actinides underneath; tiles show number, symbol, mass and name as space allows; point at an element to preview it in the gap at the top, click for everything about it
@@ -254,6 +273,40 @@ The [`business/`](business/) folder holds widgets for **any business Notion temp
   - Names and titles that arrive in ALL CAPS are tidied; DOIs keep the case you typed
   - **Backup / Restore** as text; theme, accent, zoom; saved per `?instance=`; two open copies stay in sync
   - **Explains itself** — point at the style picker, search box, author fields or in-text citation (or long-press on a phone) for a tip; one-time notes to check looked-up details, for websites (filled in by hand) and on first save; **? How it works** in Settings covers finding sources, the styles, sentence case, the list and the lookup services
+
+- `widget-dictionary.html` — Dictionary you use by **highlighting words** (blue accent). Features:
+  - **Look up** — type a word for its pronunciation (with audio, or the device voice when there's no recording), every meaning grouped by part of speech, examples, synonyms and antonyms (tap one to look it up); ← back through the words you looked at (Alt + ←)
+  - **Read** — paste your notes or a reading, then **click any word or highlight a phrase** (up to 4 words) to see its meaning beside the text on wide embeds, or in a sheet from the bottom on narrow ones; on phones, select a word and the meaning appears
+  - **Spelling help** — misspelt words ("recieve") get "Did you mean…" suggestions; plurals and verb forms (studies, running) fall back to the base word
+  - **My words** — save words with ☆; saved words are underlined in your reading; sort newest or A–Z, search, copy the list, delete with undo, and **Review** them as flashcards (Space flips, ← → move)
+  - **Data** — [Free Dictionary API](https://dictionaryapi.dev) (Wiktionary, CC BY-SA) and Datamuse for suggestions; needs the internet; lookups are cached
+  - US / UK pronunciation first, reading text size, theme, accent, zoom, backup / restore; saved per `?instance=`; two open copies stay in sync
+  - **Explains itself** — tips on hover / long-press, one-time notes the first time you open it, read or save a word, and **? How it works** in Settings
+
+- `widget-read-aloud.html` — Reads your text aloud and **highlights each word** as it's spoken (purple accent). Features:
+  - **Paste and play** — notes, an essay, a chapter; ▶ / ⏸, previous / next sentence, and **click any word to read from there**
+  - **Highlighting** — the word being spoken plus its sentence, or just the sentence; the page follows along as it reads (can be turned off)
+  - **Voices** — every voice your device has, grouped by language, with "Try this voice"; speed 0.5× – 2×
+  - **Remembers your place** — pause, come back later (even after a reload) and carry on from the same sentence, or start again from the top
+  - Uses the device's own speech (Web Speech API): free, works offline with the built-in voices, nothing is uploaded; text size, theme, accent, zoom; saved per `?instance=`
+  - **Explains itself** — tips on every button, one-time notes, and **? How it works** in Settings (including why voices differ between devices)
+
+- `widget-equation.html` — Chemical **equation balancer** (green accent). Works fully offline. Features:
+  - **Balances anything** — type `Fe + O2 = Fe2O3` (or use →); brackets, hydrates (CuSO4·5H2O), **ions** (Fe^3+, MnO4-, Cr2O7{2-}) and electrons (e-) are understood; even large redox equations with more than one possible answer get the simplest whole-number one
+  - **Shows its work** — the balanced equation with proper subscripts and charges, and an atom count for each element (plus charge) on both sides, so you can see it really balances; Copy gives Unicode text (H₂O, Fe³⁺) that pastes cleanly into Notion
+  - **Molar masses** of every substance, using the same masses as the Periodic Table widget
+  - **Amounts** — enter grams or moles of the reactants for the moles and grams of everything else, the **limiting reactant** and what's left over
+  - Clear messages for typos (unknown elements, unclosed brackets, equations that can't be balanced); recent equations; decimal places; theme, accent, zoom; saved per `?instance=`
+  - **Explains itself** — tips on hover / long-press, one-time notes, and **? How it works** in Settings on balancing, ions and the stoichiometry
+
+- `widget-python.html` — **Python** that runs in your Notion page (yellow accent). Real Python 3 (Pyodide, downloaded once on first use — about 10 seconds — then cached by the browser). Features:
+  - **Editor** — syntax colours, line numbers, auto-indent, Tab / Shift + Tab, Ctrl + / to comment, brackets and quotes close themselves; **Ctrl + Enter** runs
+  - **Output** streams as it prints; **input()** works — answers go in the Input box (one per line), which appears by itself when your code asks for input
+  - **Friendly errors** — the line is marked in the editor, Pyodide's internal lines are hidden and a plain-English hint explains common mistakes (NameError, IndentationError, missing modules…), with "Go to line"
+  - **Stop** a program that runs forever; **matplotlib** charts appear in the output (downloaded the first time you import it); numpy and other Pyodide packages load from your imports
+  - **Programs** — several programs saved by name, rename, delete with undo; 7 examples (loops, input, functions, FizzBuzz, a quadratic solver, a guessing game, a chart)
+  - Runs in a background worker so the page never freezes; code size, when to get Python ready (on open or on first Run), theme, accent, zoom, backup / restore; saved per `?instance=`
+  - **Explains itself** — tips, one-time notes and **? How it works** in Settings
 
 ---
 
